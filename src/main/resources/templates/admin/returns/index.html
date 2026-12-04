@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Yêu cầu Đổi trả - Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-arrow-return-left text-info me-2"></i>Quản lý Yêu cầu Đổi / Trả hàng</h3>
+            <p class="text-muted small mb-0">
+                Chính sách hiện hành: đổi trả trong vòng <strong th:text="${returnWindowDays}">7</strong> ngày.
+                Khi duyệt hoàn, hệ thống thông báo hợp đồng M3 và tự động trừ doanh thu thuần.
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
+            <a th:href="@{/admin/reviews}" class="btn btn-outline-warning text-dark btn-sm"><i class="bi bi-star-half me-1"></i>Đánh giá</a>
+            <a th:href="@{/admin/notifications}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bell me-1"></i>Thông báo</a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Return Statistics Strip -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Chờ duyệt / Đã duyệt / Từ chối</span>
+                <h5 class="fw-bold my-1">
+                    <span class="text-warning" th:text="${stats.pendingCount}">0</span> /
+                    <span class="text-success" th:text="${stats.approvedCount}">0</span> /
+                    <span class="text-danger" th:text="${stats.rejectedCount}">0</span>
+                </h5>
+                <small class="text-muted">Tổng yêu cầu đổi trả</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Doanh thu gộp (DELIVERED)</span>
+                <h5 class="fw-bold text-primary my-1"
+                    th:text="${#numbers.formatDecimal(stats.grossRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</h5>
+                <small class="text-muted">Trước khi trừ hoàn trả</small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Tổng tiền đã duyệt hoàn</span>
+                <h5 class="fw-bold text-danger my-1"
+                    th:text="${#numbers.formatDecimal(stats.totalRefundAmount, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</h5>
+                <small class="text-muted" th:text="${stats.refundedOrderCount} + ' đơn được hoàn'"></small>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3 h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Doanh thu sau hoàn</span>
+                <h5 class="fw-bold text-success my-1"
+                    th:text="${#numbers.formatDecimal(stats.revenueAfterRefund, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</h5>
+                <small class="text-muted">Khớp chỉ số Dashboard</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Status Filter Tabs -->
+    <ul class="nav nav-pills mb-3 gap-2">
+        <li class="nav-item">
+            <a class="nav-link btn-sm" th:classappend="${selectedStatus == null} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/returns}">Tất cả</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link btn-sm" th:classappend="${selectedStatus != null and selectedStatus.name() == 'PENDING'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/returns(status='PENDING')}">Chờ duyệt</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link btn-sm" th:classappend="${selectedStatus != null and selectedStatus.name() == 'APPROVED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/returns(status='APPROVED')}">Đã duyệt</a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link btn-sm" th:classappend="${selectedStatus != null and selectedStatus.name() == 'REJECTED'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/admin/returns(status='REJECTED')}">Đã từ chối</a>
+        </li>
+    </ul>
+
+    <!-- Returns Table -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-0">
+            <div th:if="${returnPage.isEmpty()}" class="text-center py-5 text-muted">
+                <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                <p class="mb-0">Chưa có yêu cầu đổi trả nào trong mục này.</p>
+            </div>
+
+            <div th:if="${!returnPage.isEmpty()}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Đơn hàng & Khách</th>
+                        <th>Lý do & Minh chứng</th>
+                        <th>Giá trị / Hoàn</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Xử lý</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="req : ${returnPage.content}">
+                        <td class="ps-3">
+                            <div class="fw-bold text-primary" th:text="'#' + ${req.orderCode}"></div>
+                            <div class="fw-semibold" th:text="${req.customerName}"></div>
+                            <div class="text-muted" th:text="${req.customerEmail}"></div>
+                            <small class="text-muted"
+                                   th:text="${req.createdAt != null ? #temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm') : ''}"></small>
+                        </td>
+                        <td style="max-width: 340px;">
+                            <p class="mb-2 text-dark" th:text="${req.reason}"></p>
+                            <div class="d-flex flex-wrap gap-2 mb-1" th:if="${req.evidences != null and !#lists.isEmpty(req.evidences)}">
+                                <a th:each="ev : ${req.evidences}" th:href="${ev.secureUrl}" target="_blank" rel="noopener noreferrer">
+                                    <img th:if="${ev.mediaType != 'VIDEO'}" th:src="${ev.secureUrl}" alt="Minh chứng"
+                                         class="rounded border" style="width: 48px; height: 48px; object-fit: cover;">
+                                    <span th:if="${ev.mediaType == 'VIDEO'}" class="badge bg-dark">
+                                        <i class="bi bi-play-circle me-1"></i>Video
+                                    </span>
+                                </a>
+                            </div>
+                            <div th:if="${req.decisionNote != null}" class="text-muted fst-italic">
+                                Ghi chú duyệt: <span th:text="${req.decisionNote}"></span>
+                            </div>
+                        </td>
+                        <td>
+                            <div th:text="'Đơn: ' + ${#numbers.formatDecimal(req.orderAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                            <div th:if="${req.status.name() == 'APPROVED'}" class="fw-bold text-danger"
+                                 th:text="'Hoàn: ' + ${#numbers.formatDecimal(req.refundAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${req.status.name() == 'PENDING'} ? 'bg-warning-subtle text-warning-emphasis' : (${req.status.name() == 'APPROVED'} ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger')"
+                                  th:text="${req.statusLabel}"></span>
+                            <div th:if="${req.resolvedAt != null}" class="text-muted mt-1" style="font-size: 0.72rem;"
+                                 th:text="${#temporals.format(req.resolvedAt, 'dd/MM/yyyy HH:mm')}"></div>
+                        </td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <div th:if="${req.status.name() == 'PENDING'}" class="d-flex justify-content-end gap-1">
+                                <form th:action="@{'/admin/returns/' + ${req.id} + '/approve'}" method="post"
+                                      onsubmit="return confirm('Xác nhận chấp thuận yêu cầu đổi trả này?');">
+                                    <button type="submit" class="btn btn-sm btn-success">
+                                        <i class="bi bi-check-lg me-1"></i>Duyệt
+                                    </button>
+                                </form>
+                                <button type="button" class="btn btn-sm btn-outline-danger"
+                                        data-bs-toggle="modal"
+                                        th:data-bs-target="'#rejectModal-' + ${req.id}">
+                                    <i class="bi bi-x-lg me-1"></i>Từ chối
+                                </button>
+                            </div>
+                            <span th:if="${req.status.name() != 'PENDING'}" class="text-muted small">Đã xử lý</span>
+
+                            <!-- Reject Modal -->
+                            <div th:if="${req.status.name() == 'PENDING'}"
+                                 class="modal fade text-start" th:id="'rejectModal-' + ${req.id}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <div class="modal-content">
+                                        <form th:action="@{'/admin/returns/' + ${req.id} + '/reject'}" method="post">
+                                            <div class="modal-header">
+                                                <h6 class="modal-title fw-bold">Từ chối đổi trả #<span th:text="${req.orderCode}"></span></h6>
+                                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            </div>
+                                            <div class="modal-body">
+                                                <label class="form-label fw-semibold small">Lý do từ chối <span class="text-danger">*</span></label>
+                                                <textarea name="decisionNote" class="form-control" rows="3" required
+                                                          placeholder="Nhập lý do từ chối để thông báo cho khách hàng..."></textarea>
+                                            </div>
+                                            <div class="modal-footer">
+                                                <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Hủy</button>
+                                                <button type="submit" class="btn btn-danger btn-sm">Xác nhận từ chối</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pagination -->
+    <nav th:if="${returnPage.totalPages > 1}" class="mt-4">
+        <ul class="pagination justify-content-center">
+            <li class="page-item" th:classappend="${returnPage.first} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/returns(page=${returnPage.number - 1}, status=${selectedStatus})}">Trước</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, returnPage.totalPages - 1)}"
+                th:classappend="${i == returnPage.number} ? 'active'">
+                <a class="page-link" th:href="@{/admin/returns(page=${i}, status=${selectedStatus})}" th:text="${i + 1}">1</a>
+            </li>
+            <li class="page-item" th:classappend="${returnPage.last} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/returns(page=${returnPage.number + 1}, status=${selectedStatus})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+</body>
+</html>
