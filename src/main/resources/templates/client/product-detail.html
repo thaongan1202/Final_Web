@@ -31,13 +31,12 @@
             <h2 class="fw-bold mb-2" th:text="${product.name}"></h2>
 
             <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="text-warning small">
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-half"></i>
-                    <span class="text-muted ms-1">(4.9/5 dựa trên 32 đánh giá)</span>
+                <div class="text-warning small" th:if="${reviewData != null}">
+                    <i th:each="i : ${#numbers.sequence(1, 5)}"
+                       class="bi"
+                       th:classappend="${reviewData.averageRating >= i} ? 'bi-star-fill' : (${reviewData.averageRating >= i - 0.5} ? 'bi-star-half' : 'bi-star')"></i>
+                    <a href="#reviews" class="text-muted text-decoration-none ms-1"
+                       th:text="'(' + ${#numbers.formatDecimal(reviewData.averageRating, 1, 1)} + '/5 dựa trên ' + ${reviewData.totalReviews} + ' đánh giá)'"></a>
                 </div>
                 <span class="text-muted small">|</span>
                 <span class="text-success small fw-semibold"><i class="bi bi-check-circle me-1"></i>Còn hàng</span>
@@ -100,6 +99,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Customer Reviews Section (M4) -->
+    <div th:replace="~{fragments/product-reviews :: section}"></div>
 </div>
 </body>
 </html>

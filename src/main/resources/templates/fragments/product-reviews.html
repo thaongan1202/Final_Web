@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<section th:fragment="section" id="reviews" class="mt-5">
+    <div class="bg-white p-4 rounded-3 shadow-sm border">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold mb-1">
+                    <i class="bi bi-star-fill text-warning me-2"></i>Đánh giá từ khách hàng đã mua
+                </h4>
+                <p class="text-muted small mb-0">Chỉ khách hàng đã nhận hàng thành công (DELIVERED) mới có thể gửi đánh giá.</p>
+            </div>
+            <a sec:authorize="isAuthenticated()" th:href="@{/account/reviews}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-person-lines-fill me-1"></i>Đánh giá của tôi
+            </a>
+        </div>
+
+        <!-- Flash messages -->
+        <div th:if="${reviewSuccess}" class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i><span th:text="${reviewSuccess}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+        <div th:if="${reviewError}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${reviewError}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- Rating Overview -->
+        <div class="row g-4 align-items-center mb-4 p-3 bg-light rounded-3" th:if="${reviewData != null}">
+            <div class="col-md-4 text-center border-end">
+                <div class="display-5 fw-bold text-primary"
+                     th:text="${#numbers.formatDecimal(reviewData.averageRating, 1, 1)}">0.0</div>
+                <div class="text-warning fs-5 my-1">
+                    <i th:each="i : ${#numbers.sequence(1, 5)}"
+                       class="bi"
+                       th:classappend="${reviewData.averageRating >= i} ? 'bi-star-fill' : (${reviewData.averageRating >= i - 0.5} ? 'bi-star-half' : 'bi-star')"></i>
+                </div>
+                <div class="text-muted small" th:text="${reviewData.totalReviews} + ' đánh giá được xác thực'">0 đánh giá</div>
+            </div>
+            <div class="col-md-8">
+                <div th:each="entry : ${reviewData.ratingBreakdown}" class="d-flex align-items-center gap-2 mb-2">
+                    <span class="small fw-semibold text-nowrap" style="width: 48px;" th:text="${entry.key} + ' sao'">5 sao</span>
+                    <div class="progress flex-grow-1" style="height: 10px;">
+                        <div class="progress-bar bg-warning"
+                             role="progressbar"
+                             th:style="'width:' + (${reviewData.totalReviews > 0 ? (entry.value * 100 / reviewData.totalReviews) : 0}) + '%'">
+                        </div>
+                    </div>
+                    <span class="small text-muted text-end" style="width: 36px;" th:text="${entry.value}">0</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Review Submission Form -->
+        <div class="card border-primary-subtle mb-4" th:if="${reviewData != null and reviewData.canReview}">
+            <div class="card-header bg-primary-subtle text-primary fw-semibold">
+                <i class="bi bi-pencil-square me-2"></i>Viết đánh giá của bạn
+            </div>
+            <div class="card-body">
+                <form th:action="@{'/products/' + ${product.slug} + '/reviews'}"
+                      th:object="${reviewForm}"
+                      method="post"
+                      enctype="multipart/form-data">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="reviewOrderId" class="form-label fw-semibold small">Đơn hàng đã giao <span class="text-danger">*</span></label>
+                            <select id="reviewOrderId" th:field="*{orderId}" class="form-select" required>
+                                <option th:each="opt : ${reviewData.eligibleOrders}"
+                                        th:value="${opt.orderId}"
+                                        th:text="'Đơn #' + ${opt.orderCode} + (${opt.productColor != null ? ' - Màu: ' + opt.productColor : ''}) + (${opt.productSize != null ? ', Size: ' + opt.productSize : ''})">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="reviewRating" class="form-label fw-semibold small">Đánh giá tổng thể <span class="text-danger">*</span></label>
+                            <select id="reviewRating" th:field="*{rating}" class="form-select" required>
+                                <option value="5">5 sao - Rất hài lòng</option>
+                                <option value="4">4 sao - Hài lòng</option>
+                                <option value="3">3 sao - Bình thường</option>
+                                <option value="2">2 sao - Chưa hài lòng</option>
+                                <option value="1">1 sao - Rất tệ</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="materialRating" class="form-label small fw-semibold">Chất liệu vải</label>
+                            <select id="materialRating" th:field="*{materialRating}" class="form-select form-select-sm">
+                                <option value="5">5 ★ - Rất tốt</option>
+                                <option value="4">4 ★ - Tốt</option>
+                                <option value="3">3 ★ - Ổn</option>
+                                <option value="2">2 ★ - Chưa tốt</option>
+                                <option value="1">1 ★ - Kém</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="fitRating" class="form-label small fw-semibold">Form dáng & Kích cỡ</label>
+                            <select id="fitRating" th:field="*{fitRating}" class="form-select form-select-sm">
+                                <option value="5">5 ★ - Chuẩn form</option>
+                                <option value="4">4 ★ - Khá vừa</option>
+                                <option value="3">3 ★ - Bình thường</option>
+                                <option value="2">2 ★ - Hơi lệch</option>
+                                <option value="1">1 ★ - Không vừa</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="colorRating" class="form-label small fw-semibold">Màu sắc thực tế</label>
+                            <select id="colorRating" th:field="*{colorRating}" class="form-select form-select-sm">
+                                <option value="5">5 ★ - Đúng như ảnh</option>
+                                <option value="4">4 ★ - Khá giống</option>
+                                <option value="3">3 ★ - Tạm ổn</option>
+                                <option value="2">2 ★ - Hơi khác</option>
+                                <option value="1">1 ★ - Khác hoàn toàn</option>
+                            </select>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="reviewComment" class="form-label fw-semibold small">Nhận xét chi tiết <span class="text-danger">*</span></label>
+                            <textarea id="reviewComment" th:field="*{comment}" class="form-control" rows="3"
+                                      minlength="5" maxlength="2000" required
+                                      placeholder="Chia sẻ trải nghiệm thực tế về chất vải, form dáng, màu sắc của sản phẩm..."></textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label for="reviewImages" class="form-label fw-semibold small">Ảnh thực tế (Tùy chọn, tối đa 5 ảnh, mỗi ảnh ≤ 5MB)</label>
+                            <input id="reviewImages" type="file" name="images" accept="image/*" multiple class="form-control form-control-sm">
+                        </div>
+
+                        <div class="col-12">
+                            <button type="submit" class="btn btn-primary fw-semibold">
+                                <i class="bi bi-send me-1"></i>Gửi đánh giá
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Eligibility Notice when user cannot review -->
+        <div class="alert alert-light border d-flex justify-content-between align-items-center mb-4"
+             th:if="${reviewData != null and !reviewData.canReview}">
+            <span class="small text-secondary">
+                <i class="bi bi-info-circle text-primary me-2"></i>
+                <span th:text="${reviewData.eligibilityMessage}"></span>
+            </span>
+            <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-sm btn-primary text-nowrap ms-2">Đăng nhập</a>
+        </div>
+
+        <!-- Review List -->
+        <div th:if="${reviewData == null or #lists.isEmpty(reviewData.reviews)}" class="text-center py-4 text-muted">
+            <i class="bi bi-chat-square-dots fs-1 d-block mb-2 opacity-50"></i>
+            <p class="mb-0">Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên đánh giá sau khi nhận hàng!</p>
+        </div>
+
+        <div th:if="${reviewData != null and !#lists.isEmpty(reviewData.reviews)}" class="vstack gap-3">
+            <div th:each="rev : ${reviewData.reviews}" class="border rounded-3 p-3">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center"
+                             style="width: 38px; height: 38px;"
+                             th:text="${#strings.substring(rev.authorName, 0, 1).toUpperCase()}">U</div>
+                        <div>
+                            <div class="fw-semibold text-dark">
+                                <span th:text="${rev.authorName}">Khách hàng</span>
+                                <span th:if="${rev.verifiedPurchase}" class="badge bg-success-subtle text-success ms-1 small">
+                                    <i class="bi bi-patch-check-fill me-1"></i>Đã mua hàng
+                                </span>
+                            </div>
+                            <div class="text-warning small">
+                                <i th:each="i : ${#numbers.sequence(1, 5)}"
+                                   class="bi"
+                                   th:classappend="${rev.rating >= i} ? 'bi-star-fill' : 'bi-star'"></i>
+                                <span class="text-muted ms-2"
+                                      th:if="${rev.productColor != null or rev.productSize != null}"
+                                      th:text="'Phân loại: ' + (${rev.productColor} ?: '') + (${rev.productColor != null and rev.productSize != null ? ' / ' : ''}) + (${rev.productSize} ?: '')">
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <small class="text-muted"
+                           th:text="${rev.createdAt != null ? #temporals.format(rev.createdAt, 'dd/MM/yyyy HH:mm') : ''}"></small>
+                </div>
+
+                <!-- Sub-ratings -->
+                <div class="d-flex flex-wrap gap-2 mb-2"
+                     th:if="${rev.materialRating != null or rev.fitRating != null or rev.colorRating != null}">
+                    <span class="badge bg-light text-secondary border" th:if="${rev.materialRating != null}"
+                          th:text="'Chất liệu: ' + ${rev.materialRating} + '/5 ★'"></span>
+                    <span class="badge bg-light text-secondary border" th:if="${rev.fitRating != null}"
+                          th:text="'Form dáng: ' + ${rev.fitRating} + '/5 ★'"></span>
+                    <span class="badge bg-light text-secondary border" th:if="${rev.colorRating != null}"
+                          th:text="'Màu sắc: ' + ${rev.colorRating} + '/5 ★'"></span>
+                </div>
+
+                <p class="mb-2 text-dark" th:text="${rev.comment}"></p>
+
+                <!-- Review Images -->
+                <div class="d-flex flex-wrap gap-2" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
+                    <a th:each="imgUrl : ${rev.imageUrls}" th:href="${imgUrl}" target="_blank" rel="noopener noreferrer">
+                        <img th:src="${imgUrl}" alt="Ảnh đánh giá" class="review-thumb border">
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>
