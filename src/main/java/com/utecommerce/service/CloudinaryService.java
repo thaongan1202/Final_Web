@@ -2,6 +2,7 @@ package com.utecommerce.service;
 
 import com.cloudinary.Cloudinary;
 import com.cloudinary.utils.ObjectUtils;
+import com.utecommerce.dto.common.CloudinaryUploadResult;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,13 @@ public class CloudinaryService {
      * @return Secure URL of the uploaded image
      */
     public String uploadImage(MultipartFile file, String folder) throws IOException {
+        return uploadMedia(file, folder).secureUrl();
+    }
+
+    /**
+     * Upload an image or video to Cloudinary and return public_id, secure_url, and mediaType.
+     */
+    public CloudinaryUploadResult uploadMedia(MultipartFile file, String folder) throws IOException {
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("File không được để trống!");
         }
@@ -37,9 +45,13 @@ public class CloudinaryService {
                 )
         );
 
+        String publicId = (String) uploadResult.get("public_id");
         String secureUrl = (String) uploadResult.get("secure_url");
-        log.info("Uploaded image successfully: {}", secureUrl);
-        return secureUrl;
+        String resourceType = uploadResult.get("resource_type") != null
+                ? uploadResult.get("resource_type").toString().toUpperCase()
+                : "IMAGE";
+        log.info("Uploaded media successfully: publicId={}, type={}", publicId, resourceType);
+        return new CloudinaryUploadResult(publicId, secureUrl, resourceType);
     }
 }
 

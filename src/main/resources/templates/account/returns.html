@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Yêu cầu đổi trả - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-arrow-counterclockwise text-primary me-2"></i>Yêu cầu Đổi / Trả hàng</h3>
+            <p class="text-muted small mb-0">
+                Hỗ trợ đổi trả trong vòng <strong th:text="${returnWindowDays}">7</strong> ngày kể từ khi đơn hàng được giao thành công (DELIVERED).
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/account/reviews}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-star me-1"></i>Đánh giá của tôi
+            </a>
+            <a th:href="@{/account/notifications}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-bell me-1"></i>Thông báo
+            </a>
+        </div>
+    </div>
+
+    <!-- Flash alerts -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i><span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i><span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+        <!-- Submit Return Request Form -->
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-primary text-white py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-file-earmark-plus me-2"></i>Gửi yêu cầu đổi trả mới</h6>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(eligibleOrders)}" class="text-center py-4 text-muted">
+                        <i class="bi bi-box-seam fs-1 d-block mb-2 opacity-50"></i>
+                        <p class="small mb-0">
+                            Hiện chưa có đơn hàng nào đủ điều kiện đổi trả (đơn đã giao trong vòng
+                            <span th:text="${returnWindowDays}">7</span> ngày và chưa tạo yêu cầu trước đó).
+                        </p>
+                    </div>
+
+                    <form th:if="${!#lists.isEmpty(eligibleOrders)}"
+                          th:action="@{/account/returns}"
+                          th:object="${returnForm}"
+                          method="post"
+                          enctype="multipart/form-data">
+                        <div class="mb-3">
+                            <label for="returnOrderId" class="form-label fw-semibold small">Chọn đơn hàng <span class="text-danger">*</span></label>
+                            <select id="returnOrderId" th:field="*{orderId}" class="form-select" required>
+                                <option th:each="ord : ${eligibleOrders}"
+                                        th:value="${ord.orderId}"
+                                        th:selected="${selectedOrderId != null and selectedOrderId == ord.orderId}"
+                                        th:text="'#' + ${ord.orderCode} + ' - ' + ${#numbers.formatDecimal(ord.totalAmount, 0, 'POINT', 0, 'POINT')} + ' đ (Hạn: ' + ${#temporals.format(ord.returnDeadline, 'dd/MM/yyyy')} + ')'">
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="returnReason" class="form-label fw-semibold small">Lý do đổi trả (tối thiểu 10 ký tự) <span class="text-danger">*</span></label>
+                            <textarea id="returnReason" th:field="*{reason}" class="form-control" rows="4"
+                                      minlength="10" maxlength="2000" required
+                                      placeholder="Mô tả rõ tình trạng lỗi sản phẩm, sai kích cỡ, màu sắc không đúng..."></textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="evidenceFiles" class="form-label fw-semibold small">Ảnh / Video minh chứng <span class="text-danger">*</span></label>
+                            <input id="evidenceFiles" type="file" name="evidenceFiles"
+                                   accept="image/*,video/*" multiple required class="form-control">
+                            <div class="form-text">Tối đa 5 tệp (ảnh JPG/PNG/WEBP hoặc video MP4), mỗi tệp ≤ 10MB. Lưu trữ trên Cloudinary.</div>
+                        </div>
+
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                            <i class="bi bi-send-check me-2"></i>Gửi yêu cầu đổi trả
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Return History -->
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0">
+                        <i class="bi bi-clock-history text-primary me-2"></i>Lịch sử yêu cầu đổi trả
+                        <span class="badge bg-secondary-subtle text-secondary ms-1" th:text="${#lists.size(myReturns)}">0</span>
+                    </h6>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(myReturns)}" class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2 opacity-50"></i>
+                        <p class="mb-0">Bạn chưa gửi yêu cầu đổi trả nào.</p>
+                    </div>
+
+                    <div th:if="${!#lists.isEmpty(myReturns)}" class="vstack gap-3">
+                        <div th:each="req : ${myReturns}" class="border rounded-3 p-3">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                                <div>
+                                    <span class="fw-bold text-dark" th:text="'Đơn #' + ${req.orderCode}">#UTE</span>
+                                    <span class="badge ms-2"
+                                          th:classappend="${req.status.name() == 'PENDING'} ? 'bg-warning-subtle text-warning-emphasis' : (${req.status.name() == 'APPROVED'} ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger')"
+                                          th:text="${req.statusLabel}"></span>
+                                </div>
+                                <small class="text-muted"
+                                       th:text="${req.createdAt != null ? #temporals.format(req.createdAt, 'dd/MM/yyyy HH:mm') : ''}"></small>
+                            </div>
+
+                            <div class="small mb-2">
+                                <span class="text-muted">Giá trị đơn:</span>
+                                <strong th:text="${#numbers.formatDecimal(req.orderAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></strong>
+                                <span th:if="${req.status.name() == 'APPROVED'}" class="text-success ms-3">
+                                    <i class="bi bi-cash-coin me-1"></i>Số tiền hoàn:
+                                    <strong th:text="${#numbers.formatDecimal(req.refundAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></strong>
+                                </span>
+                            </div>
+
+                            <p class="small mb-2"><strong>Lý do:</strong> <span th:text="${req.reason}"></span></p>
+
+                            <div th:if="${req.decisionNote != null}" class="alert alert-light border py-2 px-3 small mb-2">
+                                <strong>Phản hồi quản trị viên:</strong> <span th:text="${req.decisionNote}"></span>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2" th:if="${req.evidences != null and !#lists.isEmpty(req.evidences)}">
+                                <a th:each="ev : ${req.evidences}" th:href="${ev.secureUrl}" target="_blank" rel="noopener noreferrer"
+                                   class="text-decoration-none">
+                                    <img th:if="${ev.mediaType != 'VIDEO'}" th:src="${ev.secureUrl}" alt="Minh chứng" class="review-thumb border">
+                                    <span th:if="${ev.mediaType == 'VIDEO'}" class="badge bg-dark p-2">
+                                        <i class="bi bi-play-circle me-1"></i>Xem video minh chứng
+                                    </span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
