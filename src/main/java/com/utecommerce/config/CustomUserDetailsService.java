@@ -25,6 +25,9 @@ public class CustomUserDetailsService implements UserDetailsService {
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new UsernameNotFoundException("Tài khoản của bạn đã bị khóa hoặc chưa kích hoạt!");
         }
+        if (Boolean.FALSE.equals(user.getEmailVerified())) {
+            throw new UsernameNotFoundException("Tài khoản chưa xác thực mã OTP qua Email!");
+        }
 
         return new org.springframework.security.core.userdetails.User(
                 user.getEmail(),
