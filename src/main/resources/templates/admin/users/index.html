@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Người dùng - Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/admin-nav :: nav('users')}"></div>
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-people text-primary me-2"></i>Quản lý Người dùng</h3>
+        <p class="text-muted small mb-0">Tìm kiếm, lọc theo vai trò/trạng thái; khóa hoặc mở khóa tài khoản. Chỉ Admin hệ thống được phép đổi vai trò.</p>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <form th:action="@{/admin/users}" method="get" class="card border-0 shadow-sm rounded-3 p-3 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-4">
+                <label for="keyword" class="form-label small fw-semibold">Từ khóa (Họ tên, Email, SĐT)</label>
+                <input id="keyword" type="text" name="keyword" th:value="${keyword}" class="form-control form-control-sm"
+                       placeholder="Nhập tên, email hoặc số điện thoại...">
+            </div>
+            <div class="col-md-3">
+                <label for="role" class="form-label small fw-semibold">Vai trò</label>
+                <select id="role" name="role" class="form-select form-select-sm">
+                    <option value="">-- Tất cả vai trò --</option>
+                    <option th:each="r : ${roles}" th:value="${r.name()}"
+                            th:selected="${selectedRole != null and selectedRole == r}"
+                            th:text="${r.name()}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="active" class="form-label small fw-semibold">Trạng thái</label>
+                <select id="active" name="active" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="true" th:selected="${selectedActive != null and selectedActive == true}">Đang hoạt động</option>
+                    <option value="false" th:selected="${selectedActive != null and selectedActive == false}">Đã khóa</option>
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-search me-1"></i>Lọc</button>
+                <a th:href="@{/admin/users}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-0">
+            <div th:if="${userPage.isEmpty()}" class="text-center py-5 text-muted">
+                <i class="bi bi-person-x fs-1 d-block mb-2 opacity-50"></i>
+                <p class="mb-0">Không tìm thấy người dùng phù hợp.</p>
+            </div>
+
+            <div th:if="${!userPage.isEmpty()}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">ID</th>
+                        <th>Người dùng</th>
+                        <th>Vai trò</th>
+                        <th>Xác thực Email</th>
+                        <th>Số dư Ví</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="u : ${userPage.content}">
+                        <td class="ps-3 text-muted" th:text="'#' + ${u.id}"></td>
+                        <td>
+                            <div class="fw-semibold" th:text="${u.fullName}"></div>
+                            <div class="text-muted" th:text="${u.email}"></div>
+                            <small class="text-muted" th:if="${u.phone != null}" th:text="${u.phone}"></small>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary" th:text="${u.role.name()}"></span>
+                        </td>
+                        <td>
+                            <span th:if="${u.emailVerified}" class="badge bg-success-subtle text-success">Đã xác thực</span>
+                            <span th:unless="${u.emailVerified}" class="badge bg-warning-subtle text-warning-emphasis">Chưa xác thực</span>
+                        </td>
+                        <td class="fw-semibold text-nowrap"
+                            th:text="${#numbers.formatDecimal(u.walletBalance != null ? u.walletBalance : 0, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                        <td>
+                            <span th:if="${u.active}" class="badge bg-success-subtle text-success">Hoạt động</span>
+                            <span th:unless="${u.active}" class="badge bg-danger-subtle text-danger">Đã khóa</span>
+                        </td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <form th:action="@{'/admin/users/' + ${u.id} + '/toggle-active'}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm"
+                                        th:classappend="${u.active} ? 'btn-outline-danger' : 'btn-outline-success'">
+                                    <i class="bi" th:classappend="${u.active} ? 'bi-lock' : 'bi-unlock'"></i>
+                                    <span th:text="${u.active} ? 'Khóa' : 'Mở khóa'"></span>
+                                </button>
+                            </form>
+                            <form sec:authorize="hasRole('ADMIN')"
+                                  th:action="@{'/admin/users/' + ${u.id} + '/role'}" method="post"
+                                  class="d-inline-flex align-items-center gap-1 ms-1">
+                                <select name="role" class="form-select form-select-sm" style="width: auto;">
+                                    <option th:each="r : ${roles}" th:value="${r.name()}"
+                                            th:selected="${u.role == r}" th:text="${r.name()}"></option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Đổi role</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:if="${userPage.totalPages > 1}" class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span class="text-muted" th:text="'Trang ' + (${userPage.number} + 1) + ' / ' + ${userPage.totalPages} + ' (' + ${userPage.totalElements} + ' tài khoản)'"></span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" th:classappend="${userPage.first} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/users(page=${userPage.number - 1}, keyword=${keyword}, role=${selectedRole}, active=${selectedActive})}">Trước</a>
+                </li>
+                <li class="page-item" th:classappend="${userPage.last} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/users(page=${userPage.number + 1}, keyword=${keyword}, role=${selectedRole}, active=${selectedActive})}">Sau</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>
