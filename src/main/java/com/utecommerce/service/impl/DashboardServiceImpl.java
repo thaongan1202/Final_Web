@@ -7,6 +7,7 @@ import com.utecommerce.dto.dashboard.OrderStatusChartDTO;
 import com.utecommerce.dto.dashboard.RecentOrderDTO;
 import com.utecommerce.dto.dashboard.RegistrationPeriod;
 import com.utecommerce.dto.dashboard.RevenueChartDTO;
+import com.utecommerce.dto.dashboard.StoreRevenueDTO;
 import com.utecommerce.dto.dashboard.TopProductDTO;
 import com.utecommerce.dto.dashboard.UserRegistrationChartDTO;
 import com.utecommerce.entity.Order;
@@ -15,12 +16,16 @@ import com.utecommerce.entity.ProductVariant;
 import com.utecommerce.entity.ReturnRequest;
 import com.utecommerce.entity.ReturnStatus;
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.Role;
+import com.utecommerce.entity.StoreStatus;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.DashboardQueryRepository;
 import com.utecommerce.repository.OrderRepository;
 import com.utecommerce.repository.ProductRepository;
 import com.utecommerce.repository.ReturnRequestRepository;
 import com.utecommerce.repository.ReviewRepository;
+import com.utecommerce.repository.ShippingCarrierRepository;
+import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.repository.UserRepository;
 import com.utecommerce.service.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -50,12 +55,14 @@ public class DashboardServiceImpl implements DashboardService {
 
     private static final DateTimeFormatter LABEL_FORMATTER = DateTimeFormatter.ofPattern("dd/MM");
     private static final String REVENUE_DEFINITION =
-            "Doanh thu thuần = Tổng đơn Đã giao (DELIVERED) - Tổng hoàn trả Đã duyệt (APPROVED)";
+            "GMV thuần toàn sàn = Tổng đơn Đã giao (DELIVERED) - Tổng hoàn trả Đã duyệt (APPROVED)";
 
     private final DashboardQueryRepository dashboardQueryRepository;
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final UserRepository userRepository;
+    private final StoreRepository storeRepository;
+    private final ShippingCarrierRepository carrierRepository;
     private final ReturnRequestRepository returnRequestRepository;
     private final ReviewRepository reviewRepository;
     private final Clock clock;
@@ -72,11 +79,16 @@ public class DashboardServiceImpl implements DashboardService {
             netRevenue = BigDecimal.ZERO;
         }
 
+        BigDecimal commissionRevenue = dashboardQueryRepository.sumCommissionByOrderStatus(OrderStatus.DELIVERED);
         long totalOrders = orderRepository.count();
         long pendingOrders = orderRepository.countByStatus(OrderStatus.PENDING_CONFIRMATION);
         long deliveredOrders = orderRepository.countByStatus(OrderStatus.DELIVERED);
         long totalProducts = productRepository.count();
         long totalUsers = userRepository.count();
+        long totalStores = storeRepository.count();
+        long pendingStores = storeRepository.countByStatus(StoreStatus.PENDING);
+        long activeShippers = userRepository.countByRoleAndActiveTrue(Role.ROLE_SHIPPER);
+        long totalCarriers = carrierRepository.countByActiveTrue();
         long pendingReturns = returnRequestRepository.countByStatus(ReturnStatus.PENDING);
         long totalVisibleReviews = reviewRepository.countByStatus(ReviewStatus.VISIBLE);
         Double avgRaw = reviewRepository.calculateOverallVisibleAverageRating();
@@ -86,11 +98,16 @@ public class DashboardServiceImpl implements DashboardService {
                 .grossRevenue(grossRevenue)
                 .refundedAmount(refunded)
                 .netRevenue(netRevenue)
+                .totalCommissionRevenue(commissionRevenue)
                 .totalOrders(totalOrders)
                 .pendingOrders(pendingOrders)
                 .deliveredOrders(deliveredOrders)
                 .totalProducts(totalProducts)
                 .totalUsers(totalUsers)
+                .totalStores(totalStores)
+                .pendingStores(pendingStores)
+                .activeShippers(activeShippers)
+                .totalCarriers(totalCarriers)
                 .pendingReturns(pendingReturns)
                 .totalVisibleReviews(totalVisibleReviews)
                 .averageRating(averageRating)
@@ -243,6 +260,24 @@ public class DashboardServiceImpl implements DashboardService {
     }
 
     @Override
+    public List<StoreRevenueDTO> getTopStores(int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        List<Object[]> rows = dashboardQueryRepository.findTopStoresByRevenue(OrderStatus.DELIVERED, safeLimit);
+        return rows.stream()
+                .map(row -> StoreRevenueDTO.builder()
+                        .storeId(((Number) row[0]).longValue())
+                        .storeName((String) row[1])
+                        .ownerName((String) row[2])
+                        .commissionRatePercent(row[3] instanceof BigDecimal bd ? bd : new BigDecimal(row[3].toString()))
+                        .deliveredOrderCount(((Number) row[4]).longValue())
+                        .grossRevenue(row[5] != null ? (BigDecimal) row[5] : BigDecimal.ZERO)
+                        .platformCommission(row[6] != null ? (BigDecimal) row[6] : BigDecimal.ZERO)
+                        .storeNetRevenue(row[7] != null ? (BigDecimal) row[7] : BigDecimal.ZERO)
+                        .build())
+                .toList();
+    }
+
+    @Override
     public List<RecentOrderDTO> getRecentOrders(int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 100));
         List<Order> orders = dashboardQueryRepository.findRecentOrders(safeLimit);
@@ -292,9 +327,13 @@ public class DashboardServiceImpl implements DashboardService {
             case PENDING_CONFIRMATION -> "Chờ xác nhận";
             case CONFIRMED -> "Đã xác nhận";
             case PROCESSING -> "Đang đóng gói";
+            case READY_FOR_PICKUP -> "Chờ lấy hàng";
+            case PICKED_UP -> "Đã lấy hàng";
             case SHIPPED -> "Đang giao hàng";
             case DELIVERED -> "Đã giao hàng";
             case CANCELLED -> "Đã hủy";
+            case RETURN_REQUESTED -> "Yêu cầu đổi trả";
+            case RETURNED -> "Đã trả hàng";
         };
     }
 
@@ -302,10 +341,11 @@ public class DashboardServiceImpl implements DashboardService {
         return switch (status) {
             case PENDING_CONFIRMATION -> "bg-warning-subtle text-warning-emphasis";
             case CONFIRMED -> "bg-info-subtle text-info-emphasis";
-            case PROCESSING -> "bg-primary-subtle text-primary";
-            case SHIPPED -> "bg-secondary-subtle text-secondary";
+            case PROCESSING, READY_FOR_PICKUP -> "bg-primary-subtle text-primary";
+            case PICKED_UP, SHIPPED -> "bg-secondary-subtle text-secondary";
             case DELIVERED -> "bg-success-subtle text-success";
-            case CANCELLED -> "bg-danger-subtle text-danger";
+            case CANCELLED, RETURNED -> "bg-danger-subtle text-danger";
+            case RETURN_REQUESTED -> "bg-warning text-dark";
         };
     }
 }

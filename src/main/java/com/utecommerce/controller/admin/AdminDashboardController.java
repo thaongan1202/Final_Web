@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 
 @Controller
 @RequestMapping("/admin")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 @RequiredArgsConstructor
 public class AdminDashboardController {
 
@@ -31,7 +31,6 @@ public class AdminDashboardController {
         DashboardOverviewDTO overview = dashboardService.getOverview();
 
         model.addAttribute("overview", overview);
-        // Backwards-compatible attributes for existing skeleton references
         model.addAttribute("totalProducts", overview.getTotalProducts());
         model.addAttribute("totalOrders", overview.getTotalOrders());
         model.addAttribute("totalUsers", overview.getTotalUsers());
@@ -44,6 +43,7 @@ public class AdminDashboardController {
         model.addAttribute("registrationPeriods", RegistrationPeriod.values());
 
         model.addAttribute("topProducts", dashboardService.getTopProducts(5));
+        model.addAttribute("topStores", dashboardService.getTopStores(5));
         model.addAttribute("recentOrders", dashboardService.getRecentOrders(10));
         model.addAttribute("lowStockProducts", dashboardService.getLowStockProducts(lowStockThreshold));
         model.addAttribute("unreadAdminNotifications", notificationService.countUnreadAdminNotifications());

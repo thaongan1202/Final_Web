@@ -7,6 +7,7 @@ import com.utecommerce.dto.dashboard.OrderStatusChartDTO;
 import com.utecommerce.dto.dashboard.RecentOrderDTO;
 import com.utecommerce.dto.dashboard.RegistrationPeriod;
 import com.utecommerce.dto.dashboard.RevenueChartDTO;
+import com.utecommerce.dto.dashboard.StoreRevenueDTO;
 import com.utecommerce.dto.dashboard.TopProductDTO;
 import com.utecommerce.dto.dashboard.UserRegistrationChartDTO;
 
@@ -23,6 +24,8 @@ public interface DashboardService {
     UserRegistrationChartDTO getUserRegistrationChart(RegistrationPeriod period);
 
     List<TopProductDTO> getTopProducts(int limit);
+
+    List<StoreRevenueDTO> getTopStores(int limit);
 
     List<RecentOrderDTO> getRecentOrders(int limit);
 
