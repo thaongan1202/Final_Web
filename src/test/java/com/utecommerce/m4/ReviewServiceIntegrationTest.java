@@ -1,6 +1,7 @@
 package com.utecommerce.m4;
 
 import com.utecommerce.common.exception.BusinessException;
+import com.utecommerce.dto.common.CloudinaryUploadResult;
 import com.utecommerce.dto.review.CreateReviewRequest;
 import com.utecommerce.dto.review.ProductReviewsResponse;
 import com.utecommerce.entity.Order;
@@ -92,8 +93,9 @@ class ReviewServiceIntegrationTest {
                 .active(true)
                 .build());
 
-        when(cloudinaryService.uploadImage(any(), eq("utecommerce/reviews")))
-                .thenReturn("https://res.cloudinary.com/demo/image/upload/v1/review-sample.jpg");
+        when(cloudinaryService.uploadMedia(any(), eq("utecommerce/reviews")))
+                .thenReturn(new CloudinaryUploadResult("rev1",
+                        "https://res.cloudinary.com/demo/image/upload/v1/review-sample.jpg", "IMAGE"));
     }
 
     @Test
@@ -107,7 +109,7 @@ class ReviewServiceIntegrationTest {
                 .materialRating(5)
                 .fitRating(4)
                 .colorRating(5)
-                .comment("Chất vải cotton dày dặn, form chuẩn đẹp!")
+                .comment("Chất vải cotton dày dặn, form chuẩn đẹp, đường may tỉ mỉ và giao hàng rất nhanh!")
                 .build();
         MockMultipartFile photo = new MockMultipartFile(
                 "images", "shirt.jpg", "image/jpeg", "fake-image-bytes".getBytes());
@@ -134,7 +136,7 @@ class ReviewServiceIntegrationTest {
         CreateReviewRequest pendingReq = CreateReviewRequest.builder()
                 .orderId(pendingOrder.getId())
                 .rating(4)
-                .comment("Chưa giao hàng mà thử đánh giá")
+                .comment("Chưa giao hàng mà thử đánh giá sản phẩm cho đủ năm mươi ký tự hợp lệ nhé!")
                 .build();
 
         assertThatThrownBy(() -> reviewService.createProductReview(
@@ -146,7 +148,7 @@ class ReviewServiceIntegrationTest {
         CreateReviewRequest otherUserReq = CreateReviewRequest.builder()
                 .orderId(customerBDelivered.getId())
                 .rating(5)
-                .comment("Thử đánh giá đơn hàng của người khác")
+                .comment("Thử đánh giá đơn hàng của người khác với nội dung đủ dài trên năm mươi ký tự!")
                 .build();
 
         assertThatThrownBy(() -> reviewService.createProductReview(
@@ -163,7 +165,7 @@ class ReviewServiceIntegrationTest {
         CreateReviewRequest req = CreateReviewRequest.builder()
                 .orderId(deliveredOrder.getId())
                 .rating(5)
-                .comment("Đánh giá lần đầu rất tốt!")
+                .comment("Đánh giá lần đầu rất tốt, chất liệu thoáng mát, đóng gói cẩn thận và giao đúng hẹn!")
                 .build();
 
         reviewService.createProductReview(product.getId(), customerA.getId(), req, List.of());
@@ -182,7 +184,7 @@ class ReviewServiceIntegrationTest {
         CreateReviewRequest req = CreateReviewRequest.builder()
                 .orderId(deliveredOrder.getId())
                 .rating(4)
-                .comment("Sản phẩm đẹp, giao nhanh!")
+                .comment("Sản phẩm đẹp, giao nhanh, mặc rất thoải mái và đúng màu sắc như hình mô tả của shop!")
                 .build();
         ProductReviewsResponse created = reviewService.createProductReview(
                 product.getId(), customerA.getId(), req, List.of());
@@ -200,6 +202,23 @@ class ReviewServiceIntegrationTest {
         ProductReviewsResponse afterShow = reviewService.getProductReviews(product.getId(), customerA.getId());
         assertThat(afterShow.getTotalReviews()).isEqualTo(1);
         assertThat(afterShow.getAverageRating()).isEqualTo(4.0);
+    }
+
+    @Test
+    @DisplayName("M4-T05: Review comment shorter than 50 characters is rejected")
+    void shortReviewCommentRejected() {
+        Order deliveredOrder = createOrder(customerA, OrderStatus.DELIVERED);
+        CreateReviewRequest shortReq = CreateReviewRequest.builder()
+                .orderId(deliveredOrder.getId())
+                .rating(5)
+                .comment("Quá ngắn")
+                .build();
+
+        assertThatThrownBy(() -> reviewService.createProductReview(
+                product.getId(), customerA.getId(), shortReq, List.of()))
+                .isInstanceOf(BusinessException.class)
+                .extracting(ex -> ((BusinessException) ex).getStatus())
+                .isEqualTo(HttpStatus.BAD_REQUEST);
     }
 
     private User ensureUser(String email, String fullName) {

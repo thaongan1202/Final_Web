@@ -9,7 +9,7 @@
     <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
         <div>
             <h3 class="fw-bold mb-1"><i class="bi bi-chat-square-heart text-primary me-2"></i>Đánh giá của tôi</h3>
-            <p class="text-muted small mb-0">Quản lý các sản phẩm chờ đánh giá từ đơn hàng đã giao và lịch sử đánh giá đã gửi.</p>
+            <p class="text-muted small mb-0">Quản lý các sản phẩm chờ đánh giá từ đơn hàng đã giao và lịch sử bình luận (≥ 50 ký tự, ảnh/video).</p>
         </div>
         <div class="d-flex gap-2">
             <a th:href="@{/account/returns}" class="btn btn-outline-secondary btn-sm">
@@ -102,10 +102,21 @@
 
                     <p class="mb-2 text-dark" th:text="${rev.comment}"></p>
 
-                    <div class="d-flex flex-wrap gap-2" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
-                        <a th:each="imgUrl : ${rev.imageUrls}" th:href="${imgUrl}" target="_blank" rel="noopener noreferrer">
-                            <img th:src="${imgUrl}" alt="Ảnh đánh giá" class="review-thumb border">
-                        </a>
+                    <div class="d-flex flex-wrap gap-2 mb-2" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
+                        <th:block th:each="mediaUrl : ${rev.imageUrls}">
+                            <video th:if="${#strings.contains(mediaUrl, '/video/upload/') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.mp4') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.webm')}"
+                                   th:src="${mediaUrl}" controls class="rounded border"
+                                   style="width: 150px; height: 100px; object-fit: cover;"></video>
+                            <a th:unless="${#strings.contains(mediaUrl, '/video/upload/') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.mp4') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.webm')}"
+                               th:href="${mediaUrl}" target="_blank" rel="noopener noreferrer">
+                                <img th:src="${mediaUrl}" alt="Ảnh đánh giá" class="review-thumb border">
+                            </a>
+                        </th:block>
+                    </div>
+
+                    <div th:if="${rev.vendorReply != null}" class="bg-light border-start border-primary border-3 rounded p-2 small">
+                        <strong class="text-primary"><i class="bi bi-shop me-1"></i>Phản hồi từ Shop:</strong>
+                        <span th:text="${rev.vendorReply}"></span>
                     </div>
                 </div>
             </div>

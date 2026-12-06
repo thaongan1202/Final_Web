@@ -37,6 +37,33 @@ public class DashboardQueryRepository {
         return total == null ? BigDecimal.ZERO : total;
     }
 
+    public BigDecimal sumCommissionByOrderStatus(OrderStatus status) {
+        BigDecimal total = entityManager.createQuery(
+                        "SELECT COALESCE(SUM(o.commissionAmount), 0) FROM Order o WHERE o.status = :status",
+                        BigDecimal.class)
+                .setParameter("status", status)
+                .getSingleResult();
+        return total == null ? BigDecimal.ZERO : total;
+    }
+
+    public List<Object[]> findTopStoresByRevenue(OrderStatus status, int limit) {
+        return entityManager.createQuery(
+                        "SELECT s.id, s.name, ow.fullName, COALESCE(c.ratePercent, 0), " +
+                        "COUNT(o), COALESCE(SUM(o.totalAmount), 0), " +
+                        "COALESCE(SUM(o.commissionAmount), 0), COALESCE(SUM(o.storeNetAmount), 0) " +
+                        "FROM Order o " +
+                        "JOIN o.store s " +
+                        "JOIN s.owner ow " +
+                        "LEFT JOIN s.commission c " +
+                        "WHERE o.status = :status " +
+                        "GROUP BY s.id, s.name, ow.fullName, c.ratePercent " +
+                        "ORDER BY SUM(o.totalAmount) DESC",
+                        Object[].class)
+                .setParameter("status", status)
+                .setMaxResults(limit)
+                .getResultList();
+    }
+
     public List<Order> findOrdersByStatusBetween(OrderStatus status, LocalDateTime start, LocalDateTime end) {
         return entityManager.createQuery(
                         "SELECT o FROM Order o WHERE o.status = :status " +

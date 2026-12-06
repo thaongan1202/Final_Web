@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Khuyến mãi Toàn sàn - Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/admin-nav :: nav('promotions')}"></div>
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-ticket-perforated text-primary me-2"></i>Quản lý Khuyến mãi Toàn sàn & Freeship</h3>
+        <p class="text-muted small mb-0">Tạo mã giảm giá toàn sàn theo % sản phẩm (<code>PERCENTAGE</code>), giảm tiền cố định (<code>FIXED_AMOUNT</code>) hoặc giảm phí vận chuyển (<code>SHIPPING_DISCOUNT</code>).</p>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white fw-bold">Tạo Mã Khuyến mãi Toàn sàn</div>
+                <div class="card-body">
+                    <form th:action="@{/admin/promotions}" th:object="${promotionForm}" method="post">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Mã voucher <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{code}" class="form-control form-control-sm text-uppercase" required maxlength="50"
+                                   placeholder="VD: FREESHIP30K">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Tên chương trình <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{title}" class="form-control form-control-sm" required maxlength="200"
+                                   placeholder="VD: Hỗ trợ phí ship 30K">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Loại ưu đãi <span class="text-danger">*</span></label>
+                            <select th:field="*{discountType}" class="form-select form-select-sm" required>
+                                <option th:each="dt : ${discountTypes}" th:value="${dt.name()}"
+                                        th:text="${dt.name() == 'PERCENTAGE'} ? 'Giảm % sản phẩm (PERCENTAGE)'
+                                            : (${dt.name() == 'SHIPPING_DISCOUNT'} ? 'Giảm phí vận chuyển (SHIPPING_DISCOUNT)' : 'Giảm tiền trực tiếp (FIXED_AMOUNT)')"></option>
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">% Giảm (nếu chọn %)</label>
+                                <input type="number" min="1" max="100" th:field="*{percentValue}" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Tiền giảm (VNĐ)</label>
+                                <input type="number" min="0" step="1000" th:field="*{fixedAmount}" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Đơn tối thiểu (VNĐ)</label>
+                                <input type="number" min="0" step="1000" th:field="*{minOrderAmount}" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Giảm tối đa (VNĐ)</label>
+                                <input type="number" min="0" step="1000" th:field="*{maxDiscount}" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Bắt đầu <span class="text-danger">*</span></label>
+                            <input type="datetime-local" th:field="*{startsAt}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Kết thúc <span class="text-danger">*</span></label>
+                            <input type="datetime-local" th:field="*{endsAt}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Giới hạn lượt dùng</label>
+                            <input type="number" min="1" th:field="*{usageLimit}" class="form-control form-control-sm" placeholder="Để trống nếu không giới hạn">
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" th:field="*{active}" id="promoActive">
+                            <label class="form-check-label small" for="promoActive">Kích hoạt ngay</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Lưu khuyến mãi</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-0">
+                    <div th:if="${promotionPage.isEmpty()}" class="text-center py-5 text-muted">
+                        Chưa có mã khuyến mãi toàn sàn nào.
+                    </div>
+                    <div th:unless="${promotionPage.isEmpty()}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Mã & Tên</th>
+                                <th>Loại ưu đãi</th>
+                                <th>Mức giảm / ĐK</th>
+                                <th>Hiệu lực</th>
+                                <th>Lượt dùng</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pe-3">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${promotionPage.content}">
+                                <td class="ps-3">
+                                    <span class="badge bg-dark mb-1" th:text="${p.code}"></span>
+                                    <div class="fw-semibold" th:text="${p.title}"></div>
+                                </td>
+                                <td>
+                                    <span class="badge"
+                                          th:classappend="${p.discountType.name() == 'SHIPPING_DISCOUNT'} ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary'"
+                                          th:text="${p.discountType.name()}"></span>
+                                </td>
+                                <td>
+                                    <div th:if="${p.percentValue != null}" th:text="'Giảm ' + ${p.percentValue} + '%'"></div>
+                                    <div th:if="${p.fixedAmount != null}"
+                                         th:text="'Giảm ' + ${#numbers.formatDecimal(p.fixedAmount, 0, 'COMMA', 0, 'POINT')} + ' đ'"></div>
+                                    <small class="text-muted"
+                                           th:text="'Đơn từ ' + ${#numbers.formatDecimal(p.minOrderAmount != null ? p.minOrderAmount : 0, 0, 'COMMA', 0, 'POINT')} + ' đ'"></small>
+                                </td>
+                                <td class="text-nowrap">
+                                    <div th:text="${#temporals.format(p.startsAt, 'dd/MM/yyyy HH:mm')}"></div>
+                                    <small class="text-muted" th:text="'→ ' + ${#temporals.format(p.endsAt, 'dd/MM/yyyy HH:mm')}"></small>
+                                </td>
+                                <td th:text="${p.usageCount} + (${p.usageLimit != null} ? ' / ' + ${p.usageLimit} : ' / ∞')"></td>
+                                <td>
+                                    <span th:if="${p.active}" class="badge bg-success-subtle text-success">Đang bật</span>
+                                    <span th:unless="${p.active}" class="badge bg-secondary-subtle text-secondary">Đã tắt</span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <form th:action="@{'/admin/promotions/' + ${p.id} + '/toggle'}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                th:text="${p.active} ? 'Tắt' : 'Bật'"></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+                <div th:if="${promotionPage.totalPages > 1}" class="card-footer bg-white d-flex justify-content-between align-items-center small">
+                    <span class="text-muted" th:text="'Trang ' + (${promotionPage.number} + 1) + ' / ' + ${promotionPage.totalPages}"></span>
+                    <ul class="pagination pagination-sm mb-0">
+                        <li class="page-item" th:classappend="${promotionPage.first} ? 'disabled'">
+                            <a class="page-link" th:href="@{/admin/promotions(page=${promotionPage.number - 1})}">Trước</a>
+                        </li>
+                        <li class="page-item" th:classappend="${promotionPage.last} ? 'disabled'">
+                            <a class="page-link" th:href="@{/admin/promotions(page=${promotionPage.number + 1})}">Sau</a>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

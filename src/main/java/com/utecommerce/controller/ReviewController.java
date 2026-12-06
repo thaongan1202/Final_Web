@@ -73,4 +73,25 @@ public class ReviewController {
         model.addAttribute("pageTitle", "Đánh giá của tôi - UTECommerce");
         return "account/reviews";
     }
+
+    @PostMapping("/vendor/reviews/{reviewId}/reply")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN', 'MANAGER')")
+    public String vendorReplyReview(
+            @PathVariable Long reviewId,
+            @RequestParam("replyContent") String replyContent,
+            @RequestParam(value = "redirectSlug", required = false) String redirectSlug,
+            RedirectAttributes redirectAttributes) {
+        try {
+            var currentUser = currentUserHelper.requireCurrentUser();
+            boolean isAdminOrManager = currentUser.getRole().name().equals("ROLE_ADMIN")
+                    || currentUser.getRole().name().equals("ROLE_MANAGER");
+            reviewService.replyToReview(reviewId, currentUser.getId(), isAdminOrManager, replyContent);
+            redirectAttributes.addFlashAttribute("reviewSuccess", "Đã gửi phản hồi đánh giá thành công!");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("reviewError", ex.getMessage());
+        }
+        return redirectSlug != null && !redirectSlug.isBlank()
+                ? "redirect:/products/" + redirectSlug + "#reviews"
+                : "redirect:/account/reviews";
+    }
 }

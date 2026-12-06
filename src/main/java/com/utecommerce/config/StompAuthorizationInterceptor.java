@@ -114,6 +114,6 @@ public class StompAuthorizationInterceptor implements ChannelInterceptor {
         }
         return auth.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
-                .anyMatch(role -> "ROLE_ADMIN".equals(role));
+                .anyMatch(role -> "ROLE_ADMIN".equals(role) || "ROLE_MANAGER".equals(role));
     }
 }

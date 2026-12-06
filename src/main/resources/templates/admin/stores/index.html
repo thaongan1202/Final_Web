@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Cửa hàng (Shops) - Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/admin-nav :: nav('stores')}"></div>
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-shop-window text-primary me-2"></i>Quản lý & Duyệt Cửa hàng (Shops)</h3>
+        <p class="text-muted small mb-0">Phê duyệt hồ sơ mở shop (tự động nâng cấp chủ shop lên ROLE_VENDOR), gán gói chiết khấu app, hoặc tạm ngưng/từ chối cửa hàng vi phạm.</p>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <form th:action="@{/admin/stores}" method="get" class="card border-0 shadow-sm rounded-3 p-3 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label for="keyword" class="form-label small fw-semibold">Tìm kiếm Shop / Chủ shop</label>
+                <input id="keyword" type="text" name="keyword" th:value="${keyword}" class="form-control form-control-sm"
+                       placeholder="Tên shop, slug hoặc email chủ shop...">
+            </div>
+            <div class="col-md-4">
+                <label for="status" class="form-label small fw-semibold">Trạng thái</label>
+                <select id="status" name="status" class="form-select form-select-sm">
+                    <option value="">-- Tất cả trạng thái --</option>
+                    <option th:each="st : ${statuses}" th:value="${st.name()}"
+                            th:selected="${selectedStatus != null and selectedStatus == st}"
+                            th:text="${st.name()}"></option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+                <a th:href="@{/admin/stores}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-0">
+            <div th:if="${storePage.isEmpty()}" class="text-center py-5 text-muted">
+                <i class="bi bi-shop fs-1 d-block mb-2 opacity-50"></i>
+                <p class="mb-0">Chưa có cửa hàng nào phù hợp.</p>
+            </div>
+
+            <div th:if="${!storePage.isEmpty()}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Cửa hàng</th>
+                        <th>Chủ sở hữu</th>
+                        <th>Chiết khấu App</th>
+                        <th>Đánh giá & Ví Shop</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${storePage.content}">
+                        <td class="ps-3">
+                            <div class="fw-bold" th:text="${s.name}"></div>
+                            <small class="text-muted" th:text="'/' + ${s.slug}"></small>
+                            <div th:if="${s.adminNote != null and !#strings.isEmpty(s.adminNote)}"
+                                 class="text-muted fst-italic mt-1" th:text="'Ghi chú: ' + ${s.adminNote}"></div>
+                        </td>
+                        <td>
+                            <div class="fw-semibold" th:text="${s.owner != null ? s.owner.fullName : '-'}"></div>
+                            <small class="text-muted" th:text="${s.owner != null ? s.owner.email : ''}"></small>
+                        </td>
+                        <td>
+                            <form th:action="@{'/admin/stores/' + ${s.id} + '/commission'}" method="post" class="d-flex gap-1 align-items-center">
+                                <select name="commissionId" class="form-select form-select-sm" style="min-width: 150px;" required>
+                                    <option value="" disabled th:selected="${s.commission == null}">-- Chọn gói --</option>
+                                    <option th:each="c : ${commissions}" th:value="${c.id}"
+                                            th:selected="${s.commission != null and s.commission.id == c.id}"
+                                            th:text="${c.name} + ' (' + ${c.ratePercent} + '%)'"></option>
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Gán</button>
+                            </form>
+                        </td>
+                        <td>
+                            <div><i class="bi bi-star-fill text-warning me-1"></i><span th:text="${#numbers.formatDecimal(s.ratingAvg != null ? s.ratingAvg : 0, 1, 1)}"></span></div>
+                            <small class="text-success fw-semibold"
+                                   th:text="${#numbers.formatDecimal(s.walletBalance != null ? s.walletBalance : 0, 0, 'COMMA', 0, 'POINT')} + ' đ'"></small>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${s.status.name() == 'ACTIVE'} ? 'bg-success-subtle text-success'
+                                    : (${s.status.name() == 'PENDING'} ? 'bg-warning-subtle text-warning-emphasis'
+                                    : (${s.status.name() == 'SUSPENDED'} ? 'bg-secondary-subtle text-secondary' : 'bg-danger-subtle text-danger'))"
+                                  th:text="${s.status.name()}"></span>
+                        </td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <form th:if="${s.status.name() != 'ACTIVE'}"
+                                  th:action="@{'/admin/stores/' + ${s.id} + '/approve'}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-success">
+                                    <i class="bi bi-check-circle me-1"></i>Duyệt mở Shop
+                                </button>
+                            </form>
+
+                            <button th:if="${s.status.name() != 'SUSPENDED'}" type="button"
+                                    class="btn btn-sm btn-outline-warning ms-1"
+                                    data-bs-toggle="modal"
+                                    th:attr="data-bs-target='#storeStatusModal-' + ${s.id}, data-target-status='SUSPENDED'">
+                                Tạm ngưng
+                            </button>
+                            <button th:if="${s.status.name() == 'PENDING'}" type="button"
+                                    class="btn btn-sm btn-outline-danger ms-1"
+                                    data-bs-toggle="modal"
+                                    th:attr="data-bs-target='#storeRejectModal-' + ${s.id}">
+                                Từ chối
+                            </button>
+
+                            <!-- Modal Tạm ngưng -->
+                            <div class="modal fade text-start" th:id="'storeStatusModal-' + ${s.id}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <form th:action="@{'/admin/stores/' + ${s.id} + '/status'}" method="post" class="modal-content">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title fw-bold">Tạm ngưng cửa hàng <span th:text="${s.name}"></span></h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="status" value="SUSPENDED">
+                                            <label class="form-label small fw-semibold">Lý do tạm ngưng (bắt buộc)</label>
+                                            <textarea name="adminNote" class="form-control" rows="3" required
+                                                      placeholder="Nhập lý do tạm ngưng hoạt động shop..."></textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Hủy</button>
+                                            <button type="submit" class="btn btn-warning btn-sm">Xác nhận tạm ngưng</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+
+                            <!-- Modal Từ chối -->
+                            <div class="modal fade text-start" th:id="'storeRejectModal-' + ${s.id}" tabindex="-1">
+                                <div class="modal-dialog">
+                                    <form th:action="@{'/admin/stores/' + ${s.id} + '/status'}" method="post" class="modal-content">
+                                        <div class="modal-header">
+                                            <h6 class="modal-title fw-bold">Từ chối hồ sơ shop <span th:text="${s.name}"></span></h6>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            <input type="hidden" name="status" value="REJECTED">
+                                            <label class="form-label small fw-semibold">Lý do từ chối (bắt buộc)</label>
+                                            <textarea name="adminNote" class="form-control" rows="3" required
+                                                      placeholder="Nhập lý do từ chối hồ sơ đăng ký shop..."></textarea>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Hủy</button>
+                                            <button type="submit" class="btn btn-danger btn-sm">Xác nhận từ chối</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:if="${storePage.totalPages > 1}" class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span class="text-muted" th:text="'Trang ' + (${storePage.number} + 1) + ' / ' + ${storePage.totalPages}"></span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" th:classappend="${storePage.first} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/stores(page=${storePage.number - 1}, status=${selectedStatus}, keyword=${keyword})}">Trước</a>
+                </li>
+                <li class="page-item" th:classappend="${storePage.last} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/stores(page=${storePage.number + 1}, status=${selectedStatus}, keyword=${keyword})}">Sau</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>

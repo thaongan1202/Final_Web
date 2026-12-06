@@ -20,7 +20,7 @@
 </head>
 <body class="d-flex flex-column min-vh-100 bg-light"
       th:data-authenticated="${#authorization.expression('isAuthenticated()')}"
-      th:data-is-admin="${#authorization.expression('hasRole(''ADMIN'')')}">
+      th:data-is-admin="${#authorization.expression('hasAnyRole(''ADMIN'', ''MANAGER'')')}">
 
     <!-- Header Fragment -->
     <div th:replace="~{layout/header :: header}"></div>

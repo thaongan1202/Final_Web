@@ -6,16 +6,11 @@
 </head>
 <body>
 <div id="main-content" class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-        <div>
-            <h3 class="fw-bold mb-1"><i class="bi bi-star-half text-warning me-2"></i>Quản lý & Kiểm duyệt Đánh giá</h3>
-            <p class="text-muted small mb-0">Lọc đánh giá theo sản phẩm, số sao, trạng thái hiển thị; ẩn/hiện hoặc xóa đánh giá vi phạm.</p>
-        </div>
-        <div class="d-flex gap-2">
-            <a th:href="@{/admin/dashboard}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-speedometer2 me-1"></i>Dashboard</a>
-            <a th:href="@{/admin/returns}" class="btn btn-outline-info text-dark btn-sm"><i class="bi bi-arrow-return-left me-1"></i>Đổi trả</a>
-            <a th:href="@{/admin/notifications}" class="btn btn-outline-primary btn-sm"><i class="bi bi-bell me-1"></i>Thông báo</a>
-        </div>
+    <div th:replace="~{fragments/admin-nav :: nav('reviews')}"></div>
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-star-half text-warning me-2"></i>Quản lý & Kiểm duyệt Đánh giá</h3>
+        <p class="text-muted small mb-0">Lọc đánh giá theo sản phẩm, số sao, trạng thái hiển thị; phản hồi khách hàng, ẩn/hiện hoặc xóa đánh giá vi phạm.</p>
     </div>
 
     <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
@@ -79,9 +74,9 @@
                 <table class="table table-hover align-middle mb-0 small">
                     <thead class="table-light">
                     <tr>
-                        <th class="ps-3">Sản phẩm & Đơn</th>
+                        <th class="ps-3">Sản phẩm & Shop</th>
                         <th>Khách hàng</th>
-                        <th>Đánh giá & Nội dung</th>
+                        <th>Đánh giá, Ảnh/Video & Phản hồi</th>
                         <th>Trạng thái</th>
                         <th class="text-end pe-3">Thao tác</th>
                     </tr>
@@ -95,7 +90,8 @@
                                 <div>
                                     <a th:href="@{'/products/' + ${rev.productSlug} + '#reviews'}"
                                        class="fw-semibold text-decoration-none text-dark d-block" th:text="${rev.productName}"></a>
-                                    <small class="text-muted" th:text="'Đơn #' + ${rev.orderCode}"></small>
+                                    <span th:if="${rev.storeName != null}" class="badge bg-info-subtle text-info-emphasis" th:text="${rev.storeName}"></span>
+                                    <small class="text-muted d-block" th:text="'Đơn #' + ${rev.orderCode}"></small>
                                 </div>
                             </div>
                         </td>
@@ -105,7 +101,7 @@
                             <small class="text-muted"
                                    th:text="${rev.createdAt != null ? #temporals.format(rev.createdAt, 'dd/MM/yyyy HH:mm') : ''}"></small>
                         </td>
-                        <td style="max-width: 380px;">
+                        <td style="max-width: 400px;">
                             <div class="text-warning mb-1">
                                 <i th:each="i : ${#numbers.sequence(1, 5)}"
                                    class="bi"
@@ -118,11 +114,23 @@
                                       th:text="'Màu ' + ${rev.colorRating} + '/5'"></span>
                             </div>
                             <p class="mb-1 text-dark" th:text="${rev.comment}"></p>
-                            <div class="d-flex flex-wrap gap-1" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
-                                <a th:each="img : ${rev.imageUrls}" th:href="${img}" target="_blank" rel="noopener noreferrer">
-                                    <img th:src="${img}" alt="Ảnh" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;">
+                            <div class="d-flex flex-wrap gap-1 mb-2" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
+                                <a th:each="img : ${rev.imageUrls}" th:href="${img}" target="_blank" rel="noopener noreferrer"
+                                   class="text-decoration-none">
+                                    <span th:if="${#strings.contains(img, '/video/upload/') or #strings.endsWith(#strings.toLowerCase(img), '.mp4')}"
+                                          class="badge bg-dark p-2"><i class="bi bi-play-circle me-1"></i>Video</span>
+                                    <img th:unless="${#strings.contains(img, '/video/upload/') or #strings.endsWith(#strings.toLowerCase(img), '.mp4')}"
+                                         th:src="${img}" alt="Ảnh" class="rounded border" style="width: 40px; height: 40px; object-fit: cover;">
                                 </a>
                             </div>
+                            <div th:if="${rev.vendorReply != null}" class="bg-light border-start border-primary border-3 p-1 ps-2 rounded mb-1">
+                                <strong class="text-primary">Phản hồi:</strong> <span th:text="${rev.vendorReply}"></span>
+                            </div>
+                            <form th:action="@{'/admin/reviews/' + ${rev.id} + '/reply'}" method="post" class="d-flex gap-1 mt-1">
+                                <input type="text" name="replyContent" class="form-control form-control-sm"
+                                       placeholder="Nhập phản hồi..." required maxlength="1000">
+                                <button type="submit" class="btn btn-sm btn-outline-primary">Gửi</button>
+                            </form>
                         </td>
                         <td>
                             <span class="badge"
@@ -152,22 +160,6 @@
             </div>
         </div>
     </div>
-
-    <!-- Pagination -->
-    <nav th:if="${reviewPage.totalPages > 1}" class="mt-4">
-        <ul class="pagination justify-content-center">
-            <li class="page-item" th:classappend="${reviewPage.first} ? 'disabled'">
-                <a class="page-link" th:href="@{/admin/reviews(page=${reviewPage.number - 1}, productId=${selectedProductId}, rating=${selectedRating}, status=${selectedStatus})}">Trước</a>
-            </li>
-            <li class="page-item" th:each="i : ${#numbers.sequence(0, reviewPage.totalPages - 1)}"
-                th:classappend="${i == reviewPage.number} ? 'active'">
-                <a class="page-link" th:href="@{/admin/reviews(page=${i}, productId=${selectedProductId}, rating=${selectedRating}, status=${selectedStatus})}" th:text="${i + 1}">1</a>
-            </li>
-            <li class="page-item" th:classappend="${reviewPage.last} ? 'disabled'">
-                <a class="page-link" th:href="@{/admin/reviews(page=${reviewPage.number + 1}, productId=${selectedProductId}, rating=${selectedRating}, status=${selectedStatus})}">Sau</a>
-            </li>
-        </ul>
-    </nav>
 </div>
 </body>
 </html>

@@ -8,6 +8,7 @@ import com.utecommerce.dto.dashboard.OrderStatusChartDTO;
 import com.utecommerce.dto.dashboard.RecentOrderDTO;
 import com.utecommerce.dto.dashboard.RegistrationPeriod;
 import com.utecommerce.dto.dashboard.RevenueChartDTO;
+import com.utecommerce.dto.dashboard.StoreRevenueDTO;
 import com.utecommerce.dto.dashboard.TopProductDTO;
 import com.utecommerce.dto.dashboard.UserRegistrationChartDTO;
 import com.utecommerce.service.DashboardService;
@@ -23,7 +24,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/admin/dashboard")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 @RequiredArgsConstructor
 public class AdminDashboardApiController {
 
@@ -65,6 +66,14 @@ public class AdminDashboardApiController {
         return ResponseEntity.ok(ApiResponse.success(
                 "Lấy top sản phẩm bán chạy thành công",
                 dashboardService.getTopProducts(limit)));
+    }
+
+    @GetMapping("/top-stores")
+    public ResponseEntity<ApiResponse<List<StoreRevenueDTO>>> getTopStores(
+            @RequestParam(defaultValue = "5") int limit) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Lấy doanh thu các cửa hàng thành công",
+                dashboardService.getTopStores(limit)));
     }
 
     @GetMapping("/recent-orders")

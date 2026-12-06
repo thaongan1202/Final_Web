@@ -34,8 +34,11 @@ public class SecurityConfig {
                     "/",
                     "/home",
                     "/products/**",
+                    "/stores/**",
                     "/login",
                     "/register",
+                    "/verify-otp/**",
+                    "/forgot-password/**",
                     "/css/**",
                     "/js/**",
                     "/images/**",
@@ -43,12 +46,17 @@ public class SecurityConfig {
                     "/ws-utecommerce/**",
                     "/ws/**"
                 ).permitAll()
-                // Khu vực quản trị viên (MVC + REST API)
-                .requestMatchers("/admin/**", "/api/v1/admin/**").hasRole("ADMIN")
+                // Khu vực Quản trị viên & Manager (MVC + REST API)
+                .requestMatchers("/admin/**", "/manager/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "MANAGER")
+                // Khu vực Người bán (Vendor)
+                .requestMatchers("/vendor/**", "/api/v1/vendor/**").hasAnyRole("VENDOR", "ADMIN")
+                // Khu vực Shipper
+                .requestMatchers("/shipper/**", "/api/v1/shipper/**").hasAnyRole("SHIPPER", "ADMIN")
                 // Các trang & API cần đăng nhập
                 .requestMatchers(
                     "/profile/**",
                     "/account/**",
+                    "/wishlist/**",
                     "/checkout/**",
                     "/orders/**",
                     "/cart/**",

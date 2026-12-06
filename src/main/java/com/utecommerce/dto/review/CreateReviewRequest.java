@@ -25,7 +25,7 @@ public class CreateReviewRequest {
     private Integer rating;
 
     @NotBlank(message = "Vui lòng nhập nội dung đánh giá")
-    @Size(min = 5, max = 2000, message = "Nội dung đánh giá từ 5 đến 2000 ký tự")
+    @Size(min = 50, max = 2000, message = "Nội dung bình luận đánh giá phải từ 50 đến 2000 ký tự")
     private String comment;
 
     @Min(value = 1, message = "Đánh giá chất liệu từ 1 đến 5 sao")

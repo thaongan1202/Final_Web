@@ -1,5 +1,6 @@
 package com.utecommerce.controller.admin;
 
+import com.utecommerce.common.CurrentUserHelper;
 import com.utecommerce.common.exception.BusinessException;
 import com.utecommerce.dto.review.AdminReviewResponse;
 import com.utecommerce.entity.ReviewStatus;
@@ -18,11 +19,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
 @RequestMapping("/admin/reviews")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 @RequiredArgsConstructor
 public class AdminReviewController {
 
     private final ReviewService reviewService;
+    private final CurrentUserHelper currentUserHelper;
 
     @GetMapping
     public String listReviews(
@@ -65,6 +67,21 @@ public class AdminReviewController {
         try {
             reviewService.deleteAdminReview(reviewId);
             redirectAttributes.addFlashAttribute("successMessage", "Đã xóa đánh giá #" + reviewId + ".");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/reviews";
+    }
+
+    @PostMapping("/{reviewId}/reply")
+    public String replyReview(
+            @PathVariable Long reviewId,
+            @RequestParam("replyContent") String replyContent,
+            RedirectAttributes redirectAttributes) {
+        try {
+            Long actorId = currentUserHelper.requireCurrentUserId();
+            reviewService.replyToReview(reviewId, actorId, true, replyContent);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã lưu phản hồi cho đánh giá #" + reviewId + ".");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

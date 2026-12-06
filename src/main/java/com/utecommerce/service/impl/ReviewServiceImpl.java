@@ -1,6 +1,7 @@
 package com.utecommerce.service.impl;
 
 import com.utecommerce.common.exception.BusinessException;
+import com.utecommerce.dto.common.CloudinaryUploadResult;
 import com.utecommerce.dto.review.AdminReviewResponse;
 import com.utecommerce.dto.review.CreateReviewRequest;
 import com.utecommerce.dto.review.ProductReviewsResponse;
@@ -15,11 +16,13 @@ import com.utecommerce.entity.Product;
 import com.utecommerce.entity.ProductImage;
 import com.utecommerce.entity.Review;
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.Store;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.OrderRepository;
 import com.utecommerce.repository.ProductRepository;
 import com.utecommerce.repository.ReviewRepository;
 import com.utecommerce.repository.ReviewedProductProjection;
+import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.repository.UserRepository;
 import com.utecommerce.service.CloudinaryService;
 import com.utecommerce.service.NotificationService;
@@ -35,6 +38,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -47,15 +52,18 @@ import java.util.Set;
 @Slf4j
 public class ReviewServiceImpl implements ReviewService {
 
-    private static final int MAX_REVIEW_IMAGES = 5;
-    private static final long MAX_IMAGE_BYTES = 5L * 1024 * 1024;
+    private static final int MIN_COMMENT_LENGTH = 50;
+    private static final int MAX_REVIEW_MEDIA_FILES = 5;
+    private static final long MAX_MEDIA_BYTES = 10L * 1024 * 1024;
 
     private final ReviewRepository reviewRepository;
     private final ProductRepository productRepository;
+    private final StoreRepository storeRepository;
     private final UserRepository userRepository;
     private final OrderRepository orderRepository;
     private final CloudinaryService cloudinaryService;
     private final NotificationService notificationService;
+    private final Clock clock;
 
     @Override
     @Transactional(readOnly = true)
@@ -102,7 +110,7 @@ public class ReviewServiceImpl implements ReviewService {
         } else if (eligibleOrders.isEmpty()) {
             eligibilityMessage = "Bạn chỉ có thể đánh giá sản phẩm thuộc đơn hàng đã giao thành công (DELIVERED) và chưa từng đánh giá.";
         } else {
-            eligibilityMessage = "Chọn đơn hàng đã nhận để gửi đánh giá sản phẩm.";
+            eligibilityMessage = "Chọn đơn hàng đã nhận để gửi đánh giá (bình luận tối thiểu 50 ký tự, hỗ trợ ảnh/video).";
         }
 
         return ProductReviewsResponse.builder()
@@ -123,9 +131,13 @@ public class ReviewServiceImpl implements ReviewService {
             Long productId,
             Long userId,
             CreateReviewRequest request,
-            List<MultipartFile> images) {
+            List<MultipartFile> mediaFiles) {
         if (userId == null) {
             throw BusinessException.forbidden("Vui lòng đăng nhập để đánh giá sản phẩm.");
+        }
+        if (request.getComment() == null || request.getComment().trim().length() < MIN_COMMENT_LENGTH) {
+            throw BusinessException.badRequest(
+                    "Nội dung bình luận đánh giá phải có tối thiểu " + MIN_COMMENT_LENGTH + " ký tự.");
         }
 
         Product product = getExistingProduct(productId);
@@ -153,7 +165,7 @@ public class ReviewServiceImpl implements ReviewService {
                 .findFirst()
                 .orElseThrow(() -> BusinessException.badRequest("Đơn hàng không chứa sản phẩm này."));
 
-        List<String> uploadedUrls = uploadReviewImages(images);
+        List<String> uploadedUrls = uploadReviewMedia(mediaFiles);
 
         int rating = request.getRating();
         Review review = Review.builder()
@@ -178,6 +190,8 @@ public class ReviewServiceImpl implements ReviewService {
             throw BusinessException.conflict("Bạn đã đánh giá sản phẩm này cho đơn hàng đã chọn.", ex);
         }
 
+        syncProductAndStoreRating(product);
+
         notificationService.notifyAdmins(
                 NotificationType.NEW_REVIEW,
                 saved.getId(),
@@ -185,6 +199,18 @@ public class ReviewServiceImpl implements ReviewService {
                 "Đánh giá mới (" + rating + "★)",
                 "Sản phẩm \"" + product.getName() + "\" vừa nhận đánh giá " + rating + " sao cho đơn " + order.getOrderCode()
         );
+
+        if (product.getStore() != null && product.getStore().getOwner() != null
+                && !product.getStore().getOwner().getId().equals(userId)) {
+            notificationService.notifyUser(
+                    product.getStore().getOwner().getId(),
+                    NotificationType.NEW_REVIEW,
+                    saved.getId(),
+                    "/products/" + product.getSlug() + "#reviews",
+                    "Shop có đánh giá mới (" + rating + "★)",
+                    "Khách hàng vừa đánh giá sản phẩm \"" + product.getName() + "\" của shop bạn."
+            );
+        }
 
         log.info("Created review id={} for product={} order={} user={}",
                 saved.getId(), productId, order.getId(), userId);
@@ -271,7 +297,48 @@ public class ReviewServiceImpl implements ReviewService {
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy đánh giá."));
         review.setStatus(status);
         Review saved = reviewRepository.saveAndFlush(review);
-        log.info("Admin updated review id={} status to {}", reviewId, status);
+        syncProductAndStoreRating(saved.getProduct());
+        log.info("Updated review id={} status to {}", reviewId, status);
+        return toAdminReviewResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public AdminReviewResponse replyToReview(
+            Long reviewId, Long actorUserId, boolean isAdminOrManager, String replyContent) {
+        if (replyContent == null || replyContent.isBlank()) {
+            throw BusinessException.badRequest("Nội dung phản hồi đánh giá không được để trống.");
+        }
+        if (replyContent.trim().length() > 1000) {
+            throw BusinessException.badRequest("Nội dung phản hồi tối đa 1000 ký tự.");
+        }
+
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy đánh giá."));
+        Product product = review.getProduct();
+
+        if (!isAdminOrManager) {
+            boolean ownsStore = product.getStore() != null
+                    && product.getStore().getOwner() != null
+                    && product.getStore().getOwner().getId().equals(actorUserId);
+            if (!ownsStore) {
+                throw BusinessException.forbidden("Bạn chỉ có quyền phản hồi đánh giá cho sản phẩm thuộc Shop của mình.");
+            }
+        }
+
+        review.setVendorReply(replyContent.trim());
+        review.setVendorRepliedAt(LocalDateTime.now(clock));
+        Review saved = reviewRepository.saveAndFlush(review);
+
+        notificationService.notifyUser(
+                review.getUser().getId(),
+                NotificationType.VENDOR_REPLY,
+                saved.getId(),
+                "/products/" + product.getSlug() + "#reviews",
+                "Phản hồi cho đánh giá của bạn",
+                "Cửa hàng đã phản hồi đánh giá của bạn cho sản phẩm \"" + product.getName() + "\"."
+        );
+
         return toAdminReviewResponse(saved);
     }
 
@@ -280,36 +347,56 @@ public class ReviewServiceImpl implements ReviewService {
     public void deleteAdminReview(Long reviewId) {
         Review review = reviewRepository.findById(reviewId)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy đánh giá."));
+        Product product = review.getProduct();
         reviewRepository.delete(review);
         reviewRepository.flush();
+        syncProductAndStoreRating(product);
         log.info("Admin deleted review id={}", reviewId);
     }
 
-    private List<String> uploadReviewImages(List<MultipartFile> images) {
-        if (images == null || images.isEmpty()) {
+    private void syncProductAndStoreRating(Product product) {
+        Double prodAvg = reviewRepository.calculateAverageRatingByProductIdAndStatus(
+                product.getId(), ReviewStatus.VISIBLE);
+        product.setRatingAvg(prodAvg == null ? 0.0 : Math.round(prodAvg * 10.0) / 10.0);
+        productRepository.save(product);
+
+        Store store = product.getStore();
+        if (store != null) {
+            Double storeAvg = reviewRepository.calculateAverageRatingByStoreIdAndStatus(
+                    store.getId(), ReviewStatus.VISIBLE);
+            store.setRatingAvg(storeAvg == null ? 0.0 : Math.round(storeAvg * 10.0) / 10.0);
+            storeRepository.save(store);
+        }
+    }
+
+    private List<String> uploadReviewMedia(List<MultipartFile> mediaFiles) {
+        if (mediaFiles == null || mediaFiles.isEmpty()) {
             return new ArrayList<>();
         }
-        List<MultipartFile> nonEmpty = images.stream()
+        List<MultipartFile> nonEmpty = mediaFiles.stream()
                 .filter(file -> file != null && !file.isEmpty())
                 .toList();
-        if (nonEmpty.size() > MAX_REVIEW_IMAGES) {
-            throw BusinessException.badRequest("Chỉ được tải lên tối đa " + MAX_REVIEW_IMAGES + " ảnh đánh giá.");
+        if (nonEmpty.size() > MAX_REVIEW_MEDIA_FILES) {
+            throw BusinessException.badRequest("Chỉ được tải lên tối đa " + MAX_REVIEW_MEDIA_FILES + " ảnh/video đánh giá.");
         }
 
         List<String> urls = new ArrayList<>();
         for (MultipartFile file : nonEmpty) {
             String contentType = file.getContentType();
-            if (contentType == null || !contentType.toLowerCase().startsWith("image/")) {
-                throw BusinessException.badRequest("Ảnh đánh giá phải có định dạng hình ảnh hợp lệ (JPG, PNG, WEBP).");
+            if (contentType == null
+                    || (!contentType.toLowerCase().startsWith("image/")
+                    && !contentType.toLowerCase().startsWith("video/"))) {
+                throw BusinessException.badRequest("Tệp đánh giá phải là hình ảnh (JPG/PNG/WEBP) hoặc video (MP4/WEBM) hợp lệ.");
             }
-            if (file.getSize() > MAX_IMAGE_BYTES) {
-                throw BusinessException.badRequest("Mỗi ảnh đánh giá không được vượt quá 5MB.");
+            if (file.getSize() > MAX_MEDIA_BYTES) {
+                throw BusinessException.badRequest("Mỗi tệp ảnh/video đánh giá không được vượt quá 10MB.");
             }
             try {
-                urls.add(cloudinaryService.uploadImage(file, "utecommerce/reviews"));
+                CloudinaryUploadResult uploaded = cloudinaryService.uploadMedia(file, "utecommerce/reviews");
+                urls.add(uploaded.secureUrl());
             } catch (IOException | RuntimeException ex) {
-                log.error("Failed to upload review image to Cloudinary", ex);
-                throw BusinessException.badRequest("Không thể tải ảnh đánh giá lên Cloudinary. Vui lòng thử lại.");
+                log.error("Failed to upload review media to Cloudinary", ex);
+                throw BusinessException.badRequest("Không thể tải ảnh/video đánh giá lên Cloudinary. Vui lòng thử lại.");
             }
         }
         return urls;
@@ -339,11 +426,12 @@ public class ReviewServiceImpl implements ReviewService {
     }
 
     private ReviewResponse toReviewResponse(Review review) {
+        Product product = review.getProduct();
         return ReviewResponse.builder()
                 .id(review.getId())
-                .productId(review.getProduct().getId())
-                .productName(review.getProduct().getName())
-                .productSlug(review.getProduct().getSlug())
+                .productId(product.getId())
+                .productName(product.getName())
+                .productSlug(product.getSlug())
                 .orderCode(review.getOrder() != null ? review.getOrder().getOrderCode() : null)
                 .authorName(review.getUser().getFullName())
                 .rating(review.getRating())
@@ -356,6 +444,9 @@ public class ReviewServiceImpl implements ReviewService {
                 .status(review.getStatus())
                 .verifiedPurchase(review.getOrder() != null)
                 .imageUrls(review.getImageUrls() == null ? List.of() : List.copyOf(review.getImageUrls()))
+                .storeName(product.getStore() != null ? product.getStore().getName() : null)
+                .vendorReply(review.getVendorReply())
+                .vendorRepliedAt(review.getVendorRepliedAt())
                 .createdAt(review.getCreatedAt())
                 .build();
     }
@@ -391,6 +482,9 @@ public class ReviewServiceImpl implements ReviewService {
                 .status(review.getStatus())
                 .verifiedPurchase(review.getOrder() != null)
                 .imageUrls(review.getImageUrls() == null ? List.of() : List.copyOf(review.getImageUrls()))
+                .storeName(product.getStore() != null ? product.getStore().getName() : null)
+                .vendorReply(review.getVendorReply())
+                .vendorRepliedAt(review.getVendorRepliedAt())
                 .createdAt(review.getCreatedAt())
                 .build();
     }

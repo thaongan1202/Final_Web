@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="nav(activeTab)" class="bg-white border rounded-3 shadow-sm p-2 mb-4">
+    <div class="d-flex flex-wrap gap-1 align-items-center">
+        <a th:href="@{/admin/dashboard}" class="btn btn-sm"
+           th:classappend="${activeTab == 'dashboard'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-speedometer2 me-1"></i>Dashboard
+        </a>
+        <a th:href="@{/admin/users}" class="btn btn-sm"
+           th:classappend="${activeTab == 'users'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-people me-1"></i>Người dùng
+        </a>
+        <a th:href="@{/admin/stores}" class="btn btn-sm"
+           th:classappend="${activeTab == 'stores'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-shop-window me-1"></i>Cửa hàng (Shop)
+        </a>
+        <a th:href="@{/admin/products}" class="btn btn-sm"
+           th:classappend="${activeTab == 'products'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-box-seam me-1"></i>Sản phẩm Shop
+        </a>
+        <a th:href="@{/admin/categories}" class="btn btn-sm"
+           th:classappend="${activeTab == 'categories'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-tags me-1"></i>Danh mục
+        </a>
+        <a th:href="@{/admin/commissions}" class="btn btn-sm"
+           th:classappend="${activeTab == 'commissions'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-percent me-1"></i>Chiết khấu App
+        </a>
+        <a th:href="@{/admin/carriers}" class="btn btn-sm"
+           th:classappend="${activeTab == 'carriers'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-truck me-1"></i>Nhà vận chuyển
+        </a>
+        <a th:href="@{/admin/promotions}" class="btn btn-sm"
+           th:classappend="${activeTab == 'promotions'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-ticket-perforated me-1"></i>Khuyến mãi Sàn
+        </a>
+        <a th:href="@{/admin/reviews}" class="btn btn-sm"
+           th:classappend="${activeTab == 'reviews'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-star-half me-1"></i>Đánh giá
+        </a>
+        <a th:href="@{/admin/returns}" class="btn btn-sm"
+           th:classappend="${activeTab == 'returns'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-arrow-return-left me-1"></i>Đổi trả
+        </a>
+        <a th:href="@{/admin/notifications}" class="btn btn-sm"
+           th:classappend="${activeTab == 'notifications'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-bell me-1"></i>Thông báo
+        </a>
+    </div>
+</nav>
+</body>
+</html>
