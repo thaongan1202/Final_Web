@@ -32,5 +32,7 @@ public interface ReviewService {
 
     AdminReviewResponse updateReviewStatus(Long reviewId, ReviewStatus status);
 
+    AdminReviewResponse replyToReview(Long reviewId, Long actorUserId, boolean isAdminOrManager, String replyContent);
+
     void deleteAdminReview(Long reviewId);
 }

@@ -11,16 +11,22 @@ import com.utecommerce.entity.OrderStatus;
 import com.utecommerce.entity.ReturnEvidence;
 import com.utecommerce.entity.ReturnRequest;
 import com.utecommerce.entity.ReturnStatus;
+import com.utecommerce.entity.Store;
 import com.utecommerce.entity.User;
+import com.utecommerce.entity.WalletTransaction;
+import com.utecommerce.entity.WalletTransactionType;
 import com.utecommerce.event.ReturnDecisionEvent;
 import com.utecommerce.event.ReturnRequestedEvent;
 import com.utecommerce.repository.OrderRepository;
 import com.utecommerce.repository.ReturnRequestRepository;
+import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.repository.UserRepository;
+import com.utecommerce.repository.WalletTransactionRepository;
 import com.utecommerce.service.CloudinaryService;
 import com.utecommerce.service.OrderReturnFulfillmentContract;
 import com.utecommerce.service.ReturnService;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
@@ -48,11 +54,37 @@ public class ReturnServiceImpl implements ReturnService {
     private final OrderRepository orderRepository;
     private final ReturnRequestRepository returnRequestRepository;
     private final UserRepository userRepository;
+    private final StoreRepository storeRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
     private final CloudinaryService cloudinaryService;
     private final OrderReturnFulfillmentContract fulfillmentContract;
     private final ApplicationEventPublisher eventPublisher;
     private final Clock clock;
     private final int returnWindowDays;
+
+    @Autowired
+    public ReturnServiceImpl(
+            OrderRepository orderRepository,
+            ReturnRequestRepository returnRequestRepository,
+            UserRepository userRepository,
+            StoreRepository storeRepository,
+            WalletTransactionRepository walletTransactionRepository,
+            CloudinaryService cloudinaryService,
+            OrderReturnFulfillmentContract fulfillmentContract,
+            ApplicationEventPublisher eventPublisher,
+            Clock clock,
+            @Value("${utecommerce.return.window-days:7}") int returnWindowDays) {
+        this.orderRepository = orderRepository;
+        this.returnRequestRepository = returnRequestRepository;
+        this.userRepository = userRepository;
+        this.storeRepository = storeRepository;
+        this.walletTransactionRepository = walletTransactionRepository;
+        this.cloudinaryService = cloudinaryService;
+        this.fulfillmentContract = fulfillmentContract;
+        this.eventPublisher = eventPublisher;
+        this.clock = clock;
+        this.returnWindowDays = returnWindowDays;
+    }
 
     public ReturnServiceImpl(
             OrderRepository orderRepository,
@@ -62,15 +94,9 @@ public class ReturnServiceImpl implements ReturnService {
             OrderReturnFulfillmentContract fulfillmentContract,
             ApplicationEventPublisher eventPublisher,
             Clock clock,
-            @Value("${utecommerce.return.window-days:7}") int returnWindowDays) {
-        this.orderRepository = orderRepository;
-        this.returnRequestRepository = returnRequestRepository;
-        this.userRepository = userRepository;
-        this.cloudinaryService = cloudinaryService;
-        this.fulfillmentContract = fulfillmentContract;
-        this.eventPublisher = eventPublisher;
-        this.clock = clock;
-        this.returnWindowDays = returnWindowDays;
+            int returnWindowDays) {
+        this(orderRepository, returnRequestRepository, userRepository, null, null,
+                cloudinaryService, fulfillmentContract, eventPublisher, clock, returnWindowDays);
     }
 
     @Override
@@ -115,7 +141,6 @@ public class ReturnServiceImpl implements ReturnService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy tài khoản người dùng."));
 
-        // Upload evidence to Cloudinary BEFORE persisting ReturnRequest (M4-T06: upload failure creates no orphan record)
         List<CloudinaryUploadResult> uploadedResults = uploadEvidences(validFiles);
 
         ReturnRequest returnRequest = ReturnRequest.builder()
@@ -215,6 +240,12 @@ public class ReturnServiceImpl implements ReturnService {
 
     @Override
     @Transactional(readOnly = true)
+    public Page<ReturnRequestResponse> getVendorReturns(Long vendorUserId, ReturnStatus status, Pageable pageable) {
+        return returnRequestRepository.findVendorReturns(vendorUserId, status, pageable).map(this::toResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public ReturnRequestResponse getAdminReturnById(Long returnId) {
         ReturnRequest request = returnRequestRepository.findByIdWithDetails(returnId)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy yêu cầu đổi trả."));
@@ -255,6 +286,7 @@ public class ReturnServiceImpl implements ReturnService {
         User admin = adminUserId == null ? null : userRepository.findById(adminUserId).orElse(null);
 
         Order order = request.getOrder();
+        User customer = request.getUser();
         BigDecimal refundAmount = order.getTotalAmount() == null ? BigDecimal.ZERO : order.getTotalAmount();
         LocalDateTime now = LocalDateTime.now(clock);
 
@@ -262,20 +294,61 @@ public class ReturnServiceImpl implements ReturnService {
         request.setRefundAmount(refundAmount);
         request.setDecisionNote(adminNote != null && !adminNote.isBlank()
                 ? adminNote.trim()
-                : "Yêu cầu đổi trả đã được chấp thuận.");
+                : "Yêu cầu đổi trả đã được chấp thuận và hoàn tiền về ví tài khoản.");
         request.setResolvedAt(now);
         request.setResolvedBy(admin);
 
         ReturnRequest saved = returnRequestRepository.saveAndFlush(request);
 
-        // Delegate Order/Stock/Refund side effects to M3 contract (M4 never mutates Order status directly)
+        // Credit refund to customer's internal wallet & record financial audit transaction
+        BigDecimal currentUserBalance = customer.getWalletBalance() == null ? BigDecimal.ZERO : customer.getWalletBalance();
+        BigDecimal newUserBalance = currentUserBalance.add(refundAmount);
+        customer.setWalletBalance(newUserBalance);
+        userRepository.save(customer);
+
+        if (walletTransactionRepository != null && refundAmount.compareTo(BigDecimal.ZERO) > 0) {
+            walletTransactionRepository.save(WalletTransaction.builder()
+                    .user(customer)
+                    .order(order)
+                    .type(WalletTransactionType.RETURN_REFUND)
+                    .amount(refundAmount)
+                    .balanceAfter(newUserBalance)
+                    .note("Hoàn tiền đơn hàng #" + order.getOrderCode())
+                    .build());
+        }
+
+        // Reconcile store wallet if order belonged to a store and had settled net amount
+        Store store = order.getStore();
+        if (store != null && storeRepository != null && walletTransactionRepository != null) {
+            BigDecimal storeReversal = order.getStoreNetAmount() != null && order.getStoreNetAmount().compareTo(BigDecimal.ZERO) > 0
+                    ? order.getStoreNetAmount()
+                    : refundAmount;
+            BigDecimal currentStoreBalance = store.getWalletBalance() == null ? BigDecimal.ZERO : store.getWalletBalance();
+            BigDecimal updatedStoreBalance = currentStoreBalance.subtract(storeReversal);
+            if (updatedStoreBalance.compareTo(BigDecimal.ZERO) < 0) {
+                updatedStoreBalance = BigDecimal.ZERO;
+            }
+            store.setWalletBalance(updatedStoreBalance);
+            storeRepository.save(store);
+
+            walletTransactionRepository.save(WalletTransaction.builder()
+                    .store(store)
+                    .order(order)
+                    .type(WalletTransactionType.RETURN_REFUND)
+                    .amount(storeReversal.negate())
+                    .balanceAfter(updatedStoreBalance)
+                    .note("Khấu trừ hoàn trả đơn #" + order.getOrderCode())
+                    .build());
+        }
+
+        // Delegate Order/Stock side effects to M3 contract (M4 never mutates Order.status directly)
         fulfillmentContract.onReturnApproved(order.getId(), saved.getId(), refundAmount, adminUserId);
 
         eventPublisher.publishEvent(new ReturnDecisionEvent(
                 saved.getId(),
                 order.getId(),
                 order.getOrderCode(),
-                request.getUser().getId(),
+                customer.getId(),
                 true,
                 refundAmount,
                 saved.getDecisionNote(),

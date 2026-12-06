@@ -28,6 +28,8 @@ public interface ReturnService {
 
     Page<ReturnRequestResponse> getAdminReturns(ReturnStatus status, Pageable pageable);
 
+    Page<ReturnRequestResponse> getVendorReturns(Long vendorUserId, ReturnStatus status, Pageable pageable);
+
     ReturnRequestResponse getAdminReturnById(Long returnId);
 
     ReturnStatisticsResponse getStatistics();

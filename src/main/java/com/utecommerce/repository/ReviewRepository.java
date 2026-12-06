@@ -102,5 +102,11 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @Query("SELECT AVG(r.rating) FROM Review r WHERE r.status = com.utecommerce.entity.ReviewStatus.VISIBLE")
     Double calculateOverallVisibleAverageRating();
 
+    @Query("SELECT AVG(r.rating) FROM Review r " +
+           "WHERE r.product.store.id = :storeId AND r.status = :status")
+    Double calculateAverageRatingByStoreIdAndStatus(
+            @Param("storeId") Long storeId,
+            @Param("status") ReviewStatus status);
+
     long countByStatus(ReviewStatus status);
 }

@@ -34,6 +34,15 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
            countQuery = "SELECT COUNT(rr) FROM ReturnRequest rr WHERE (:status IS NULL OR rr.status = :status)")
     Page<ReturnRequest> findAdminReturns(@Param("status") ReturnStatus status, Pageable pageable);
 
+    @Query(value = "SELECT rr FROM ReturnRequest rr JOIN FETCH rr.order o JOIN FETCH rr.user u " +
+                   "WHERE o.store.owner.id = :vendorUserId AND (:status IS NULL OR rr.status = :status)",
+           countQuery = "SELECT COUNT(rr) FROM ReturnRequest rr JOIN rr.order o " +
+                        "WHERE o.store.owner.id = :vendorUserId AND (:status IS NULL OR rr.status = :status)")
+    Page<ReturnRequest> findVendorReturns(
+            @Param("vendorUserId") Long vendorUserId,
+            @Param("status") ReturnStatus status,
+            Pageable pageable);
+
     long countByStatus(ReturnStatus status);
 
     @Query("SELECT COALESCE(SUM(rr.refundAmount), 0) FROM ReturnRequest rr " +

@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -79,6 +80,12 @@ public class Review extends BaseEntity {
     @Column(nullable = false, length = 20)
     @Builder.Default
     private ReviewStatus status = ReviewStatus.VISIBLE;
+
+    @Column(name = "vendor_reply", columnDefinition = "TEXT")
+    private String vendorReply;
+
+    @Column(name = "vendor_replied_at")
+    private LocalDateTime vendorRepliedAt;
 
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "review_images", joinColumns = @JoinColumn(name = "review_id"))

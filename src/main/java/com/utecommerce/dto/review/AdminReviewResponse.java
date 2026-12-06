@@ -33,5 +33,8 @@ public class AdminReviewResponse {
     private ReviewStatus status;
     private boolean verifiedPurchase;
     private List<String> imageUrls;
+    private String storeName;
+    private String vendorReply;
+    private LocalDateTime vendorRepliedAt;
     private LocalDateTime createdAt;
 }
