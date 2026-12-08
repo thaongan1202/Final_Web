@@ -95,7 +95,7 @@ class CatalogWebMvcSecurityTest {
     @WithMockUser(username = "user@utecommerce.com", roles = "USER")
     @DisplayName("M2-T07: Tài khoản Customer (ROLE_USER) bị chặn 403 trên tất cả route /admin catalog")
     void customerBlockedFromAdminCatalogRoutes() throws Exception {
-        mockMvc.perform(get("/admin/products")).andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/catalog-products")).andExpect(status().isForbidden());
         mockMvc.perform(get("/admin/categories")).andExpect(status().isForbidden());
         mockMvc.perform(get("/admin/brands")).andExpect(status().isForbidden());
         mockMvc.perform(get("/admin/inventory/low-stock")).andExpect(status().isForbidden());
@@ -106,13 +106,13 @@ class CatalogWebMvcSecurityTest {
     @WithMockUser(username = "admin@utecommerce.com", roles = "ADMIN")
     @DisplayName("M2-T07b: Admin truy cập trang quản trị OK và POST thiếu CSRF bị chặn 403")
     void adminCanAccessCatalogAndCsrfIsEnforced() throws Exception {
-        mockMvc.perform(get("/admin/products"))
+        mockMvc.perform(get("/admin/catalog-products"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/catalog/product-list"));
 
         mockMvc.perform(get("/admin/categories"))
                 .andExpect(status().isOk())
-                .andExpect(view().name("admin/catalog/category-list"));
+                .andExpect(view().name("admin/categories/index"));
 
         mockMvc.perform(get("/admin/brands"))
                 .andExpect(status().isOk())

@@ -5,6 +5,9 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -31,14 +34,23 @@ public class Promotion extends BaseEntity {
     private String title;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "discount_type", nullable = false, length = 20)
-    private DiscountType discountType; // PERCENTAGE, FIXED_AMOUNT
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private PromotionScope scope = PromotionScope.PLATFORM;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "store_id")
+    private Store store;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "discount_type", nullable = false, length = 25)
+    private DiscountType discountType;
 
     @Column(name = "percent_value")
-    private Integer percentValue; // e.g. 10 for 10%
+    private Integer percentValue;
 
     @Column(name = "fixed_amount", precision = 14, scale = 2)
-    private BigDecimal fixedAmount; // e.g. 50000 VND
+    private BigDecimal fixedAmount;
 
     @Column(name = "min_order_amount", precision = 14, scale = 2)
     @Builder.Default
@@ -66,7 +78,12 @@ public class Promotion extends BaseEntity {
 
     public enum DiscountType {
         PERCENTAGE,
-        FIXED_AMOUNT
+        FIXED_AMOUNT,
+        SHIPPING_DISCOUNT
+    }
+
+    public enum PromotionScope {
+        PLATFORM,
+        SHOP
     }
 }
-

@@ -1,10 +1,14 @@
 <!DOCTYPE html>
-<html lang="vi" xmlns:th="http://www.thymeleaf.org" th:fragment="layout(content)">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="layout(content)">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
     <title th:text="${pageTitle} ?: 'UTECommerce - Hệ thống Thương mại Điện tử Thời trang'">UTECommerce</title>
-    
+
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
@@ -14,7 +18,9 @@
     <!-- Custom CSS -->
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100 bg-light">
+<body class="d-flex flex-column min-vh-100 bg-light"
+      th:data-authenticated="${#authorization.expression('isAuthenticated()')}"
+      th:data-is-admin="${#authorization.expression('hasAnyRole(''ADMIN'', ''MANAGER'')')}">
 
     <!-- Header Fragment -->
     <div th:replace="~{layout/header :: header}"></div>
@@ -39,13 +45,16 @@
 
     <!-- Realtime Toast Notification (WebSocket STOMP) -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100">
-        <div id="liveToast" class="toast align-items-center text-bg-primary border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="d-flex">
-                <div class="toast-body d-flex align-items-center">
-                    <i class="bi bi-bell-fill fs-5 me-2 text-warning"></i>
-                    <span id="toastMessage">Thông báo mới từ UTECommerce!</span>
-                </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+        <div id="liveToast" class="toast border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-primary text-white">
+                <i class="bi bi-bell-fill me-2 text-warning"></i>
+                <strong class="me-auto" id="toastTitle">Thông báo UTECommerce</strong>
+                <small class="text-white-50">Vừa xong</small>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+            </div>
+            <div class="toast-body bg-white text-dark">
+                <p id="toastMessage" class="mb-2 small">Bạn có thông báo mới!</p>
+                <a id="toastLink" href="#" class="btn btn-sm btn-outline-primary d-none">Xem chi tiết</a>
             </div>
         </div>
     </div>

@@ -2,20 +2,25 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
 <head>
-    <title>Bảng điều khiển Quản trị - UTECommerce</title>
+    <title>Bảng điều khiển Sàn TMĐT - UTECommerce</title>
 </head>
 <body>
 <div id="main-content" class="container py-4">
 
+    <div th:replace="~{fragments/admin-nav :: nav('dashboard')}"></div>
+
     <!-- Header Section -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
         <div>
-            <h3 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-danger me-2"></i>Bảng Điều Khiển Quản Trị</h3>
-            <p class="text-muted mb-0">Hệ thống quản lý sản phẩm, đơn hàng và doanh thu UTECommerce</p>
+            <h3 class="fw-bold mb-1"><i class="bi bi-speedometer2 text-danger me-2"></i>Bảng Điều Khiển Quản Trị Sàn</h3>
+            <p class="text-muted small mb-0" th:text="${overview.revenueDefinition}">
+                Hệ thống quản lý đa cửa hàng, chiết khấu app, đơn hàng và doanh thu UTECommerce
+            </p>
         </div>
-        <div class="d-flex gap-2">
-            <a th:href="@{/admin/products/new}" class="btn btn-primary btn-sm">
-                <i class="bi bi-plus-circle me-1"></i>Thêm sản phẩm mới
+        <div class="d-flex flex-wrap gap-2">
+            <a th:href="@{/admin/stores(status='PENDING')}" class="btn btn-warning btn-sm fw-semibold"
+               th:if="${overview.pendingStores > 0}">
+                <i class="bi bi-shop me-1"></i><span th:text="${overview.pendingStores} + ' Shop chờ duyệt'"></span>
             </a>
             <a th:href="@{/}" class="btn btn-outline-secondary btn-sm">
                 <i class="bi bi-shop me-1"></i>Xem trang khách hàng
@@ -23,108 +28,411 @@
         </div>
     </div>
 
-    <!-- Statistics Cards -->
+    <!-- KPI Statistics Cards -->
     <div class="row g-3 mb-4">
-        <!-- Products -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold text-uppercase">Tổng sản phẩm</span>
-                        <h3 class="fw-bold my-1" th:text="${totalProducts != null ? totalProducts : 24}">24</h3>
-                        <span class="badge bg-success-subtle text-success small">+4 mới tuần này</span>
-                    </div>
-                    <div class="p-3 bg-primary-subtle text-primary rounded-circle">
-                        <i class="bi bi-box-seam fs-4"></i>
-                    </div>
-                </div>
+        <div class="col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm kpi-card p-3 bg-white h-100">
+                <span class="text-muted small fw-semibold text-uppercase">GMV Thuần Sàn</span>
+                <h5 class="fw-bold text-success my-1"
+                    th:text="${#numbers.formatDecimal(overview.netRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</h5>
+                <small class="text-muted"
+                       th:text="'Hoàn: ' + ${#numbers.formatDecimal(overview.refundedAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></small>
             </div>
         </div>
-
-        <!-- Orders -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold text-uppercase">Tổng đơn hàng</span>
-                        <h3 class="fw-bold my-1" th:text="${totalOrders != null ? totalOrders : 58}">58</h3>
-                        <span class="badge bg-primary-subtle text-primary small">+12 hôm nay</span>
-                    </div>
-                    <div class="p-3 bg-success-subtle text-success rounded-circle">
-                        <i class="bi bi-receipt fs-4"></i>
-                    </div>
-                </div>
+        <div class="col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm kpi-card p-3 bg-white h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Chiết khấu App thu</span>
+                <h5 class="fw-bold text-primary my-1"
+                    th:text="${#numbers.formatDecimal(overview.totalCommissionRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</h5>
+                <small class="text-muted">Từ đơn DELIVERED</small>
             </div>
         </div>
-
-        <!-- Pending Orders -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold text-uppercase">Chờ xác nhận</span>
-                        <h3 class="fw-bold my-1 text-danger" th:text="${pendingOrders != null ? pendingOrders : 5}">5</h3>
-                        <span class="badge bg-danger-subtle text-danger small">Cần xử lý</span>
-                    </div>
-                    <div class="p-3 bg-danger-subtle text-danger rounded-circle">
-                        <i class="bi bi-clock-history fs-4"></i>
-                    </div>
-                </div>
+        <div class="col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm kpi-card p-3 bg-white h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Cửa hàng (Shop)</span>
+                <h4 class="fw-bold my-1" th:text="${overview.totalStores}">0</h4>
+                <span class="badge bg-warning-subtle text-warning-emphasis small"
+                      th:text="${overview.pendingStores} + ' chờ duyệt'"></span>
             </div>
         </div>
-
-        <!-- Users -->
-        <div class="col-md-3">
-            <div class="card border-0 shadow-sm rounded-3 p-3 bg-white">
-                <div class="d-flex align-items-center justify-content-between">
-                    <div>
-                        <span class="text-muted small fw-semibold text-uppercase">Khách hàng</span>
-                        <h3 class="fw-bold my-1" th:text="${totalUsers != null ? totalUsers : 142}">142</h3>
-                        <span class="badge bg-info-subtle text-info small">Đang hoạt động</span>
-                    </div>
-                    <div class="p-3 bg-info-subtle text-info rounded-circle">
-                        <i class="bi bi-people fs-4"></i>
-                    </div>
-                </div>
+        <div class="col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm kpi-card p-3 bg-white h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Tổng đơn hàng</span>
+                <h4 class="fw-bold my-1" th:text="${overview.totalOrders}">0</h4>
+                <span class="badge bg-danger-subtle text-danger small" th:text="${overview.pendingOrders} + ' đơn mới'"></span>
+            </div>
+        </div>
+        <div class="col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm kpi-card p-3 bg-white h-100">
+                <span class="text-muted small fw-semibold text-uppercase">SP / User / Shipper</span>
+                <h5 class="fw-bold my-1">
+                    <span th:text="${overview.totalProducts}">0</span> /
+                    <span class="text-primary" th:text="${overview.totalUsers}">0</span> /
+                    <span class="text-success" th:text="${overview.activeShippers}">0</span>
+                </h5>
+                <small class="text-muted" th:text="${overview.totalCarriers} + ' ĐV vận chuyển'"></small>
+            </div>
+        </div>
+        <div class="col-md-4 col-xl-2">
+            <div class="card border-0 shadow-sm kpi-card p-3 bg-white h-100">
+                <span class="text-muted small fw-semibold text-uppercase">Đánh giá / Đổi trả</span>
+                <h5 class="fw-bold my-1 text-warning">
+                    <span th:text="${#numbers.formatDecimal(overview.averageRating, 1, 1)}">0.0</span> ★
+                </h5>
+                <small class="text-muted" th:text="${overview.pendingReturns} + ' đổi trả chờ duyệt'"></small>
             </div>
         </div>
     </div>
 
-    <!-- Quick Navigation Admin Modules -->
+    <!-- Charts Row 1 -->
     <div class="row g-4 mb-4">
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100 p-3">
-                <h6 class="fw-bold text-primary mb-3"><i class="bi bi-tags me-2"></i>Quản lý Catalog & Kho (M2)</h6>
-                <ul class="list-unstyled small mb-0">
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Danh sách sản phẩm & biến thể</a></li>
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Danh mục & Thương hiệu</a></li>
-                    <li><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Upload hình ảnh Cloudinary</a></li>
-                </ul>
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h6 class="fw-bold mb-0"><i class="bi bi-graph-up-arrow text-success me-2"></i>Biểu đồ Doanh thu thuần toàn sàn</h6>
+                        <small class="text-muted" id="revenueSummaryText">Đang tải dữ liệu...</small>
+                    </div>
+                    <select id="revenuePeriodSelect" class="form-select form-select-sm" style="width: auto;">
+                        <option th:each="p : ${dashboardPeriods}"
+                                th:value="${p.name()}"
+                                th:text="${p.label}"
+                                th:selected="${p == revenuePeriod}"></option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <div style="height: 270px;">
+                        <canvas id="revenueChartCanvas"></canvas>
+                    </div>
+                </div>
             </div>
         </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100 p-3">
-                <h6 class="fw-bold text-success mb-3"><i class="bi bi-bag-check me-2"></i>Quản lý Đơn hàng (M3)</h6>
-                <ul class="list-unstyled small mb-0">
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Tất cả đơn hàng & trạng thái</a></li>
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Xác nhận đơn COD</a></li>
-                    <li><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Quản lý Voucher & Khuyến mãi</a></li>
-                </ul>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card border-0 shadow-sm h-100 p-3">
-                <h6 class="fw-bold text-warning mb-3"><i class="bi bi-graph-up me-2"></i>Vận hành & Đánh giá (M4)</h6>
-                <ul class="list-unstyled small mb-0">
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Báo cáo doanh thu & biểu đồ</a></li>
-                    <li class="mb-2"><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Duyệt đánh giá sản phẩm</a></li>
-                    <li><a href="#" class="text-decoration-none text-dark"><i class="bi bi-arrow-right me-1 text-muted"></i>Xử lý yêu cầu đổi trả</a></li>
-                </ul>
+
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-pie-chart-fill text-primary me-2"></i>Phân bố Trạng thái Đơn hàng</h6>
+                    <small class="text-muted" id="orderStatusTotalText">Đang tải...</small>
+                </div>
+                <div class="card-body d-flex align-items-center justify-content-center">
+                    <div style="height: 250px; width: 100%;">
+                        <canvas id="orderStatusChartCanvas"></canvas>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
 
+    <!-- Store Revenue & Commission Table -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0"><i class="bi bi-shop-window text-primary me-2"></i>Doanh thu & Chiết khấu App theo từng Cửa hàng (Đơn DELIVERED)</h6>
+            <a th:href="@{/admin/stores}" class="btn btn-sm btn-outline-primary">Quản lý tất cả Shop →</a>
+        </div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(topStores)}" class="text-center py-4 text-muted small">
+                Chưa có dữ liệu đơn hàng đã giao theo cửa hàng.
+            </div>
+            <div th:if="${!#lists.isEmpty(topStores)}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Cửa hàng</th>
+                        <th>Chủ Shop</th>
+                        <th class="text-center">% Chiết khấu</th>
+                        <th class="text-center">Đơn đã giao</th>
+                        <th class="text-end">Doanh thu gộp</th>
+                        <th class="text-end text-primary">Chiết khấu Sàn thu</th>
+                        <th class="text-end pe-3 text-success">Shop thực nhận</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="st : ${topStores}">
+                        <td class="ps-3 fw-bold text-dark" th:text="${st.storeName}"></td>
+                        <td th:text="${st.ownerName}"></td>
+                        <td class="text-center"><span class="badge bg-info-subtle text-info-emphasis" th:text="${st.commissionRatePercent} + '%'"></span></td>
+                        <td class="text-center" th:text="${st.deliveredOrderCount}">0</td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(st.grossRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                        <td class="text-end fw-semibold text-primary" th:text="${#numbers.formatDecimal(st.platformCommission, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                        <td class="text-end pe-3 fw-bold text-success" th:text="${#numbers.formatDecimal(st.storeNetRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts Row 2: User Registration Chart + Top Selling Products -->
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6 class="fw-bold mb-0"><i class="bi bi-person-plus-fill text-info me-2"></i>Tài khoản đăng ký mới</h6>
+                        <small class="text-muted" id="userRegSummaryText">Đang tải...</small>
+                    </div>
+                    <select id="regPeriodSelect" class="form-select form-select-sm" style="width: auto;">
+                        <option th:each="p : ${registrationPeriods}"
+                                th:value="${p.name()}"
+                                th:text="${p.label}"
+                                th:selected="${p == registrationPeriod}"></option>
+                    </select>
+                </div>
+                <div class="card-body">
+                    <div style="height: 230px;">
+                        <canvas id="userRegChartCanvas"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 5 Sản phẩm bán chạy</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(topProducts)}" class="text-center py-5 text-muted small">
+                        Chưa có dữ liệu đơn hàng đã giao.
+                    </div>
+                    <div th:if="${!#lists.isEmpty(topProducts)}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Sản phẩm</th>
+                                <th class="text-center">Đã bán</th>
+                                <th class="text-end pe-3">Doanh thu</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${topProducts}">
+                                <td class="ps-3">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <img th:src="${item.imageUrl != null ? item.imageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=100'}"
+                                             alt="SP" class="rounded border" style="width: 38px; height: 38px; object-fit: cover;">
+                                        <span class="fw-semibold text-dark" th:text="${item.productName}"></span>
+                                    </div>
+                                </td>
+                                <td class="text-center"><span class="badge bg-primary-subtle text-primary" th:text="${item.totalSold}">0</span></td>
+                                <td class="text-end pe-3 fw-semibold text-success"
+                                    th:text="${#numbers.formatDecimal(item.revenue, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tables Row: Recent Orders + Low Stock Variants -->
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff text-success me-2"></i>Đơn hàng gần đây</h6>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(recentOrders)}" class="text-center py-4 text-muted small">
+                        Chưa có đơn hàng nào.
+                    </div>
+                    <div th:if="${!#lists.isEmpty(recentOrders)}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Mã đơn</th>
+                                <th>Khách hàng</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end">Tổng tiền</th>
+                                <th class="text-end pe-3">Thời gian</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ord : ${recentOrders}">
+                                <td class="ps-3 fw-bold text-primary" th:text="${ord.orderCode}">#UTE</td>
+                                <td>
+                                    <div class="fw-semibold" th:text="${ord.customerName}"></div>
+                                    <div class="text-muted" style="font-size: 0.75rem;" th:text="${ord.customerEmail}"></div>
+                                </td>
+                                <td><span class="badge" th:classappend="${ord.badgeClass}" th:text="${ord.statusLabel}"></span></td>
+                                <td class="text-end fw-semibold"
+                                    th:text="${#numbers.formatDecimal(ord.totalAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                                <td class="text-end pe-3 text-muted"
+                                    th:text="${ord.createdAt != null ? #temporals.format(ord.createdAt, 'dd/MM HH:mm') : ''}"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle-fill text-danger me-2"></i>Biến thể sắp hết hàng</h6>
+                    <form th:action="@{/admin/dashboard}" method="get" class="d-flex align-items-center gap-1">
+                        <label for="lowStockThreshold" class="small text-muted mb-0">≤</label>
+                        <input id="lowStockThreshold" type="number" name="lowStockThreshold" min="0" max="100"
+                               th:value="${lowStockThreshold}" class="form-control form-control-sm" style="width: 64px;">
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Lọc</button>
+                    </form>
+                </div>
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(lowStockProducts)}" class="text-center py-4 text-muted small">
+                        <i class="bi bi-check-circle text-success fs-4 d-block mb-1"></i>
+                        Không có biến thể nào tồn kho ≤ <span th:text="${lowStockThreshold}">10</span>.
+                    </div>
+                    <div th:if="${!#lists.isEmpty(lowStockProducts)}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Biến thể</th>
+                                <th>SKU</th>
+                                <th class="text-end pe-3">Tồn kho</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="item : ${lowStockProducts}">
+                                <td class="ps-3">
+                                    <div class="fw-semibold text-dark" th:text="${item.productName}"></div>
+                                    <div class="text-muted" style="font-size: 0.75rem;"
+                                         th:text="${item.color} + ' / Size ' + ${item.size} + ' · ' + ${item.categoryName}"></div>
+                                </td>
+                                <td><code th:text="${item.sku}">SKU</code></td>
+                                <td class="text-end pe-3">
+                                    <span class="badge"
+                                          th:classappend="${item.stockQuantity == 0} ? 'bg-danger' : 'bg-warning text-dark'"
+                                          th:text="${item.stockQuantity}">0</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chart.js CDN & Dashboard Analytics Script -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        (function () {
+            let revenueChart = null;
+            let statusChart = null;
+            let regChart = null;
+            const vndFormatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+            function loadRevenueChart(period) {
+                fetch('/api/v1/admin/dashboard/revenue-chart?period=' + encodeURIComponent(period))
+                    .then(r => r.json())
+                    .then(body => {
+                        if (!body.success || !body.data) return;
+                        const data = body.data;
+                        const summaryEl = document.getElementById('revenueSummaryText');
+                        if (summaryEl) {
+                            summaryEl.textContent = 'Tổng kỳ: ' + vndFormatter.format(data.total || 0)
+                                + ' · TB/ngày: ' + vndFormatter.format(data.averagePerDay || 0);
+                        }
+                        const ctx = document.getElementById('revenueChartCanvas');
+                        if (!ctx) return;
+                        if (revenueChart) revenueChart.destroy();
+                        revenueChart = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: data.labels,
+                                datasets: [{
+                                    label: 'Doanh thu thuần (VNĐ)',
+                                    data: data.values,
+                                    borderColor: '#198754',
+                                    backgroundColor: 'rgba(25, 135, 84, 0.14)',
+                                    fill: true,
+                                    tension: 0.3,
+                                    pointRadius: 2
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: false } },
+                                scales: { y: { beginAtZero: true } }
+                            }
+                        });
+                    }).catch(() => {});
+            }
+
+            function loadOrderStatusChart() {
+                fetch('/api/v1/admin/dashboard/order-status-chart')
+                    .then(r => r.json())
+                    .then(body => {
+                        if (!body.success || !body.data) return;
+                        const data = body.data;
+                        const totalEl = document.getElementById('orderStatusTotalText');
+                        if (totalEl) totalEl.textContent = 'Tổng cộng: ' + (data.totalOrders || 0) + ' đơn hàng';
+                        const ctx = document.getElementById('orderStatusChartCanvas');
+                        if (!ctx) return;
+                        if (statusChart) statusChart.destroy();
+                        statusChart = new Chart(ctx, {
+                            type: 'doughnut',
+                            data: {
+                                labels: data.labels,
+                                datasets: [{
+                                    data: data.values,
+                                    backgroundColor: ['#ffc107', '#0dcaf0', '#0d6efd', '#6610f2', '#20c997', '#6c757d', '#198754', '#dc3545', '#fd7e14', '#adb5bd']
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+                            }
+                        });
+                    }).catch(() => {});
+            }
+
+            function loadUserRegistrationChart(period) {
+                fetch('/api/v1/admin/dashboard/user-registration-chart?period=' + encodeURIComponent(period))
+                    .then(r => r.json())
+                    .then(body => {
+                        if (!body.success || !body.data) return;
+                        const data = body.data;
+                        const summaryEl = document.getElementById('userRegSummaryText');
+                        if (summaryEl) summaryEl.textContent = 'Tổng tài khoản mới trong kỳ: ' + (data.total || 0);
+                        const ctx = document.getElementById('userRegChartCanvas');
+                        if (!ctx) return;
+                        if (regChart) regChart.destroy();
+                        regChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: data.labels,
+                                datasets: [{
+                                    label: 'Khách hàng mới',
+                                    data: data.values,
+                                    backgroundColor: 'rgba(13, 110, 253, 0.7)',
+                                    borderRadius: 4
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: false } },
+                                scales: { y: { beginAtZero: true, ticks: { precision: 0 } } }
+                            }
+                        });
+                    }).catch(() => {});
+            }
+
+            document.addEventListener('DOMContentLoaded', function () {
+                const revSelect = document.getElementById('revenuePeriodSelect');
+                const regSelect = document.getElementById('regPeriodSelect');
+                loadRevenueChart(revSelect ? revSelect.value : 'THIRTY_DAYS');
+                loadOrderStatusChart();
+                loadUserRegistrationChart(regSelect ? regSelect.value : 'MONTHLY');
+                if (revSelect) revSelect.addEventListener('change', function () { loadRevenueChart(this.value); });
+                if (regSelect) regSelect.addEventListener('change', function () { loadUserRegistrationChart(this.value); });
+            });
+        })();
+    </script>
 </div>
 </body>
 </html>
-

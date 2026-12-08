@@ -1,14 +1,17 @@
 package com.utecommerce.controller;
 
+import com.utecommerce.common.CurrentUserHelper;
 import com.utecommerce.dto.product.BrandDTO;
 import com.utecommerce.dto.product.CategoryDTO;
 import com.utecommerce.dto.product.ProductDTO;
 import com.utecommerce.dto.product.ProductSearchFilter;
+import com.utecommerce.dto.review.CreateReviewRequest;
 import com.utecommerce.exception.BusinessException;
 import com.utecommerce.exception.ResourceNotFoundException;
 import com.utecommerce.service.BrandService;
 import com.utecommerce.service.CategoryService;
 import com.utecommerce.service.ProductService;
+import com.utecommerce.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -40,6 +43,8 @@ public class ProductController {
     private final ProductService productService;
     private final CategoryService categoryService;
     private final BrandService brandService;
+    private final ReviewService reviewService;
+    private final CurrentUserHelper currentUserHelper;
 
     @GetMapping
     public String listProducts(
@@ -114,9 +119,14 @@ public class ProductController {
 
         List<ProductDTO> relatedProducts = productService.getRelatedProducts(
                 product.getCategoryId(), product.getId(), 4);
+        Long currentUserId = currentUserHelper.getCurrentUserIdOptional().orElse(null);
 
         model.addAttribute("product", product);
         model.addAttribute("relatedProducts", relatedProducts);
+        model.addAttribute("reviewData", reviewService.getProductReviews(product.getId(), currentUserId));
+        if (!model.containsAttribute("reviewForm")) {
+            model.addAttribute("reviewForm", new CreateReviewRequest());
+        }
         model.addAttribute("pageTitle", product.getName() + " - UTECommerce");
         return "client/product-detail";
     }

@@ -27,25 +27,41 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .userDetailsService(userDetailsService)
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/ws-utecommerce/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/ws-utecommerce/**", "/ws/**"))
             .authorizeHttpRequests(auth -> auth
                 // Tài nguyên tĩnh và các trang công khai
                 .requestMatchers(
                     "/",
                     "/home",
                     "/products/**",
+                    "/stores/**",
                     "/login",
                     "/register",
+                    "/verify-otp/**",
+                    "/forgot-password/**",
                     "/css/**",
                     "/js/**",
                     "/images/**",
                     "/webjars/**",
-                    "/ws-utecommerce/**"
+                    "/ws-utecommerce/**",
+                    "/ws/**"
                 ).permitAll()
-                // Khu vực quản trị viên
-                .requestMatchers("/admin/**").hasRole("ADMIN")
-                // Các trang cần đăng nhập
-                .requestMatchers("/profile/**", "/checkout/**", "/orders/**", "/cart/**").authenticated()
+                // Khu vực Quản trị viên & Manager (MVC + REST API)
+                .requestMatchers("/admin/**", "/manager/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "MANAGER")
+                // Khu vực Người bán (Vendor)
+                .requestMatchers("/vendor/**", "/api/v1/vendor/**").hasAnyRole("VENDOR", "ADMIN")
+                // Khu vực Shipper
+                .requestMatchers("/shipper/**", "/api/v1/shipper/**").hasAnyRole("SHIPPER", "ADMIN")
+                // Các trang & API cần đăng nhập
+                .requestMatchers(
+                    "/profile/**",
+                    "/account/**",
+                    "/wishlist/**",
+                    "/checkout/**",
+                    "/orders/**",
+                    "/cart/**",
+                    "/api/v1/notifications/**"
+                ).authenticated()
                 .anyRequest().permitAll()
             )
             .formLogin(form -> form

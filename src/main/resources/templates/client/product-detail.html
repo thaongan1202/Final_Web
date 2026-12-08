@@ -57,6 +57,13 @@
                 <span class="badge bg-secondary-subtle text-secondary" id="variantSkuBadge"
                       th:if="${product.variants != null and !product.variants.isEmpty()}"
                       th:text="'SKU: ' + ${product.variants[0].sku}"></span>
+                <span class="text-warning small ms-2" th:if="${reviewData != null}">
+                    <i th:each="i : ${#numbers.sequence(1, 5)}"
+                       class="bi"
+                       th:classappend="${reviewData.averageRating >= i} ? 'bi-star-fill' : (${reviewData.averageRating >= i - 0.5} ? 'bi-star-half' : 'bi-star')"></i>
+                    <a href="#reviews" class="text-muted text-decoration-none ms-1"
+                       th:text="'(' + ${#numbers.formatDecimal(reviewData.averageRating, 1, 1)} + '/5 · ' + ${reviewData.totalReviews} + ' đánh giá)'"></a>
+                </span>
             </div>
 
             <h2 class="fw-bold mb-2" th:text="${product.name}"></h2>
@@ -210,6 +217,9 @@
 
     <!-- Vanilla JS cho Gallery & Variant Picker -->
     <script th:src="@{/js/catalog-detail.js}"></script>
+
+    <!-- Customer Reviews Section (M4) -->
+    <div th:replace="~{fragments/product-reviews :: section}"></div>
 </div>
 </body>
 </html>

@@ -85,6 +85,31 @@ public class CloudinaryService {
     }
 
     /**
+     * Upload ảnh hoặc video (resource_type = auto) cho Review và Đổi trả.
+     */
+    public com.utecommerce.dto.common.CloudinaryUploadResult uploadMediaAsset(MultipartFile file, String folder) throws IOException {
+        if (file == null || file.isEmpty()) {
+            throw new IllegalArgumentException("File không được để trống!");
+        }
+        ensureCloudinaryConfigured();
+
+        Map<?, ?> uploadResult = cloudinary.uploader().upload(
+                file.getBytes(),
+                ObjectUtils.asMap(
+                        "folder", folder,
+                        "resource_type", "auto"
+                )
+        );
+        String publicId = uploadResult != null ? asString(uploadResult.get("public_id")) : null;
+        String secureUrl = uploadResult != null ? asString(uploadResult.get("secure_url")) : null;
+        String resourceType = uploadResult != null && uploadResult.get("resource_type") != null
+                ? uploadResult.get("resource_type").toString().toUpperCase()
+                : "IMAGE";
+        log.info("Uploaded media asset successfully: publicId={}, type={}", publicId, resourceType);
+        return new com.utecommerce.dto.common.CloudinaryUploadResult(publicId, secureUrl, resourceType);
+    }
+
+    /**
      * Xóa ảnh trên Cloudinary theo public_id (an toàn nếu public_id rỗng hoặc ảnh không tồn tại).
      */
     public void deleteImage(String publicId) {

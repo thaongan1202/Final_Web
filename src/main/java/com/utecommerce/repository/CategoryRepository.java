@@ -11,6 +11,10 @@ import java.util.Optional;
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, Long> {
 
+    List<Category> findAllByOrderByNameAsc();
+
+    boolean existsByNameIgnoreCase(String name);
+
     Optional<Category> findBySlug(String slug);
 
     Optional<Category> findBySlugAndDeletedAtIsNull(String slug);
