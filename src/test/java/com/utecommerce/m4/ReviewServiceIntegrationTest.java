@@ -93,7 +93,7 @@ class ReviewServiceIntegrationTest {
                 .active(true)
                 .build());
 
-        when(cloudinaryService.uploadMedia(any(), eq("utecommerce/reviews")))
+        when(cloudinaryService.uploadMediaAsset(any(), eq("utecommerce/reviews")))
                 .thenReturn(new CloudinaryUploadResult("rev1",
                         "https://res.cloudinary.com/demo/image/upload/v1/review-sample.jpg", "IMAGE"));
     }

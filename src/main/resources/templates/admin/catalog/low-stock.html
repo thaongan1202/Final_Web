@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Cảnh báo tồn kho thấp - UTECommerce Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <div th:replace="~{admin/catalog/_nav :: catalogNav}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Cảnh Báo Tồn Kho Thấp (Theo Biến Thể)</h3>
+            <p class="text-muted small mb-0">
+                Hiển thị các biến thể SKU đang mở bán có tồn kho ≤ <strong th:text="${threshold}">10</strong>
+                (tổng <strong th:text="${totalItems}">0</strong> SKU)
+            </p>
+        </div>
+
+        <form th:action="@{/admin/inventory/low-stock}" method="get" class="d-flex align-items-center gap-2">
+            <label for="thresholdInput" class="small text-muted text-nowrap">Ngưỡng cảnh báo:</label>
+            <input type="number" id="thresholdInput" name="threshold" min="0" max="500"
+                   class="form-control form-control-sm" style="width: 90px;" th:value="${threshold}">
+            <button type="submit" class="btn btn-primary btn-sm">Xem</button>
+        </form>
+    </div>
+
+    <div class="bg-white rounded-3 shadow-sm border overflow-hidden">
+        <div class="table-responsive" th:if="${variants != null and !variants.isEmpty()}">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th>SKU</th>
+                        <th>Sản phẩm</th>
+                        <th>Size / Màu</th>
+                        <th class="text-end">Giá bán</th>
+                        <th class="text-center">Hiện tồn</th>
+                        <th style="width: 210px;">Cập nhật tồn kho nhanh</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="v : ${variants}">
+                        <td><code class="fw-bold" th:text="${v.sku}"></code></td>
+                        <td>
+                            <a th:href="@{/admin/products/{id}/edit#variants-section(id=${v.productId})}"
+                               class="fw-semibold text-dark text-decoration-none" th:text="${v.productName}"></a>
+                        </td>
+                        <td>
+                            <span class="badge bg-light text-dark border" th:text="${v.size}"></span>
+                            <span class="ms-1" th:text="${v.color}"></span>
+                        </td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(v.price, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                        <td class="text-center">
+                            <span class="badge"
+                                  th:classappend="${v.stockQuantity == 0} ? 'bg-danger' : 'bg-warning text-dark'"
+                                  th:text="${v.stockQuantity == 0 ? 'Hết hàng (0)' : v.stockQuantity}"></span>
+                        </td>
+                        <td>
+                            <form th:action="@{/admin/inventory/variants/{id}/stock(id=${v.id})}" method="post"
+                                  class="input-group input-group-sm">
+                                <input type="hidden" name="threshold" th:value="${threshold}">
+                                <input type="number" name="stockQuantity" min="0" class="form-control"
+                                       th:value="${v.stockQuantity}" required>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="bi bi-check-lg me-1"></i>Lưu
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="text-center py-5" th:if="${variants == null or variants.isEmpty()}">
+            <i class="bi bi-check-circle fs-1 text-success"></i>
+            <h6 class="fw-bold mt-2">Tồn kho ổn định!</h6>
+            <p class="text-muted small mb-0">Không có biến thể nào có số lượng ≤ <span th:text="${threshold}">10</span>.</p>
+        </div>
+    </div>
+
+    <nav class="mt-4" th:if="${totalPages != null and totalPages > 1}">
+        <ul class="pagination justify-content-center pagination-sm">
+            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/inventory/low-stock(page=${currentPage - 1}, threshold=${threshold})}">Trước</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                th:classappend="${currentPage == i} ? 'active'">
+                <a class="page-link" th:href="@{/admin/inventory/low-stock(page=${i}, threshold=${threshold})}" th:text="${i + 1}"></a>
+            </li>
+            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/inventory/low-stock(page=${currentPage + 1}, threshold=${threshold})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title th:text="${pageTitle}">Quản lý sản phẩm - UTECommerce Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <div th:replace="~{admin/catalog/_nav :: catalogNav}"></div>
+
+    <!-- Page Title -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">
+                <i class="bi bi-box-seam text-primary me-2"></i>
+                <span th:text="${isEdit} ? 'Chỉnh Sửa Sản Phẩm' : 'Thêm Sản Phẩm Mới'"></span>
+            </h3>
+            <p class="text-muted small mb-0" th:if="${isEdit and productDetail != null}">
+                Đang chỉnh sửa: <strong th:text="${productDetail.name}"></strong>
+                • <a th:href="@{'/products/' + ${productDetail.slug}}" target="_blank" class="text-decoration-none">Xem trang khách hàng <i class="bi bi-box-arrow-up-right"></i></a>
+            </p>
+        </div>
+        <a th:href="@{/admin/products}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-arrow-left me-1"></i>Quay lại danh sách
+        </a>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 1: THÔNG TIN CƠ BẢN SẢN PHẨM                            -->
+    <!-- =============================================================== -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h6 class="fw-bold mb-0"><i class="bi bi-info-circle text-primary me-2"></i>1. Thông tin cơ bản sản phẩm</h6>
+        </div>
+        <div class="card-body">
+            <form th:action="${isEdit} ? @{/admin/products/{id}(id=${productForm.id})} : @{/admin/products}"
+                  th:object="${productForm}" method="post" enctype="multipart/form-data">
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="productName" class="form-label fw-semibold small">Tên sản phẩm <span class="text-danger">*</span></label>
+                        <input type="text" id="productName" th:field="*{name}" data-slug-source
+                               class="form-control" th:classappend="${#fields.hasErrors('name')} ? 'is-invalid'"
+                               placeholder="VD: Áo Thun Nam Cotton Oversize UTE" required>
+                        <div class="invalid-feedback" th:errors="*{name}"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label for="productSlug" class="form-label fw-semibold small">Slug URL <span class="text-muted fw-normal">(tự tạo nếu để trống)</span></label>
+                        <input type="text" id="productSlug" th:field="*{slug}" data-slug-target
+                               class="form-control" th:classappend="${#fields.hasErrors('slug')} ? 'is-invalid'"
+                               placeholder="ao-thun-nam-cotton-oversize-ute">
+                        <div class="invalid-feedback" th:errors="*{slug}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="categoryId" class="form-label fw-semibold small">Danh mục <span class="text-danger">*</span></label>
+                        <select id="categoryId" th:field="*{categoryId}" class="form-select"
+                                th:classappend="${#fields.hasErrors('categoryId')} ? 'is-invalid'" required>
+                            <option value="">-- Chọn danh mục --</option>
+                            <option th:each="cat : ${categories}" th:value="${cat.id}" th:text="${cat.name}"></option>
+                        </select>
+                        <div class="invalid-feedback" th:errors="*{categoryId}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="brandId" class="form-label fw-semibold small">Thương hiệu</label>
+                        <select id="brandId" th:field="*{brandId}" class="form-select">
+                            <option value="">-- Không chọn --</option>
+                            <option th:each="b : ${brands}" th:value="${b.id}" th:text="${b.name}"></option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="status" class="form-label fw-semibold small">Trạng thái kinh doanh</label>
+                        <select id="status" th:field="*{status}" class="form-select">
+                            <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}"></option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="basePrice" class="form-label fw-semibold small">Giá bán cơ bản (VNĐ) <span class="text-danger">*</span></label>
+                        <input type="number" id="basePrice" th:field="*{basePrice}" step="1000" min="1000"
+                               class="form-control" th:classappend="${#fields.hasErrors('basePrice')} ? 'is-invalid'" required>
+                        <div class="invalid-feedback" th:errors="*{basePrice}"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label for="originalPrice" class="form-label fw-semibold small">Giá gốc / niêm yết (VNĐ)</label>
+                        <input type="number" id="originalPrice" th:field="*{originalPrice}" step="1000" min="1000"
+                               class="form-control" th:classappend="${#fields.hasErrors('originalPrice')} ? 'is-invalid'">
+                        <div class="invalid-feedback" th:errors="*{originalPrice}"></div>
+                    </div>
+
+                    <div class="col-md-4 d-flex align-items-end">
+                        <div class="form-check mb-2">
+                            <input type="checkbox" id="isFeatured" th:field="*{isFeatured}" class="form-check-input">
+                            <label for="isFeatured" class="form-check-label small fw-semibold">Hiển thị ở mục Sản phẩm thịnh hành</label>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label for="shortDescription" class="form-label fw-semibold small">Mô tả ngắn</label>
+                        <input type="text" id="shortDescription" th:field="*{shortDescription}" class="form-control"
+                               placeholder="Tóm tắt nổi bật về chất liệu, form dáng...">
+                    </div>
+
+                    <div class="col-12">
+                        <label for="description" class="form-label fw-semibold small">Mô tả chi tiết</label>
+                        <textarea id="description" th:field="*{description}" rows="4" class="form-control"
+                                  placeholder="Mô tả đầy đủ chất liệu, hướng dẫn bảo quản, bảng chọn size..."></textarea>
+                    </div>
+
+                    <!-- Chỉ hiển thị lúc TẠO MỚI: tạo nhanh biến thể đầu tiên & upload ảnh Cloudinary ngay -->
+                    <th:block th:if="${!isEdit}">
+                        <div class="col-12"><hr class="my-2"></div>
+                        <div class="col-12">
+                            <h6 class="fw-bold small text-primary mb-2"><i class="bi bi-layers me-1"></i>Tạo nhanh biến thể đầu tiên (tùy chọn)</h6>
+                            <div class="row g-2">
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Mã SKU</label>
+                                    <input type="text" th:field="*{initialSku}" class="form-control form-control-sm" placeholder="VD: AO-UTE-BLK-M">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Kích thước (Size)</label>
+                                    <input type="text" th:field="*{initialSize}" class="form-control form-control-sm" placeholder="S / M / L / XL">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Màu sắc</label>
+                                    <input type="text" th:field="*{initialColor}" class="form-control form-control-sm" placeholder="Đen / Trắng">
+                                </div>
+                                <div class="col-md-3">
+                                    <label class="form-label small mb-1">Tồn kho ban đầu</label>
+                                    <input type="number" th:field="*{initialStock}" min="0" class="form-control form-control-sm" placeholder="20">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-12">
+                            <h6 class="fw-bold small text-primary mb-2"><i class="bi bi-cloud-upload me-1"></i>Upload ảnh Cloudinary ngay (tùy chọn)</h6>
+                            <input type="file" name="initialImages" accept="image/jpeg,image/png,image/webp,image/gif" multiple
+                                   class="form-control form-control-sm" data-image-preview-target="initialUploadPreview">
+                            <div class="form-text">Hỗ trợ JPG, PNG, WEBP, GIF (tối đa 5MB/ảnh). Ảnh đầu tiên tự động làm ảnh đại diện.</div>
+                            <div id="initialUploadPreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                        </div>
+                    </th:block>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary fw-semibold px-4">
+                        <i class="bi bi-save me-1"></i>
+                        <span th:text="${isEdit} ? 'Lưu thay đổi sản phẩm' : 'Tạo sản phẩm'"></span>
+                    </button>
+                    <a th:href="@{/admin/products}" class="btn btn-outline-secondary">Hủy</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- =============================================================== -->
+    <!-- SECTION 2 & 3 CHỈ HIỂN THỊ KHI CHỈNH SỬA SẢN PHẨM               -->
+    <!-- =============================================================== -->
+    <th:block th:if="${isEdit and productDetail != null}">
+
+        <!-- SECTION 2: QUẢN LÝ BIẾN THỂ (SKU / SIZE / COLOR / PRICE / STOCK) -->
+        <div id="variants-section" class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-layers text-primary me-2"></i>2. Quản lý Biến thể & Tồn kho theo Size - Màu (SKU)
+                </h6>
+                <span class="badge bg-primary-subtle text-primary"
+                      th:text="${(variants != null ? variants.size() : 0) + ' biến thể'}"></span>
+            </div>
+            <div class="card-body">
+                <!-- Bảng danh sách biến thể -->
+                <div class="table-responsive mb-4" th:if="${variants != null and !variants.isEmpty()}">
+                    <table class="table table-bordered table-hover align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>SKU</th>
+                                <th>Size</th>
+                                <th>Màu sắc</th>
+                                <th class="text-end">Giá bán</th>
+                                <th style="width: 170px;">Tồn kho nhanh</th>
+                                <th class="text-center">Trạng thái</th>
+                                <th class="text-end">Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${variants}">
+                                <td><code class="fw-bold" th:text="${v.sku}"></code></td>
+                                <td><span class="badge bg-light text-dark border" th:text="${v.size}"></span></td>
+                                <td th:text="${v.color}"></td>
+                                <td class="text-end fw-semibold text-danger"
+                                    th:text="${#numbers.formatDecimal(v.price, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                                <td>
+                                    <form th:action="@{/admin/products/{pid}/variants/{vid}/stock(pid=${productDetail.id}, vid=${v.id})}"
+                                          method="post" class="input-group input-group-sm">
+                                        <input type="number" name="stockQuantity" min="0" class="form-control"
+                                               th:value="${v.stockQuantity}" required>
+                                        <button type="submit" class="btn btn-outline-success" title="Cập nhật tồn kho">
+                                            <i class="bi bi-check-lg"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                                <td class="text-center">
+                                    <span class="badge"
+                                          th:classappend="${v.active == true} ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                                          th:text="${v.active == true ? 'Đang bán' : 'Ngừng bán'}"></span>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    <button type="button" class="btn btn-outline-primary btn-sm"
+                                            data-bs-toggle="modal" data-bs-target="#editVariantModal"
+                                            th:attr="data-action=@{/admin/products/{pid}/variants/{vid}(pid=${productDetail.id}, vid=${v.id})},
+                                                     data-sku=${v.sku}, data-size=${v.size}, data-color=${v.color},
+                                                     data-price=${v.price}, data-stock=${v.stockQuantity}, data-active=${v.active}">
+                                        <i class="bi bi-pencil"></i>
+                                    </button>
+                                    <form th:action="@{/admin/products/{pid}/variants/{vid}/delete(pid=${productDetail.id}, vid=${v.id})}"
+                                          method="post" class="d-inline"
+                                          onsubmit="return confirm('Xóa/ngừng bán biến thể này?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="alert alert-light border small mb-4" th:if="${variants == null or variants.isEmpty()}">
+                    <i class="bi bi-info-circle me-1 text-primary"></i>
+                    Sản phẩm này chưa có biến thể nào. Hãy thêm ít nhất 1 biến thể Size - Màu để khách hàng có thể đặt mua.
+                </div>
+
+                <!-- Form thêm biến thể mới -->
+                <div class="bg-light p-3 rounded-3 border">
+                    <h6 class="fw-bold small mb-3"><i class="bi bi-plus-circle text-primary me-1"></i>Thêm biến thể mới</h6>
+                    <form th:action="@{/admin/products/{pid}/variants(pid=${productDetail.id})}"
+                          th:object="${variantForm}" method="post" class="row g-2 align-items-end">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">SKU (duy nhất) *</label>
+                            <input type="text" th:field="*{sku}" class="form-control form-control-sm"
+                                   placeholder="VD: TSHIRT-UTE-WHT-M" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Size *</label>
+                            <input type="text" th:field="*{size}" class="form-control form-control-sm"
+                                   placeholder="S, M, L, XL" required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Màu sắc *</label>
+                            <input type="text" th:field="*{color}" class="form-control form-control-sm"
+                                   placeholder="Đen, Trắng..." required>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Giá (VNĐ) *</label>
+                            <input type="number" th:field="*{price}" min="1000" step="1000"
+                                   class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-1">
+                            <label class="form-label small fw-semibold mb-1">Kho *</label>
+                            <input type="number" th:field="*{stockQuantity}" min="0"
+                                   class="form-control form-control-sm" required>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn btn-success btn-sm fw-semibold">
+                                <i class="bi bi-plus-lg me-1"></i>Thêm SKU
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 3: THƯ VIỆN ẢNH CLOUDINARY GALLERY -->
+        <div id="gallery-section" class="card border-0 shadow-sm mb-4">
+            <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+                <h6 class="fw-bold mb-0">
+                    <i class="bi bi-cloud-upload text-primary me-2"></i>3. Thư viện ảnh sản phẩm (Cloudinary)
+                </h6>
+                <span class="badge bg-info-subtle text-info"
+                      th:text="${(images != null ? images.size() : 0) + ' ảnh'}"></span>
+            </div>
+            <div class="card-body">
+                <!-- Form upload nhiều ảnh lên Cloudinary -->
+                <form th:action="@{/admin/products/{pid}/images/upload(pid=${productDetail.id})}"
+                      method="post" enctype="multipart/form-data"
+                      class="bg-light p-3 rounded-3 border mb-4">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold mb-1">Chọn ảnh upload lên Cloudinary (chọn nhiều ảnh)</label>
+                            <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple required
+                                   class="form-control form-control-sm" data-image-preview-target="galleryUploadPreview">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">Mô tả ảnh (Alt text)</label>
+                            <input type="text" name="altText" class="form-control form-control-sm"
+                                   th:placeholder="${productDetail.name}">
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                                <i class="bi bi-cloud-arrow-up me-1"></i>Upload
+                            </button>
+                        </div>
+                    </div>
+                    <div id="galleryUploadPreview" class="d-flex flex-wrap gap-2 mt-2"></div>
+                </form>
+
+                <!-- Danh sách ảnh hiện có -->
+                <div class="row g-3" th:if="${images != null and !images.isEmpty()}">
+                    <div class="col-md-3 col-sm-6" th:each="img : ${images}">
+                        <div class="card h-100 border" th:classappend="${img.isPrimary == true} ? 'border-primary border-2' : ''">
+                            <div class="position-relative">
+                                <img th:src="${img.secureUrl}" th:alt="${img.altText}" class="card-img-top"
+                                     style="height: 180px; object-fit: cover;">
+                                <span class="badge bg-primary position-absolute top-0 start-0 m-2"
+                                      th:if="${img.isPrimary == true}">
+                                    <i class="bi bi-star-fill me-1"></i>Ảnh chính
+                                </span>
+                            </div>
+                            <div class="card-body p-2 small">
+                                <div class="text-muted text-truncate mb-2" style="font-size: 0.72rem;"
+                                     th:title="${img.cloudinaryPublicId}"
+                                     th:text="${img.cloudinaryPublicId != null ? 'ID: ' + img.cloudinaryPublicId : 'Ảnh mẫu URL ngoài'}"></div>
+
+                                <form th:action="@{/admin/products/{pid}/images/{iid}/metadata(pid=${productDetail.id}, iid=${img.id})}"
+                                      method="post" class="mb-2">
+                                    <div class="input-group input-group-sm mb-1">
+                                        <span class="input-group-text">Thứ tự</span>
+                                        <input type="number" name="sortOrder" min="0" class="form-control" th:value="${img.sortOrder}">
+                                    </div>
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="altText" class="form-control" placeholder="Alt text" th:value="${img.altText}">
+                                        <button type="submit" class="btn btn-outline-secondary" title="Lưu thứ tự & Alt">
+                                            <i class="bi bi-check"></i>
+                                        </button>
+                                    </div>
+                                </form>
+
+                                <div class="d-flex gap-1">
+                                    <form th:if="${img.isPrimary != true}"
+                                          th:action="@{/admin/products/{pid}/images/{iid}/primary(pid=${productDetail.id}, iid=${img.id})}"
+                                          method="post" class="flex-grow-1">
+                                        <button type="submit" class="btn btn-outline-primary btn-sm w-100">Đặt chính</button>
+                                    </form>
+                                    <form th:action="@{/admin/products/{pid}/images/{iid}/delete(pid=${productDetail.id}, iid=${img.id})}"
+                                          method="post" onsubmit="return confirm('Xóa ảnh này khỏi DB và Cloudinary?');">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm" title="Xóa ảnh">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="text-center text-muted small py-3" th:if="${images == null or images.isEmpty()}">
+                    Chưa có ảnh nào cho sản phẩm này. Hãy tải ảnh lên Cloudinary ở biểu mẫu phía trên.
+                </div>
+            </div>
+        </div>
+
+        <!-- Modal Chỉnh sửa biến thể -->
+        <div class="modal fade" id="editVariantModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <div class="modal-content">
+                    <form id="editVariantForm" th:action="@{/admin/products/{pid}/variants(pid=${productDetail.id})}" method="post">
+                        <div class="modal-header">
+                            <h6 class="modal-title fw-bold">Chỉnh sửa biến thể sản phẩm</h6>
+                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="mb-3">
+                                <label class="form-label small fw-semibold">SKU *</label>
+                                <input type="text" id="editVariantSku" name="sku" class="form-control" required>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Size *</label>
+                                    <input type="text" id="editVariantSize" name="size" class="form-control" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Màu sắc *</label>
+                                    <input type="text" id="editVariantColor" name="color" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Giá bán (VNĐ) *</label>
+                                    <input type="number" id="editVariantPrice" name="price" min="1000" step="1000" class="form-control" required>
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label small fw-semibold">Tồn kho *</label>
+                                    <input type="number" id="editVariantStock" name="stockQuantity" min="0" class="form-control" required>
+                                </div>
+                            </div>
+                            <div class="form-check">
+                                <input type="checkbox" id="editVariantActive" name="active" value="true" class="form-check-input">
+                                <input type="hidden" name="_active" value="on">
+                                <label class="form-check-label small" for="editVariantActive">Đang mở bán biến thể này</label>
+                            </div>
+                        </div>
+                        <div class="modal-footer">
+                            <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Đóng</button>
+                            <button type="submit" class="btn btn-primary btn-sm fw-semibold">Lưu biến thể</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </th:block>
+
+    <script th:src="@{/js/admin-catalog.js}"></script>
+</div>
+</body>
+</html>

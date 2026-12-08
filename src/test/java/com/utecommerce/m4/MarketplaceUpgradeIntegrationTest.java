@@ -171,10 +171,10 @@ class MarketplaceUpgradeIntegrationTest {
                 .active(true)
                 .build());
 
-        when(cloudinaryService.uploadMedia(any(), eq("utecommerce/reviews")))
+        when(cloudinaryService.uploadMediaAsset(any(), eq("utecommerce/reviews")))
                 .thenReturn(new CloudinaryUploadResult("rev-vid",
                         "https://res.cloudinary.com/demo/video/upload/v1/review.mp4", "VIDEO"));
-        when(cloudinaryService.uploadMedia(any(), eq("utecommerce/returns")))
+        when(cloudinaryService.uploadMediaAsset(any(), eq("utecommerce/returns")))
                 .thenReturn(new CloudinaryUploadResult("ret-img",
                         "https://res.cloudinary.com/demo/image/upload/v1/return.jpg", "IMAGE"));
     }

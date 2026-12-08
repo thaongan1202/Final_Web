@@ -89,7 +89,7 @@ class ReturnServiceIntegrationTest {
         otherCustomer = ensureUser("return-other@test.com", "Khách Khác", Role.ROLE_USER);
         admin = ensureUser("return-admin@test.com", "Admin Test", Role.ROLE_ADMIN);
 
-        when(cloudinaryService.uploadMedia(any(), eq("utecommerce/returns")))
+        when(cloudinaryService.uploadMediaAsset(any(), eq("utecommerce/returns")))
                 .thenReturn(new CloudinaryUploadResult(
                         "utecommerce/returns/ev1",
                         "https://res.cloudinary.com/demo/image/upload/v1/evidence.jpg",
@@ -141,7 +141,7 @@ class ReturnServiceIntegrationTest {
     @DisplayName("M4-T06: Evidence upload failure must not create an orphan ReturnRequest in DB")
     void evidenceUploadFailureCreatesNoOrphanRequest() throws Exception {
         Order order = createDeliveredOrder(customer, new BigDecimal("500000"));
-        when(cloudinaryService.uploadMedia(any(), eq("utecommerce/returns")))
+        when(cloudinaryService.uploadMediaAsset(any(), eq("utecommerce/returns")))
                 .thenThrow(new IOException("Cloudinary network failure"));
 
         MockMultipartFile evidence = new MockMultipartFile(

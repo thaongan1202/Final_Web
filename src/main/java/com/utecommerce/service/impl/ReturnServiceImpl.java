@@ -437,7 +437,7 @@ public class ReturnServiceImpl implements ReturnService {
         List<CloudinaryUploadResult> results = new ArrayList<>();
         for (MultipartFile file : files) {
             try {
-                results.add(cloudinaryService.uploadMedia(file, "utecommerce/returns"));
+                results.add(cloudinaryService.uploadMediaAsset(file, "utecommerce/returns"));
             } catch (IOException | RuntimeException ex) {
                 log.error("Failed to upload return evidence to Cloudinary", ex);
                 throw BusinessException.badRequest("Tải minh chứng lên Cloudinary thất bại. Yêu cầu chưa được tạo.");

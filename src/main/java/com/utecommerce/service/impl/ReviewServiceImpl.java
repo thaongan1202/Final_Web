@@ -392,7 +392,7 @@ public class ReviewServiceImpl implements ReviewService {
                 throw BusinessException.badRequest("Mỗi tệp ảnh/video đánh giá không được vượt quá 10MB.");
             }
             try {
-                CloudinaryUploadResult uploaded = cloudinaryService.uploadMedia(file, "utecommerce/reviews");
+                CloudinaryUploadResult uploaded = cloudinaryService.uploadMediaAsset(file, "utecommerce/reviews");
                 urls.add(uploaded.secureUrl());
             } catch (IOException | RuntimeException ex) {
                 log.error("Failed to upload review media to Cloudinary", ex);

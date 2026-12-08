@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Không tìm thấy trang - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-5 text-center">
+    <div class="bg-white p-5 rounded-4 shadow-sm border mx-auto" style="max-width: 560px;">
+        <i class="bi bi-search display-1 text-primary opacity-50"></i>
+        <h2 class="fw-bold mt-3">404 - Không tìm thấy nội dung</h2>
+        <p class="text-muted mb-4">
+            Sản phẩm hoặc trang bạn yêu cầu không tồn tại, đã ngừng kinh doanh hoặc đã bị gỡ bỏ.
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            <a th:href="@{/products}" class="btn btn-primary fw-semibold">
+                <i class="bi bi-bag me-1"></i>Xem danh sách sản phẩm
+            </a>
+            <a th:href="@{/}" class="btn btn-outline-secondary">Về trang chủ</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>
