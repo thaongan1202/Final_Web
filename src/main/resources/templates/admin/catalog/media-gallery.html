@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý thư viện ảnh Cloudinary - UTECommerce Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <div th:replace="~{admin/catalog/_nav :: catalogNav}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-cloud-upload text-primary me-2"></i>Thư Viện Ảnh Cloudinary</h3>
+            <p class="text-muted small mb-0">
+                Upload và quản lý ảnh sản phẩm trực tiếp qua server-side Cloudinary SDK (lưu <code>public_id</code> & <code>secure_url</code>)
+            </p>
+        </div>
+        <span class="badge bg-primary-subtle text-primary fs-6" th:text="${totalItems + ' ảnh'}">0 ảnh</span>
+    </div>
+
+    <!-- Upload Panel -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body">
+            <h6 class="fw-bold small mb-3"><i class="bi bi-cloud-arrow-up text-primary me-2"></i>Tải ảnh mới lên Cloudinary cho sản phẩm</h6>
+            <form th:action="@{/admin/media/upload}" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Chọn sản phẩm *</label>
+                    <select name="productId" class="form-select form-select-sm" required>
+                        <option value="">-- Chọn sản phẩm --</option>
+                        <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}"></option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold mb-1">Chọn tệp ảnh (JPG/PNG/WEBP, ≤ 5MB) *</label>
+                    <input type="file" name="files" accept="image/jpeg,image/png,image/webp,image/gif" multiple required
+                           class="form-control form-control-sm" data-image-preview-target="mediaUploadPreview">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small fw-semibold mb-1">Mô tả (Alt text)</label>
+                    <input type="text" name="altText" class="form-control form-control-sm" placeholder="Ảnh sản phẩm">
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                        <i class="bi bi-cloud-upload me-1"></i>Tải lên
+                    </button>
+                </div>
+                <div class="col-12">
+                    <div id="mediaUploadPreview" class="d-flex flex-wrap gap-2 mt-1"></div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Gallery Grid -->
+    <div class="row g-3" th:if="${images != null and !images.isEmpty()}">
+        <div class="col-lg-3 col-md-4 col-sm-6" th:each="img : ${images}">
+            <div class="card h-100 border-0 shadow-sm">
+                <div class="position-relative">
+                    <img th:src="${img.secureUrl}" th:alt="${img.altText}" class="card-img-top"
+                         style="height: 200px; object-fit: cover;">
+                    <span class="badge bg-primary position-absolute top-0 start-0 m-2" th:if="${img.isPrimary == true}">
+                        <i class="bi bi-star-fill me-1"></i>Ảnh chính
+                    </span>
+                </div>
+                <div class="card-body p-3 small d-flex flex-column">
+                    <a th:href="@{/admin/products/{id}/edit#gallery-section(id=${img.productId})}"
+                       class="fw-bold text-dark text-decoration-none text-truncate mb-1"
+                       th:text="${img.productName}"></a>
+                    <div class="text-muted text-truncate mb-2" style="font-size: 0.72rem;"
+                         th:title="${img.cloudinaryPublicId}"
+                         th:text="${img.cloudinaryPublicId != null ? 'public_id: ' + img.cloudinaryPublicId : 'External seed URL'}"></div>
+                    <div class="mt-auto d-flex gap-1">
+                        <form th:if="${img.isPrimary != true}"
+                              th:action="@{/admin/media/{pid}/{iid}/primary(pid=${img.productId}, iid=${img.id})}"
+                              method="post" class="flex-grow-1">
+                            <button type="submit" class="btn btn-outline-primary btn-sm w-100">Đặt ảnh chính</button>
+                        </form>
+                        <form th:action="@{/admin/media/{pid}/{iid}/delete(pid=${img.productId}, iid=${img.id})}"
+                              method="post" onsubmit="return confirm('Xóa ảnh này khỏi DB và Cloudinary?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Xóa">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-center py-5 bg-white rounded-3 shadow-sm border" th:if="${images == null or images.isEmpty()}">
+        <i class="bi bi-images fs-1 text-muted"></i>
+        <p class="text-muted small mt-2 mb-0">Chưa có hình ảnh nào trong thư viện.</p>
+    </div>
+
+    <nav class="mt-4" th:if="${totalPages != null and totalPages > 1}">
+        <ul class="pagination justify-content-center pagination-sm">
+            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/media(page=${currentPage - 1})}">Trước</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                th:classappend="${currentPage == i} ? 'active'">
+                <a class="page-link" th:href="@{/admin/media(page=${i})}" th:text="${i + 1}"></a>
+            </li>
+            <li class="page-item" th:classappend="${currentPage == totalPages - 1} ? 'disabled'">
+                <a class="page-link" th:href="@{/admin/media(page=${currentPage + 1})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+
+    <script th:src="@{/js/admin-catalog.js}"></script>
+</div>
+</body>
+</html>

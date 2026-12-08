@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý danh mục - UTECommerce Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+
+    <div th:replace="~{admin/catalog/_nav :: catalogNav}"></div>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-grid text-primary me-2"></i>Quản Lý Danh Mục</h3>
+            <p class="text-muted small mb-0">Phân loại sản phẩm thời trang và cấu trúc danh mục cha - con</p>
+        </div>
+        <a th:href="@{/admin/categories/new}" class="btn btn-primary fw-semibold">
+            <i class="bi bi-plus-circle me-1"></i>Thêm danh mục
+        </a>
+    </div>
+
+    <div class="bg-white rounded-3 shadow-sm border overflow-hidden">
+        <div class="table-responsive" th:if="${categories != null and !categories.isEmpty()}">
+            <table class="table table-hover align-middle mb-0 small">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 72px;">Ảnh</th>
+                        <th>Tên danh mục</th>
+                        <th>Slug</th>
+                        <th>Danh mục cha</th>
+                        <th class="text-center">Số sản phẩm</th>
+                        <th class="text-center">Trạng thái</th>
+                        <th class="text-end">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="cat : ${categories}">
+                        <td>
+                            <img th:src="${cat.imageUrl != null ? cat.imageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=120'}"
+                                 th:alt="${cat.name}" class="rounded border"
+                                 style="width: 48px; height: 48px; object-fit: cover;">
+                        </td>
+                        <td class="fw-bold" th:text="${cat.name}"></td>
+                        <td><code th:text="${cat.slug}"></code></td>
+                        <td th:text="${cat.parentName} ?: '—'"></td>
+                        <td class="text-center">
+                            <span class="badge bg-light text-dark border" th:text="${cat.productCount != null ? cat.productCount : 0}">0</span>
+                        </td>
+                        <td class="text-center">
+                            <span class="badge"
+                                  th:classappend="${cat.active == true} ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                                  th:text="${cat.active == true ? 'Hiển thị' : 'Đang ẩn'}"></span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a th:href="@{/admin/categories/{id}/edit(id=${cat.id})}" class="btn btn-outline-primary btn-sm">
+                                <i class="bi bi-pencil"></i> Sửa
+                            </a>
+                            <form th:action="@{/admin/categories/{id}/delete(id=${cat.id})}" method="post" class="d-inline"
+                                  onsubmit="return confirm('Xác nhận xóa mềm danh mục này?');">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="text-center py-5" th:if="${categories == null or categories.isEmpty()}">
+            <i class="bi bi-grid fs-1 text-muted"></i>
+            <p class="text-muted small mt-2 mb-3">Chưa có danh mục nào.</p>
+            <a th:href="@{/admin/categories/new}" class="btn btn-primary btn-sm">Thêm danh mục đầu tiên</a>
+        </div>
+    </div>
+</div>
+</body>
+</html>

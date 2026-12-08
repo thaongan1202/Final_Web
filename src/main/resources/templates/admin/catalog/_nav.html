@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head></head>
+<body>
+<div th:fragment="catalogNav">
+    <!-- Thanh điều hướng phân hệ M2 Admin Catalog -->
+    <div class="bg-white rounded-3 shadow-sm border p-2 mb-4 d-flex flex-wrap gap-2 align-items-center justify-content-between">
+        <ul class="nav nav-pills small">
+            <li class="nav-item">
+                <a class="nav-link" th:href="@{/admin/dashboard}">
+                    <i class="bi bi-speedometer2 me-1"></i>Dashboard
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeNav == 'products'} ? 'active'" th:href="@{/admin/products}">
+                    <i class="bi bi-box-seam me-1"></i>Sản phẩm & Biến thể
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeNav == 'categories'} ? 'active'" th:href="@{/admin/categories}">
+                    <i class="bi bi-grid me-1"></i>Danh mục
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeNav == 'brands'} ? 'active'" th:href="@{/admin/brands}">
+                    <i class="bi bi-award me-1"></i>Thương hiệu
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeNav == 'inventory'} ? 'active'" th:href="@{/admin/inventory/low-stock}">
+                    <i class="bi bi-exclamation-triangle me-1"></i>Tồn kho thấp
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" th:classappend="${activeNav == 'media'} ? 'active'" th:href="@{/admin/media}">
+                    <i class="bi bi-cloud-upload me-1"></i>Ảnh Cloudinary
+                </a>
+            </li>
+        </ul>
+        <a th:href="@{/products}" class="btn btn-outline-secondary btn-sm">
+            <i class="bi bi-shop me-1"></i>Xem Catalog Client
+        </a>
+    </div>
+
+    <!-- Flash Alerts -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show small" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${warningMessage}" class="alert alert-warning alert-dismissible fade show small" role="alert">
+        <i class="bi bi-exclamation-circle-fill me-2"></i>
+        <span th:text="${warningMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show small" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+</div>
+</body>
+</html>
