@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -22,10 +23,28 @@ public class ProductDTO {
     private BigDecimal originalPrice;
     private String categoryName;
     private Long categoryId;
+    private Long brandId;
     private String brandName;
     private String primaryImageUrl;
     private Boolean isFeatured;
     private String status;
-    private List<ProductVariantDTO> variants;
-}
 
+    @Builder.Default
+    private List<ProductVariantDTO> variants = new ArrayList<>();
+
+    @Builder.Default
+    private List<ProductImageDTO> images = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> availableSizes = new ArrayList<>();
+
+    @Builder.Default
+    private List<String> availableColors = new ArrayList<>();
+
+    private Integer totalStock;
+    private Integer variantCount;
+    private Boolean inStock;
+    private BigDecimal minPrice;
+    private BigDecimal maxPrice;
+    private Integer discountPercent;
+}

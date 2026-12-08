@@ -7,9 +7,11 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -18,11 +20,19 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
-@Table(name = "products")
+@Table(
+    name = "products",
+    indexes = {
+        @Index(name = "idx_products_status_deleted", columnList = "status, deleted_at"),
+        @Index(name = "idx_products_category_status", columnList = "category_id, status"),
+        @Index(name = "idx_products_brand_status", columnList = "brand_id, status")
+    }
+)
 @Getter
 @Setter
 @NoArgsConstructor
@@ -65,13 +75,26 @@ public class Product extends BaseEntity {
     @Builder.Default
     private Boolean isFeatured = false;
 
+    @Column(name = "deleted_at")
+    private LocalDateTime deletedAt;
+
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("size ASC, color ASC, id ASC")
     @Builder.Default
     private List<ProductVariant> variants = new ArrayList<>();
 
     @OneToMany(mappedBy = "product", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("sortOrder ASC, id ASC")
     @Builder.Default
     private List<ProductImage> images = new ArrayList<>();
+
+    public boolean isDeleted() {
+        return deletedAt != null;
+    }
+
+    public boolean isPubliclyVisible() {
+        return deletedAt == null && status == ProductStatus.ACTIVE;
+    }
 
     public enum ProductStatus {
         ACTIVE,
@@ -79,4 +102,3 @@ public class Product extends BaseEntity {
         OUT_OF_STOCK
     }
 }
-

@@ -13,11 +13,18 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class ProductVariantDTO {
     private Long id;
+    private Long productId;
+    private String productName;
+    private String productSlug;
     private String sku;
     private String size;
     private String color;
     private BigDecimal price;
     private Integer stockQuantity;
     private Boolean active;
-}
+    private Long version;
 
+    public boolean isInStock() {
+        return Boolean.TRUE.equals(active) && stockQuantity != null && stockQuantity > 0;
+    }
+}

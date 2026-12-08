@@ -15,6 +15,8 @@ public class CategoryDTO {
     private String slug;
     private String description;
     private String imageUrl;
+    private Long parentId;
+    private String parentName;
+    private Boolean active;
     private Long productCount;
 }
-
