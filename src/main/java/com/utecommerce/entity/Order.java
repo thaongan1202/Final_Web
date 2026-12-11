@@ -33,9 +33,24 @@ public class Order extends BaseEntity {
     @Column(name = "order_code", nullable = false, unique = true, length = 50)
     private String orderCode;
 
+    @Column(name = "order_group_code", length = 60)
+    private String orderGroupCode;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "store_id")
+    private Store store;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "carrier_id")
+    private ShippingCarrier shippingCarrier;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "shipper_id")
+    private User shipper;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
@@ -60,6 +75,18 @@ public class Order extends BaseEntity {
     @Column(name = "shipping_fee", precision = 14, scale = 2)
     @Builder.Default
     private BigDecimal shippingFee = BigDecimal.ZERO;
+
+    @Column(name = "shipping_discount", precision = 14, scale = 2)
+    @Builder.Default
+    private BigDecimal shippingDiscount = BigDecimal.ZERO;
+
+    @Column(name = "commission_amount", precision = 14, scale = 2)
+    @Builder.Default
+    private BigDecimal commissionAmount = BigDecimal.ZERO;
+
+    @Column(name = "store_net_amount", precision = 14, scale = 2)
+    @Builder.Default
+    private BigDecimal storeNetAmount = BigDecimal.ZERO;
 
     @Column(name = "total_amount", nullable = false, precision = 14, scale = 2)
     private BigDecimal totalAmount;

@@ -12,95 +12,214 @@
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none">Trang chủ</a></li>
             <li class="breadcrumb-item"><a th:href="@{/products}" class="text-decoration-none">Sản phẩm</a></li>
+            <li class="breadcrumb-item" th:if="${product.categoryId != null}">
+                <a th:href="@{/products(categoryId=${product.categoryId})}" class="text-decoration-none"
+                   th:text="${product.categoryName}">Danh mục</a>
+            </li>
             <li class="breadcrumb-item active" aria-current="page" th:text="${product.name}"></li>
         </ol>
     </nav>
 
     <div class="row g-4 bg-white p-4 rounded-3 shadow-sm border">
-        <!-- Product Image Gallery -->
+        <!-- Product Cloudinary Image Gallery -->
         <div class="col-md-5">
-            <div class="position-relative">
-                <img th:src="${product.primaryImageUrl != null ? product.primaryImageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600'}"
-                     class="img-fluid rounded-3 border w-100" style="max-height: 450px; object-fit: cover;" th:alt="${product.name}">
+            <div class="position-relative mb-3">
+                <img id="mainProductImage"
+                     th:src="${product.primaryImageUrl != null ? product.primaryImageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600'}"
+                     class="img-fluid rounded-3 border w-100"
+                     style="height: 440px; object-fit: cover;"
+                     th:alt="${product.name}">
+                <span class="badge bg-danger position-absolute top-0 start-0 m-3 fs-6"
+                      th:if="${product.discountPercent != null and product.discountPercent > 0}"
+                      th:text="'-' + ${product.discountPercent} + '%'"></span>
+            </div>
+
+            <!-- Gallery Thumbnails -->
+            <div class="d-flex gap-2 flex-wrap" th:if="${product.images != null and product.images.size() > 1}">
+                <button type="button"
+                        class="btn p-0 border rounded-2 overflow-hidden gallery-thumb-btn"
+                        th:each="img, stat : ${product.images}"
+                        th:classappend="${stat.index == 0} ? 'border-primary border-2' : ''"
+                        th:attr="data-image-url=${img.secureUrl}, data-alt=${img.altText != null ? img.altText : product.name}">
+                    <img th:src="${img.secureUrl}"
+                         th:alt="${img.altText != null ? img.altText : product.name}"
+                         style="width: 72px; height: 72px; object-fit: cover;">
+                </button>
             </div>
         </div>
 
-        <!-- Product Details -->
+        <!-- Product Details & Dynamic Variant Picker -->
         <div class="col-md-7">
-            <span class="badge bg-primary mb-2" th:text="${product.categoryName} ?: 'Thời trang'"></span>
-            <h2 class="fw-bold mb-2" th:text="${product.name}"></h2>
-
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <div class="text-warning small">
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-fill"></i>
-                    <i class="bi bi-star-half"></i>
-                    <span class="text-muted ms-1">(4.9/5 dựa trên 32 đánh giá)</span>
-                </div>
-                <span class="text-muted small">|</span>
-                <span class="text-success small fw-semibold"><i class="bi bi-check-circle me-1"></i>Còn hàng</span>
+            <div class="d-flex flex-wrap gap-2 mb-2">
+                <span class="badge bg-primary" th:text="${product.categoryName} ?: 'Thời trang'"></span>
+                <span class="badge bg-light text-dark border" th:if="${product.brandName != null}"
+                      th:text="${product.brandName}"></span>
+                <span class="badge bg-secondary-subtle text-secondary" id="variantSkuBadge"
+                      th:if="${product.variants != null and !product.variants.isEmpty()}"
+                      th:text="'SKU: ' + ${product.variants[0].sku}"></span>
+                <span class="text-warning small ms-2" th:if="${reviewData != null}">
+                    <i th:each="i : ${#numbers.sequence(1, 5)}"
+                       class="bi"
+                       th:classappend="${reviewData.averageRating >= i} ? 'bi-star-fill' : (${reviewData.averageRating >= i - 0.5} ? 'bi-star-half' : 'bi-star')"></i>
+                    <a href="#reviews" class="text-muted text-decoration-none ms-1"
+                       th:text="'(' + ${#numbers.formatDecimal(reviewData.averageRating, 1, 1)} + '/5 · ' + ${reviewData.totalReviews} + ' đánh giá)'"></a>
+                </span>
             </div>
 
+            <h2 class="fw-bold mb-2" th:text="${product.name}"></h2>
+
+            <div class="d-flex align-items-center gap-3 mb-3 small">
+                <span id="variantStockBadge"
+                      th:class="${product.inStock == true} ? 'text-success fw-semibold' : 'text-danger fw-semibold'">
+                    <i th:class="${product.inStock == true} ? 'bi bi-check-circle me-1' : 'bi bi-x-circle me-1'"></i>
+                    <span id="variantStockText"
+                          th:text="${product.inStock == true ? 'Còn hàng (' + product.totalStock + ' sản phẩm)' : 'Tạm hết hàng'}"></span>
+                </span>
+            </div>
+
+            <!-- Giá hiển thị theo biến thể đang chọn -->
             <div class="p-3 bg-light rounded-3 mb-4">
                 <div class="d-flex align-items-baseline gap-3">
-                    <span class="text-danger fw-bold fs-3"
+                    <span id="variantPriceDisplay" class="text-danger fw-bold fs-3"
                           th:text="${#numbers.formatDecimal(product.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
                     <span class="text-muted text-decoration-line-through fs-5"
-                          th:if="${product.originalPrice != null}"
+                          th:if="${product.originalPrice != null and product.originalPrice > product.basePrice}"
                           th:text="${#numbers.formatDecimal(product.originalPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
                 </div>
             </div>
 
-            <p class="text-secondary mb-4" th:text="${product.shortDescription} ?: 'Sản phẩm thời trang cao cấp phong cách trẻ trung hiện đại, thoáng mát và bền đẹp.'"></p>
+            <p class="text-secondary mb-4"
+               th:text="${product.shortDescription} ?: 'Sản phẩm thời trang chất lượng cao từ UTECommerce.'"></p>
 
-            <!-- Size Selection -->
-            <div class="mb-3">
-                <label class="form-label fw-semibold small">Chọn Kích Thước:</label>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm px-3">S</button>
-                    <button type="button" class="btn btn-outline-primary btn-sm px-3 active">M</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm px-3">L</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm px-3">XL</button>
+            <!-- Dữ liệu biến thể an toàn (không inline JS, chống XSS) -->
+            <div id="variantDataContainer" class="d-none">
+                <div class="variant-data-item"
+                     th:each="v : ${product.variants}"
+                     th:attr="data-id=${v.id}, data-sku=${v.sku}, data-size=${v.size}, data-color=${v.color}, data-price=${v.price}, data-stock=${v.stockQuantity}">
                 </div>
             </div>
 
-            <!-- Color Selection -->
-            <div class="mb-4">
+            <!-- Chọn Size -->
+            <div class="mb-3" th:if="${product.availableSizes != null and !product.availableSizes.isEmpty()}">
+                <label class="form-label fw-semibold small">Chọn Kích Thước (Size):</label>
+                <div class="d-flex flex-wrap gap-2" id="sizeButtons">
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm px-3 size-option-btn"
+                            th:each="sz : ${product.availableSizes}"
+                            th:attr="data-size=${sz}"
+                            th:text="${sz}"></button>
+                </div>
+            </div>
+
+            <!-- Chọn Màu Sắc -->
+            <div class="mb-4" th:if="${product.availableColors != null and !product.availableColors.isEmpty()}">
                 <label class="form-label fw-semibold small">Chọn Màu Sắc:</label>
-                <div class="d-flex gap-2">
-                    <button type="button" class="btn btn-outline-dark btn-sm px-3 active">Đen</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm px-3">Trắng</button>
-                    <button type="button" class="btn btn-outline-secondary btn-sm px-3">Xanh Navy</button>
+                <div class="d-flex flex-wrap gap-2" id="colorButtons">
+                    <button type="button"
+                            class="btn btn-outline-secondary btn-sm px-3 color-option-btn"
+                            th:each="col : ${product.availableColors}"
+                            th:attr="data-color=${col}"
+                            th:text="${col}"></button>
                 </div>
             </div>
 
-            <!-- Actions -->
-            <form th:action="@{/cart/add}" method="post" class="d-flex gap-3 align-items-center">
-                <input type="hidden" name="productId" th:value="${product.id}">
-                <div class="input-group" style="width: 130px;">
-                    <button class="btn btn-outline-secondary" type="button">-</button>
-                    <input type="number" name="quantity" class="form-control text-center" value="1" min="1">
-                    <button class="btn btn-outline-secondary" type="button">+</button>
+            <div id="variantAlert" class="alert alert-warning py-2 small d-none" role="alert"></div>
+
+            <!-- Form thêm vào giỏ (hợp đồng M2 -> M3: chỉ gửi variantId + quantity, không gửi giá từ client) -->
+            <form th:action="@{/cart/add}" method="post" id="addToCartForm" class="d-flex flex-wrap gap-3 align-items-center">
+                <input type="hidden" name="variantId" id="selectedVariantId"
+                       th:value="${product.variants != null and !product.variants.isEmpty() ? product.variants[0].id : ''}">
+
+                <div class="input-group" style="width: 135px;">
+                    <button class="btn btn-outline-secondary" type="button" id="qtyDecreaseBtn">-</button>
+                    <input type="number" name="quantity" id="quantityInput"
+                           class="form-control text-center" value="1" min="1" max="99">
+                    <button class="btn btn-outline-secondary" type="button" id="qtyIncreaseBtn">+</button>
                 </div>
-                <button type="submit" class="btn btn-primary fw-semibold px-4 py-2">
-                    <i class="bi bi-cart-plus me-2"></i>Thêm vào giỏ hàng
-                </button>
-                <button type="button" class="btn btn-outline-danger px-3 py-2" title="Yêu thích">
-                    <i class="bi bi-heart"></i>
+
+                <button type="submit" id="addToCartBtn" class="btn btn-primary fw-semibold px-4 py-2"
+                        th:disabled="${product.inStock == false or product.variants == null or product.variants.isEmpty()}">
+                    <i class="bi bi-cart-plus me-2"></i>
+                    <span th:text="${product.inStock == true ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng'}">Thêm vào giỏ hàng</span>
                 </button>
             </form>
 
             <hr class="my-4">
 
             <div class="row g-2 text-muted small">
-                <div class="col-sm-6"><i class="bi bi-shield-check me-2 text-success"></i>Bảo hành đổi trả trong 7 ngày</div>
+                <div class="col-sm-6"><i class="bi bi-shield-check me-2 text-success"></i>Cam kết chính hãng, ảnh thật Cloudinary</div>
                 <div class="col-sm-6"><i class="bi bi-truck me-2 text-primary"></i>Miễn phí vận chuyển cho sinh viên UTE</div>
             </div>
         </div>
     </div>
+
+    <!-- Mô tả chi tiết & Bảng thông tin biến thể -->
+    <div class="row g-4 mt-2">
+        <div class="col-lg-8">
+            <div class="bg-white p-4 rounded-3 shadow-sm border">
+                <h5 class="fw-bold mb-3"><i class="bi bi-file-text me-2 text-primary"></i>Mô tả chi tiết sản phẩm</h5>
+                <p class="text-secondary mb-0" style="white-space: pre-line;"
+                   th:text="${product.description} ?: 'Chưa có mô tả chi tiết cho sản phẩm này.'"></p>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="bg-white p-4 rounded-3 shadow-sm border">
+                <h6 class="fw-bold mb-3"><i class="bi bi-box-seam me-2 text-primary"></i>Tồn kho theo biến thể</h6>
+                <div class="table-responsive" th:if="${product.variants != null and !product.variants.isEmpty()}">
+                    <table class="table table-sm small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Size / Màu</th>
+                                <th class="text-end">Giá</th>
+                                <th class="text-end">Kho</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="v : ${product.variants}">
+                                <td th:text="${v.size + ' / ' + v.color}"></td>
+                                <td class="text-end" th:text="${#numbers.formatDecimal(v.price, 0, 'POINT', 0, 'POINT')} + 'đ'"></td>
+                                <td class="text-end">
+                                    <span class="badge"
+                                          th:classappend="${v.stockQuantity > 0} ? 'bg-success-subtle text-success' : 'bg-danger-subtle text-danger'"
+                                          th:text="${v.stockQuantity > 0 ? v.stockQuantity : 'Hết'}"></span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sản phẩm liên quan -->
+    <div class="mt-5" th:if="${relatedProducts != null and !relatedProducts.isEmpty()}">
+        <h4 class="fw-bold mb-3"><i class="bi bi-grid me-2 text-primary"></i>Sản phẩm cùng danh mục</h4>
+        <div class="row g-3">
+            <div class="col-lg-3 col-md-4 col-sm-6" th:each="rel : ${relatedProducts}">
+                <div class="card product-card h-100 border-0 shadow-sm">
+                    <a th:href="@{'/products/' + ${rel.slug}}">
+                        <img th:src="${rel.primaryImageUrl != null ? rel.primaryImageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600'}"
+                             class="card-img-top product-img" th:alt="${rel.name}">
+                    </a>
+                    <div class="card-body d-flex flex-column">
+                        <h6 class="card-title fw-bold text-truncate">
+                            <a th:href="@{'/products/' + ${rel.slug}}" class="text-dark text-decoration-none" th:text="${rel.name}"></a>
+                        </h6>
+                        <div class="mt-auto">
+                            <span class="text-danger fw-bold"
+                                  th:text="${#numbers.formatDecimal(rel.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vanilla JS cho Gallery & Variant Picker -->
+    <script th:src="@{/js/catalog-detail.js}"></script>
+
+    <!-- Customer Reviews Section (M4) -->
+    <div th:replace="~{fragments/product-reviews :: section}"></div>
 </div>
 </body>
 </html>
-

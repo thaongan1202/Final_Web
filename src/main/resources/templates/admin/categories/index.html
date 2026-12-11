@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Danh mục - Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/admin-nav :: nav('categories')}"></div>
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-tags text-primary me-2"></i>Quản lý Danh mục Sản phẩm</h3>
+        <p class="text-muted small mb-0">Thêm mới, chỉnh sửa, bật/tắt hoặc xóa danh mục (hỗ trợ danh mục cha - con).</p>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white fw-bold" id="categoryFormTitle">Thêm Danh mục mới</div>
+                <div class="card-body">
+                    <form th:action="@{/admin/categories}" th:object="${categoryForm}" method="post" id="categoryForm">
+                        <input type="hidden" name="id" id="catId">
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Tên danh mục <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{name}" id="catName" class="form-control form-control-sm" required maxlength="100">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Slug (để trống để tự tạo)</label>
+                            <input type="text" th:field="*{slug}" id="catSlug" class="form-control form-control-sm" maxlength="100"
+                                   placeholder="vi-du-thoi-trang-nam">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Danh mục cha</label>
+                            <select th:field="*{parentId}" id="catParentId" class="form-select form-select-sm">
+                                <option value="">-- Không có (Danh mục gốc) --</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">URL ảnh đại diện</label>
+                            <input type="text" th:field="*{imageUrl}" id="catImageUrl" class="form-control form-control-sm" maxlength="1000">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Mô tả</label>
+                            <textarea th:field="*{description}" id="catDescription" class="form-control form-control-sm" rows="2" maxlength="1000"></textarea>
+                        </div>
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" th:field="*{active}" id="catActive">
+                            <label class="form-check-label small" for="catActive">Đang hiển thị</label>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-save me-1"></i>Lưu danh mục</button>
+                            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetCategoryForm()">Làm mới</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-0">
+                    <div th:if="${#lists.isEmpty(categories)}" class="text-center py-5 text-muted">
+                        Chưa có danh mục nào.
+                    </div>
+                    <div th:unless="${#lists.isEmpty(categories)}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Tên danh mục</th>
+                                <th>Slug</th>
+                                <th>Danh mục cha</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pe-3">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${categories}">
+                                <td class="ps-3 fw-semibold" th:text="${c.name}"></td>
+                                <td class="text-muted" th:text="${c.slug}"></td>
+                                <td th:text="${c.parent != null ? c.parent.name : '-'}"></td>
+                                <td>
+                                    <span th:if="${c.active}" class="badge bg-success-subtle text-success">Hiển thị</span>
+                                    <span th:unless="${c.active}" class="badge bg-secondary-subtle text-secondary">Đang ẩn</span>
+                                </td>
+                                <td class="text-end pe-3 text-nowrap">
+                                    <button type="button" class="btn btn-sm btn-outline-primary"
+                                            th:attr="data-id=${c.id}, data-name=${c.name}, data-slug=${c.slug}, data-parent=${c.parent != null ? c.parent.id : ''}, data-desc=${c.description}, data-img=${c.imageUrl}, data-active=${c.active}"
+                                            onclick="editCategory(this)">
+                                        Sửa
+                                    </button>
+                                    <form th:action="@{'/admin/categories/' + ${c.id} + '/toggle'}" method="post" class="d-inline ms-1">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                th:text="${c.active} ? 'Ẩn' : 'Hiện'"></button>
+                                    </form>
+                                    <form th:action="@{'/admin/categories/' + ${c.id} + '/delete'}" method="post" class="d-inline ms-1"
+                                          onsubmit="return confirm('Xóa danh mục này?');">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function editCategory(btn) {
+            document.getElementById('categoryFormTitle').textContent = 'Cập nhật Danh mục #' + btn.dataset.id;
+            document.getElementById('catId').value = btn.dataset.id;
+            document.getElementById('catName').value = btn.dataset.name || '';
+            document.getElementById('catSlug').value = btn.dataset.slug || '';
+            document.getElementById('catParentId').value = btn.dataset.parent || '';
+            document.getElementById('catDescription').value = btn.dataset.desc || '';
+            document.getElementById('catImageUrl').value = btn.dataset.img || '';
+            document.getElementById('catActive').checked = btn.dataset.active === 'true';
+        }
+        function resetCategoryForm() {
+            document.getElementById('categoryFormTitle').textContent = 'Thêm Danh mục mới';
+            document.getElementById('catId').value = '';
+            document.getElementById('categoryForm').reset();
+            document.getElementById('catActive').checked = true;
+        }
+    </script>
+</div>
+</body>
+</html>

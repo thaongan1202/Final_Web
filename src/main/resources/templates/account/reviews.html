@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Đánh giá của tôi - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-chat-square-heart text-primary me-2"></i>Đánh giá của tôi</h3>
+            <p class="text-muted small mb-0">Quản lý các sản phẩm chờ đánh giá từ đơn hàng đã giao và lịch sử bình luận (≥ 50 ký tự, ảnh/video).</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/account/returns}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>Yêu cầu đổi trả
+            </a>
+            <a th:href="@{/account/notifications}" class="btn btn-outline-primary btn-sm">
+                <i class="bi bi-bell me-1"></i>Thông báo
+            </a>
+        </div>
+    </div>
+
+    <!-- Pending Reviewable Items -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
+            <h6 class="fw-bold mb-0 text-primary">
+                <i class="bi bi-hourglass-split me-2"></i>Sản phẩm chờ đánh giá
+                <span class="badge bg-primary-subtle text-primary ms-1" th:text="${#lists.size(pendingItems)}">0</span>
+            </h6>
+        </div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(pendingItems)}" class="text-center py-3 text-muted small">
+                <i class="bi bi-check2-circle fs-3 d-block mb-1 text-success"></i>
+                Bạn không có sản phẩm nào đang chờ đánh giá.
+            </div>
+            <div th:if="${!#lists.isEmpty(pendingItems)}" class="list-group list-group-flush">
+                <div th:each="item : ${pendingItems}"
+                     class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-semibold text-dark" th:text="${item.productName}">Tên sản phẩm</div>
+                        <div class="small text-muted">
+                            Đơn hàng: <strong th:text="'#' + ${item.orderCode}"></strong>
+                            <span th:if="${item.productColor != null}" th:text="' · Màu: ' + ${item.productColor}"></span>
+                            <span th:if="${item.productSize != null}" th:text="' · Size: ' + ${item.productSize}"></span>
+                            <span th:if="${item.orderDate != null}"
+                                  th:text="' · Ngày đặt: ' + ${#temporals.format(item.orderDate, 'dd/MM/yyyy')}"></span>
+                        </div>
+                    </div>
+                    <a th:href="@{'/products/' + ${item.productSlug} + '#reviews'}" class="btn btn-primary btn-sm">
+                        <i class="bi bi-star me-1"></i>Viết đánh giá
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Submitted Reviews -->
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white border-bottom py-3">
+            <h6 class="fw-bold mb-0">
+                <i class="bi bi-star-fill text-warning me-2"></i>Đánh giá đã gửi
+                <span class="badge bg-secondary-subtle text-secondary ms-1" th:text="${#lists.size(myReviews)}">0</span>
+            </h6>
+        </div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(myReviews)}" class="text-center py-4 text-muted">
+                <i class="bi bi-chat-square-text fs-1 d-block mb-2 opacity-50"></i>
+                <p class="mb-0">Bạn chưa gửi đánh giá sản phẩm nào.</p>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(myReviews)}" class="vstack gap-3">
+                <div th:each="rev : ${myReviews}" class="border rounded-3 p-3">
+                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                        <div>
+                            <a th:href="@{'/products/' + ${rev.productSlug} + '#reviews'}"
+                               class="fw-bold text-decoration-none text-dark" th:text="${rev.productName}">Sản phẩm</a>
+                            <span class="badge ms-2"
+                                  th:classappend="${rev.status.name() == 'VISIBLE'} ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                                  th:text="${rev.status.name() == 'VISIBLE'} ? 'Đang hiển thị' : 'Đang ẩn'"></span>
+                            <div class="small text-muted mt-1">
+                                Đơn hàng <strong th:text="'#' + ${rev.orderCode}"></strong>
+                                <span th:if="${rev.productColor != null}" th:text="' · ' + ${rev.productColor}"></span>
+                                <span th:if="${rev.productSize != null}" th:text="' / Size ' + ${rev.productSize}"></span>
+                            </div>
+                        </div>
+                        <small class="text-muted"
+                               th:text="${rev.createdAt != null ? #temporals.format(rev.createdAt, 'dd/MM/yyyy HH:mm') : ''}"></small>
+                    </div>
+
+                    <div class="text-warning small mb-2">
+                        <i th:each="i : ${#numbers.sequence(1, 5)}"
+                           class="bi"
+                           th:classappend="${rev.rating >= i} ? 'bi-star-fill' : 'bi-star'"></i>
+                        <span class="badge bg-light text-secondary border ms-2" th:if="${rev.materialRating != null}"
+                              th:text="'Chất liệu ' + ${rev.materialRating} + '/5'"></span>
+                        <span class="badge bg-light text-secondary border ms-1" th:if="${rev.fitRating != null}"
+                              th:text="'Form ' + ${rev.fitRating} + '/5'"></span>
+                        <span class="badge bg-light text-secondary border ms-1" th:if="${rev.colorRating != null}"
+                              th:text="'Màu sắc ' + ${rev.colorRating} + '/5'"></span>
+                    </div>
+
+                    <p class="mb-2 text-dark" th:text="${rev.comment}"></p>
+
+                    <div class="d-flex flex-wrap gap-2 mb-2" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
+                        <th:block th:each="mediaUrl : ${rev.imageUrls}">
+                            <video th:if="${#strings.contains(mediaUrl, '/video/upload/') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.mp4') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.webm')}"
+                                   th:src="${mediaUrl}" controls class="rounded border"
+                                   style="width: 150px; height: 100px; object-fit: cover;"></video>
+                            <a th:unless="${#strings.contains(mediaUrl, '/video/upload/') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.mp4') or #strings.endsWith(#strings.toLowerCase(mediaUrl), '.webm')}"
+                               th:href="${mediaUrl}" target="_blank" rel="noopener noreferrer">
+                                <img th:src="${mediaUrl}" alt="Ảnh đánh giá" class="review-thumb border">
+                            </a>
+                        </th:block>
+                    </div>
+
+                    <div th:if="${rev.vendorReply != null}" class="bg-light border-start border-primary border-3 rounded p-2 small">
+                        <strong class="text-primary"><i class="bi bi-shop me-1"></i>Phản hồi từ Shop:</strong>
+                        <span th:text="${rev.vendorReply}"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

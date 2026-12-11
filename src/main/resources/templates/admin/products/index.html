@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Sản phẩm theo Shop - Admin</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/admin-nav :: nav('products')}"></div>
+
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-box-seam text-primary me-2"></i>Quản lý Sản phẩm của từng Shop</h3>
+        <p class="text-muted small mb-0">Lọc sản phẩm theo cửa hàng, danh mục, trạng thái kiểm duyệt; duyệt mở bán hoặc tạm khóa sản phẩm vi phạm.</p>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <form th:action="@{/admin/products}" method="get" class="card border-0 shadow-sm rounded-3 p-3 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label for="storeId" class="form-label small fw-semibold">Cửa hàng (Shop)</label>
+                <select id="storeId" name="storeId" class="form-select form-select-sm">
+                    <option value="">-- Tất cả Shop --</option>
+                    <option th:each="s : ${stores}" th:value="${s.id}"
+                            th:selected="${selectedStoreId != null and selectedStoreId == s.id}"
+                            th:text="${s.name}"></option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="categoryId" class="form-label small fw-semibold">Danh mục</label>
+                <select id="categoryId" name="categoryId" class="form-select form-select-sm">
+                    <option value="">-- Tất cả danh mục --</option>
+                    <option th:each="c : ${categories}" th:value="${c.id}"
+                            th:selected="${selectedCategoryId != null and selectedCategoryId == c.id}"
+                            th:text="${c.name}"></option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="approved" class="form-label small fw-semibold">Kiểm duyệt</label>
+                <select id="approved" name="approved" class="form-select form-select-sm">
+                    <option value="">-- Tất cả --</option>
+                    <option value="true" th:selected="${selectedApproved != null and selectedApproved == true}">Đã duyệt</option>
+                    <option value="false" th:selected="${selectedApproved != null and selectedApproved == false}">Chờ duyệt / Khóa</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="keyword" class="form-label small fw-semibold">Từ khóa</label>
+                <input id="keyword" type="text" name="keyword" th:value="${keyword}" class="form-control form-control-sm" placeholder="Tên sản phẩm...">
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel me-1"></i>Lọc</button>
+                <a th:href="@{/admin/products}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-0">
+            <div th:if="${productPage.isEmpty()}" class="text-center py-5 text-muted">
+                <i class="bi bi-box fs-1 d-block mb-2 opacity-50"></i>
+                <p class="mb-0">Không tìm thấy sản phẩm nào phù hợp.</p>
+            </div>
+
+            <div th:if="${!productPage.isEmpty()}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Sản phẩm</th>
+                        <th>Shop</th>
+                        <th>Danh mục</th>
+                        <th>Giá bán</th>
+                        <th>Đã bán / Đánh giá</th>
+                        <th>Kiểm duyệt</th>
+                        <th class="text-end pe-3">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${productPage.content}">
+                        <td class="ps-3">
+                            <a th:href="@{'/products/' + ${p.slug}}" class="fw-semibold text-decoration-none text-dark" th:text="${p.name}"></a>
+                            <div class="text-muted" th:text="'Slug: ' + ${p.slug}"></div>
+                        </td>
+                        <td>
+                            <span th:if="${p.store != null}" class="badge bg-info-subtle text-info-emphasis" th:text="${p.store.name}"></span>
+                            <span th:unless="${p.store != null}" class="text-muted">-</span>
+                        </td>
+                        <td th:text="${p.category != null ? p.category.name : '-'}"></td>
+                        <td class="fw-semibold text-nowrap"
+                            th:text="${#numbers.formatDecimal(p.basePrice, 0, 'COMMA', 0, 'POINT')} + ' đ'"></td>
+                        <td>
+                            <span th:text="'Đã bán: ' + ${p.soldCount != null ? p.soldCount : 0}"></span>
+                            <span class="ms-2 text-warning"><i class="bi bi-star-fill"></i>
+                                <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span>
+                            </span>
+                        </td>
+                        <td>
+                            <span th:if="${p.approved}" class="badge bg-success-subtle text-success">Đang mở bán</span>
+                            <span th:unless="${p.approved}" class="badge bg-danger-subtle text-danger">Đã khóa</span>
+                        </td>
+                        <td class="text-end pe-3">
+                            <form th:action="@{'/admin/products/' + ${p.id} + '/approval'}" method="post" class="d-inline">
+                                <input type="hidden" name="approved" th:value="${!p.approved}">
+                                <button type="submit" class="btn btn-sm"
+                                        th:classappend="${p.approved} ? 'btn-outline-danger' : 'btn-outline-success'">
+                                    <i class="bi" th:classappend="${p.approved} ? 'bi-slash-circle' : 'bi-check-circle'"></i>
+                                    <span th:text="${p.approved} ? 'Tạm khóa' : 'Duyệt bán'"></span>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div th:if="${productPage.totalPages > 1}" class="card-footer bg-white d-flex justify-content-between align-items-center small">
+            <span class="text-muted" th:text="'Trang ' + (${productPage.number} + 1) + ' / ' + ${productPage.totalPages}"></span>
+            <ul class="pagination pagination-sm mb-0">
+                <li class="page-item" th:classappend="${productPage.first} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/products(page=${productPage.number - 1}, storeId=${selectedStoreId}, categoryId=${selectedCategoryId}, approved=${selectedApproved}, keyword=${keyword})}">Trước</a>
+                </li>
+                <li class="page-item" th:classappend="${productPage.last} ? 'disabled'">
+                    <a class="page-link" th:href="@{/admin/products(page=${productPage.number + 1}, storeId=${selectedStoreId}, categoryId=${selectedCategoryId}, approved=${selectedApproved}, keyword=${keyword})}">Sau</a>
+                </li>
+            </ul>
+        </div>
+    </div>
+</div>
+</body>
+</html>

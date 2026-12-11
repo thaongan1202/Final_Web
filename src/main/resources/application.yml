@@ -7,6 +7,8 @@ server:
 spring:
   application:
     name: UTECommerce
+  config:
+    import: optional:file:./application-secret.yml
   
   # Database configuration (MySQL)
   datasource:
@@ -39,9 +41,37 @@ spring:
       max-file-size: 10MB
       max-request-size: 20MB
 
+  # Email OTP Configuration (Gmail SMTP - override real secrets in application-secret.yml)
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: true
+          starttls:
+            enable: true
+
 # Cloudinary Storage Configuration
 cloudinary:
-  cloud-name: your_cloud_name
-  api-key: your_api_key
-  api-secret: your_api_secret
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:your_cloud_name}
+  api-key: ${CLOUDINARY_API_KEY:your_api_key}
+  api-secret: ${CLOUDINARY_API_SECRET:your_api_secret}
+
+# Online Payment Gateways (Sandbox - override real secrets in application-secret.yml)
+payment:
+  vnpay:
+    tmn-code: ${VNPAY_TMN_CODE:your_vnpay_tmn_code}
+    hash-secret: ${VNPAY_HASH_SECRET:your_vnpay_hash_secret}
+    pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
+    return-url: http://localhost:8080/payment/vnpay-return
+  momo:
+    partner-code: ${MOMO_PARTNER_CODE:MOMO}
+    access-key: ${MOMO_ACCESS_KEY:your_momo_access_key}
+    secret-key: ${MOMO_SECRET_KEY:your_momo_secret_key}
+    endpoint: https://test-payment.momo.vn/v2/gateway/api/create
+    redirect-url: http://localhost:8080/payment/momo-return
+    ipn-url: http://localhost:8080/api/v1/payments/momo-ipn
 

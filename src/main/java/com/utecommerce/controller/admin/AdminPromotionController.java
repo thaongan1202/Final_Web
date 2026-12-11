@@ -1,0 +1,81 @@
+package com.utecommerce.controller.admin;
+
+import com.utecommerce.common.exception.BusinessException;
+import com.utecommerce.dto.admin.PlatformPromotionRequest;
+import com.utecommerce.entity.Promotion;
+import com.utecommerce.service.AdminMarketplaceService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/admin/promotions")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+@RequiredArgsConstructor
+public class AdminPromotionController {
+
+    private final AdminMarketplaceService marketplaceService;
+
+    @GetMapping
+    public String listPromotions(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "15") int size,
+            Model model) {
+        Page<Promotion> promotionPage = marketplaceService.getPlatformPromotions(
+                PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50))));
+
+        model.addAttribute("promotionPage", promotionPage);
+        model.addAttribute("discountTypes", Promotion.DiscountType.values());
+        if (!model.containsAttribute("promotionForm")) {
+            model.addAttribute("promotionForm", new PlatformPromotionRequest());
+        }
+        model.addAttribute("pageTitle", "Quản lý Khuyến mãi Toàn sàn & Freeship - Admin");
+        return "admin/promotions/index";
+    }
+
+    @PostMapping
+    public String savePromotion(
+            @RequestParam(required = false) Long id,
+            @Valid @ModelAttribute("promotionForm") PlatformPromotionRequest form,
+            BindingResult bindingResult,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Thông tin chương trình khuyến mãi không hợp lệ.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            return "redirect:/admin/promotions";
+        }
+        try {
+            marketplaceService.savePlatformPromotion(id, form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    id == null ? "Đã tạo chương trình khuyến mãi sàn thành công!" : "Đã cập nhật chương trình khuyến mãi!");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/promotions";
+    }
+
+    @PostMapping("/{id}/toggle")
+    public String togglePromotion(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            marketplaceService.togglePlatformPromotion(id);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật trạng thái khuyến mãi.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/promotions";
+    }
+}

@@ -18,7 +18,7 @@
             <!-- Search bar -->
             <form class="d-flex mx-auto my-2 my-lg-0 col-12 col-lg-5" th:action="@{/products}" method="get">
                 <div class="input-group">
-                    <input class="form-control" type="search" name="keyword" placeholder="Tìm kiếm sản phẩm, danh mục..." aria-label="Search">
+                    <input class="form-control" type="search" name="keyword" placeholder="Tìm kiếm sản phẩm, cửa hàng..." aria-label="Search">
                     <button class="btn btn-warning text-dark fw-semibold" type="submit">
                         <i class="bi bi-search"></i>
                     </button>
@@ -36,12 +36,40 @@
 
                 <!-- Giỏ hàng -->
                 <li class="nav-item me-2">
-                    <a class="nav-link text-white position-relative" th:href="@{/cart}">
+                    <a class="nav-link text-white position-relative" th:href="@{/cart}" title="Giỏ hàng">
                         <i class="bi bi-cart3 fs-5"></i>
                         <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cartBadge">
                             0
                         </span>
                     </a>
+                </li>
+
+                <!-- Chuông thông báo Realtime (khi đã đăng nhập) -->
+                <li class="nav-item dropdown me-2" sec:authorize="isAuthenticated()">
+                    <a class="nav-link text-white position-relative" href="#" id="notifDropdownToggle"
+                       role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
+                        <i class="bi bi-bell fs-5"></i>
+                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark d-none"
+                              id="notifBadge">0</span>
+                    </a>
+                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0 notification-dropdown"
+                         aria-labelledby="notifDropdownToggle">
+                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                            <span class="fw-bold small text-dark">
+                                <i class="bi bi-bell-fill text-primary me-1"></i>Thông báo
+                            </span>
+                            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small"
+                                    id="markAllNotifReadBtn">Đọc tất cả</button>
+                        </div>
+                        <div id="notifDropdownList" class="notification-list">
+                            <div class="text-center text-muted small py-3">Đang tải thông báo...</div>
+                        </div>
+                        <div class="border-top text-center py-2 bg-light">
+                            <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:href="@{/admin/notifications}"
+                               class="text-decoration-none small fw-semibold me-3">Thông báo quản trị</a>
+                            <a th:href="@{/account/notifications}" class="text-decoration-none small fw-semibold">Xem tất cả</a>
+                        </div>
+                    </div>
                 </li>
 
                 <!-- Khi chưa đăng nhập -->
@@ -59,14 +87,45 @@
                         <span sec:authentication="name">Tài khoản</span>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end shadow">
-                        <li sec:authorize="hasRole('ADMIN')">
+                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
                             <a class="dropdown-item text-danger fw-semibold" th:href="@{/admin/dashboard}">
-                                <i class="bi bi-speedometer2 me-2"></i>Trang Quản trị
+                                <i class="bi bi-speedometer2 me-2"></i>Quản trị Sàn (Admin/Manager)
                             </a>
                         </li>
-                        <li sec:authorize="hasRole('ADMIN')"><hr class="dropdown-divider"></li>
+                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                            <a class="dropdown-item" th:href="@{/admin/stores}">
+                                <i class="bi bi-shop-window me-2 text-primary"></i>Quản lý Shop & Chiết khấu
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                            <a class="dropdown-item" th:href="@{/admin/carriers}">
+                                <i class="bi bi-truck me-2 text-success"></i>Nhà vận chuyển & Khuyến mãi
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                            <a class="dropdown-item" th:href="@{/admin/reviews}">
+                                <i class="bi bi-star-half me-2 text-warning"></i>Đánh giá & Đổi trả
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"><hr class="dropdown-divider"></li>
+
+                        <li sec:authorize="hasRole('VENDOR')">
+                            <a class="dropdown-item text-primary fw-semibold" th:href="@{/vendor/store}">
+                                <i class="bi bi-shop me-2"></i>Kênh Người Bán (Vendor)
+                            </a>
+                        </li>
+                        <li sec:authorize="hasRole('SHIPPER')">
+                            <a class="dropdown-item text-success fw-semibold" th:href="@{/shipper/orders}">
+                                <i class="bi bi-bicycle me-2"></i>Kênh Giao Hàng (Shipper)
+                            </a>
+                        </li>
+                        <li sec:authorize="hasAnyRole('VENDOR', 'SHIPPER')"><hr class="dropdown-divider"></li>
+
                         <li><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân</a></li>
                         <li><a class="dropdown-item" th:href="@{/orders}"><i class="bi bi-box-seam me-2"></i>Đơn mua của tôi</a></li>
+                        <li><a class="dropdown-item" th:href="@{/account/reviews}"><i class="bi bi-chat-square-heart me-2"></i>Đánh giá của tôi</a></li>
+                        <li><a class="dropdown-item" th:href="@{/account/returns}"><i class="bi bi-arrow-counterclockwise me-2"></i>Yêu cầu đổi trả</a></li>
+                        <li><a class="dropdown-item" th:href="@{/account/notifications}"><i class="bi bi-bell me-2"></i>Thông báo của tôi</a></li>
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <form th:action="@{/logout}" method="post" class="d-inline">
@@ -83,4 +142,3 @@
 </nav>
 </body>
 </html>
-
