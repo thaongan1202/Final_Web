@@ -50,7 +50,7 @@ public interface ReturnRequestRepository extends JpaRepository<ReturnRequest, Lo
     BigDecimal sumApprovedRefundAmount();
 
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o " +
-           "WHERE o.status = com.utecommerce.entity.OrderStatus.DELIVERED")
+           "WHERE o.status IN (com.utecommerce.entity.OrderStatus.DELIVERED, com.utecommerce.entity.OrderStatus.RETURNED)")
     BigDecimal sumDeliveredOrdersGrossRevenue();
 
     List<ReturnRequest> findByStatusAndResolvedAtBetween(

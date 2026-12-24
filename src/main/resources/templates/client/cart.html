@@ -6,8 +6,6 @@
 </head>
 <body>
 <div id="main-content" class="container py-4">
-
-    <!-- Breadcrumb -->
     <nav aria-label="breadcrumb" class="mb-4">
         <ol class="breadcrumb small">
             <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none">Trang chủ</a></li>
@@ -16,100 +14,111 @@
     </nav>
 
     <h3 class="fw-bold mb-4"><i class="bi bi-cart3 me-2 text-primary"></i>Giỏ Hàng Của Bạn</h3>
+    <div th:replace="~{fragments/order :: alerts}"></div>
 
-    <div class="row g-4">
-        <!-- Cart Items Table -->
+    <div th:if="${cart.empty}" class="text-center py-5 bg-white rounded-3 shadow-sm border">
+        <i class="bi bi-cart-x fs-1 text-muted"></i>
+        <h5 class="fw-bold mt-3">Giỏ hàng đang trống</h5>
+        <a th:href="@{/products}" class="btn btn-primary btn-sm mt-2">Xem sản phẩm</a>
+    </div>
+
+    <div class="row g-4" th:unless="${cart.empty}">
         <div class="col-lg-8">
-            <div class="bg-white p-4 rounded-3 shadow-sm border">
+            <!-- Mỗi Shop một khung -->
+            <div class="bg-white p-4 rounded-3 shadow-sm border mb-3" th:each="group : ${cart.groups}">
+                <h6 class="fw-bold mb-3"><i class="bi bi-shop me-2 text-primary"></i><span th:text="${group.storeName}"></span></h6>
                 <div class="table-responsive">
-                    <table class="table align-middle">
+                    <table class="table align-middle mb-0">
                         <thead class="table-light">
-                            <tr>
-                                <th>Sản phẩm</th>
-                                <th>Đơn giá</th>
-                                <th>Số lượng</th>
-                                <th>Tạm tính</th>
-                                <th></th>
-                            </tr>
+                        <tr>
+                            <th>Sản phẩm</th>
+                            <th>Đơn giá</th>
+                            <th>Số lượng</th>
+                            <th>Tạm tính</th>
+                            <th></th>
+                        </tr>
                         </thead>
                         <tbody>
-                            <!-- Sample Cart Row -->
-                            <tr>
-                                <td>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=100" class="rounded" style="width: 60px; height: 60px; object-fit: cover;" alt="Áo thun">
-                                        <div>
-                                            <h6 class="mb-0 fw-bold">Áo Thun Cotton Oversize UTE</h6>
-                                            <small class="text-muted">Size: L | Màu: Đen</small>
-                                        </div>
+                        <tr th:each="item : ${group.items}">
+                            <td>
+                                <div class="d-flex align-items-center gap-3">
+                                    <img th:src="${item.imageUrl != null ? item.imageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=100'}"
+                                         class="rounded" style="width: 60px; height: 60px; object-fit: cover;" th:alt="${item.productName}">
+                                    <div>
+                                        <a th:href="@{'/products/' + ${item.productSlug}}" class="fw-bold text-dark text-decoration-none"
+                                           th:text="${item.productName}"></a>
+                                        <div><small class="text-muted" th:text="${'Size: ' + item.size + ' | Màu: ' + item.color}"></small></div>
+                                        <small class="text-danger" th:if="${item.problem != null}">
+                                            <i class="bi bi-exclamation-circle me-1"></i><span th:text="${item.problem}"></span>
+                                        </small>
                                     </div>
-                                </td>
-                                <td class="fw-semibold">189.000đ</td>
-                                <td>
-                                    <div class="input-group input-group-sm" style="width: 100px;">
-                                        <button class="btn btn-outline-secondary" type="button">-</button>
-                                        <input type="text" class="form-control text-center" value="1">
-                                        <button class="btn btn-outline-secondary" type="button">+</button>
-                                    </div>
-                                </td>
-                                <td class="text-danger fw-bold">189.000đ</td>
-                                <td>
-                                    <button class="btn btn-link text-danger p-0" title="Xóa"><i class="bi bi-trash"></i></button>
-                                </td>
-                            </tr>
+                                </div>
+                            </td>
+                            <td class="fw-semibold text-nowrap" th:text="${@orderUi.money(item.unitPrice)}"></td>
+                            <td>
+                                <form th:action="@{'/cart/items/' + ${item.id} + '/quantity'}" method="post"
+                                      class="input-group input-group-sm js-quantity-form" style="width: 120px;">
+                                    <button class="btn btn-outline-secondary" type="button" data-step="-1" aria-label="Giảm">-</button>
+                                    <input type="number" name="quantity" class="form-control text-center" min="1" max="99" required
+                                           th:value="${item.quantity}" aria-label="Số lượng">
+                                    <button class="btn btn-outline-secondary" type="button" data-step="1" aria-label="Tăng">+</button>
+                                </form>
+                            </td>
+                            <td class="text-danger fw-bold text-nowrap" th:text="${@orderUi.money(item.subtotal)}"></td>
+                            <td>
+                                <form th:action="@{'/cart/items/' + ${item.id} + '/remove'}" method="post">
+                                    <button class="btn btn-link text-danger p-0" title="Xóa" aria-label="Xóa"><i class="bi bi-trash"></i></button>
+                                </form>
+                            </td>
+                        </tr>
                         </tbody>
                     </table>
                 </div>
+            </div>
 
-                <div class="d-flex justify-content-between align-items-center mt-3">
-                    <a th:href="@{/products}" class="btn btn-outline-secondary btn-sm">
-                        <i class="bi bi-arrow-left me-1"></i>Tiếp tục mua hàng
-                    </a>
-                    <button class="btn btn-outline-danger btn-sm">
-                        <i class="bi bi-trash me-1"></i>Xóa toàn bộ giỏ
-                    </button>
-                </div>
+            <div class="d-flex justify-content-between align-items-center">
+                <a th:href="@{/products}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Tiếp tục mua hàng
+                </a>
+                <form th:action="@{/cart/clear}" method="post" onsubmit="return confirm('Xóa toàn bộ giỏ hàng?');">
+                    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa toàn bộ giỏ</button>
+                </form>
             </div>
         </div>
 
-        <!-- Order Summary & Checkout -->
         <div class="col-lg-4">
             <div class="bg-white p-4 rounded-3 shadow-sm border">
                 <h5 class="fw-bold mb-3">Tóm Tắt Đơn Hàng</h5>
-
-                <div class="d-flex justify-content-between mb-2 small">
-                    <span class="text-muted">Tạm tính:</span>
-                    <span class="fw-semibold">189.000đ</span>
+                <div class="d-flex justify-content-between align-items-baseline mb-2">
+                    <span>Tạm tính (<span th:text="${cart.totalQuantity}"></span> sản phẩm)</span>
+                    <span class="fs-4 fw-bold text-danger" th:text="${@orderUi.money(cart.totalAmount)}"></span>
                 </div>
-                <div class="d-flex justify-content-between mb-2 small">
-                    <span class="text-muted">Phí vận chuyển:</span>
-                    <span class="text-success fw-semibold">Miễn phí</span>
-                </div>
-                <div class="d-flex justify-content-between mb-3 small">
-                    <span class="text-muted">Giảm giá voucher:</span>
-                    <span class="text-danger fw-semibold">-0đ</span>
-                </div>
-
-                <hr>
-
-                <!-- Voucher Input -->
-                <div class="input-group mb-3">
-                    <input type="text" class="form-control form-control-sm" placeholder="Nhập mã UTE2026">
-                    <button class="btn btn-outline-primary btn-sm" type="button">Áp dụng</button>
-                </div>
-
-                <div class="d-flex justify-content-between align-items-baseline mb-4">
-                    <span class="fw-bold">Tổng thanh toán:</span>
-                    <span class="fs-4 fw-bold text-danger">189.000đ</span>
-                </div>
-
-                <a th:href="@{/checkout}" class="btn btn-primary w-100 fw-semibold py-2">
+                <p class="text-muted small">Phí vận chuyển và voucher được tính ở bước đặt hàng.</p>
+                <a th:if="${cart.checkoutReady}" th:href="@{/checkout}" class="btn btn-primary w-100 fw-semibold py-2">
                     Tiến Hành Đặt Hàng <i class="bi bi-arrow-right ms-1"></i>
                 </a>
+                <div th:unless="${cart.checkoutReady}" class="alert alert-warning small mb-0">
+                    Vui lòng sửa số lượng hoặc xóa các sản phẩm không thể đặt mua để tiếp tục.
+                </div>
             </div>
         </div>
     </div>
+
+    <script>
+        document.querySelectorAll('.js-quantity-form').forEach(function (form) {
+            const input = form.querySelector('input[name="quantity"]');
+            form.querySelectorAll('[data-step]').forEach(function (button) {
+                button.addEventListener('click', function () {
+                    const next = Number(input.value) + Number(button.dataset.step);
+                    if (next >= 1 && next <= 99) {
+                        input.value = next;
+                        form.requestSubmit();
+                    }
+                });
+            });
+            input.addEventListener('change', function () { form.requestSubmit(); });
+        });
+    </script>
 </div>
 </body>
 </html>
-

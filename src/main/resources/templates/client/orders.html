@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Đơn mua của tôi - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <h3 class="fw-bold mb-4"><i class="bi bi-box-seam me-2 text-primary"></i>Đơn Mua Của Tôi</h3>
+    <div th:replace="~{fragments/order :: alerts}"></div>
+
+    <ul class="nav nav-pills mb-3 gap-2">
+        <li class="nav-item" th:each="t : ${tabs}">
+            <a class="nav-link btn-sm" th:classappend="${t == currentTab} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/orders(tab=${t})}" th:text="${t.label}"></a>
+        </li>
+    </ul>
+
+    <div th:if="${orderPage.empty}" class="text-center py-5 bg-white rounded-3 shadow-sm border text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-2"></i>Chưa có đơn hàng nào trong mục này.
+    </div>
+
+    <div class="bg-white p-3 rounded-3 shadow-sm border mb-3" th:each="order : ${orderPage.content}">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border-bottom pb-2 mb-2">
+            <div>
+                <span class="fw-bold" th:text="${order.store != null ? order.store.name : 'UTECommerce'}"></span>
+                <small class="text-muted ms-2" th:text="${'#' + order.orderCode}"></small>
+                <small class="text-muted ms-2" th:if="${order.createdAt != null}"
+                       th:text="${#temporals.format(order.createdAt, 'dd/MM/yyyy HH:mm')}"></small>
+            </div>
+            <span class="badge" th:classappend="${@orderUi.badge(order.status)}" th:text="${@orderUi.label(order.status)}"></span>
+        </div>
+        <div class="small mb-1" th:each="item : ${order.items}"
+             th:text="${item.productNameSnapshot + ' (' + item.sizeSnapshot + ' / ' + item.colorSnapshot + ') x' + item.quantity}"></div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+            <span>Tổng: <strong class="text-danger" th:text="${@orderUi.money(order.totalAmount)}"></strong>
+                <small class="text-muted" th:text="${'· ' + @orderUi.paymentStatus(order.paymentStatus)}"></small></span>
+            <div class="d-flex gap-2">
+                <a th:if="${order.status.name() == 'DELIVERED'}" th:href="@{/account/reviews}" class="btn btn-outline-warning btn-sm text-dark">Đánh giá sản phẩm</a>
+                <a th:if="${order.status.name() == 'DELIVERED'}" th:href="@{/account/returns(orderId=${order.id})}" class="btn btn-outline-secondary btn-sm">Yêu cầu đổi trả</a>
+                <a th:href="@{'/orders/' + ${order.orderCode}}" class="btn btn-primary btn-sm">Xem chi tiết</a>
+            </div>
+        </div>
+    </div>
+    <nav th:replace="~{fragments/order :: pagination(${orderPage}, @{/orders(tab=${currentTab})} + '&')}"></nav>
+</div>
+</body>
+</html>
