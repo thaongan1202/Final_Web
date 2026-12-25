@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Đơn giao hàng - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <h3 class="fw-bold mb-0"><i class="bi bi-bicycle me-2 text-success"></i>Kênh Giao Hàng</h3>
+        <a th:href="@{/shipper/statistics}" class="btn btn-outline-success btn-sm"><i class="bi bi-bar-chart me-1"></i>Thống kê</a>
+    </div>
+    <div th:replace="~{fragments/order :: alerts}"></div>
+
+    <ul class="nav nav-pills mb-3 gap-2">
+        <li class="nav-item" th:each="t : ${tabs}">
+            <a class="nav-link btn-sm" th:classappend="${t == currentTab} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/shipper/orders(tab=${t})}" th:text="${t.label}"></a>
+        </li>
+    </ul>
+
+    <div th:if="${orderPage.empty}" class="text-center py-5 bg-white rounded-3 shadow-sm border text-muted">
+        <i class="bi bi-inbox fs-1 d-block mb-2"></i>Không có đơn nào trong mục này.
+    </div>
+
+    <div class="bg-white p-3 rounded-3 shadow-sm border mb-3" th:each="o : ${orderPage.content}">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="fw-bold" th:text="${'#' + o.orderCode}"></span>
+            <span class="badge" th:classappend="${@orderUi.badge(o.status)}" th:text="${@orderUi.label(o.status)}"></span>
+        </div>
+        <div class="row small g-2">
+            <div class="col-md-4"><span class="text-muted">Lấy tại:</span>
+                <span th:text="${o.store != null ? o.store.name : 'UTECommerce'}"></span></div>
+            <div class="col-md-5"><span class="text-muted">Giao đến:</span>
+                <!-- Kho chung chưa hiện tên và SĐT khách cho shipper chưa nhận đơn -->
+                <span th:unless="${currentTab.name() == 'POOL'}" th:text="${o.recipientName + ', ' + o.recipientPhone + ', '}"></span>
+                <span th:text="${o.shippingAddress}"></span>
+                <div class="text-muted" th:if="${o.orderNote != null and currentTab.name() != 'POOL'}" th:text="${'Ghi chú: ' + o.orderNote}"></div></div>
+            <div class="col-md-3 text-md-end">
+                <span class="text-muted">Thu hộ:</span>
+                <strong class="text-danger" th:text="${o.paymentMethod == 'COD' ? @orderUi.money(o.totalAmount) : '0đ (đã trả online)'}"></strong></div>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <form th:if="${currentTab.name() == 'POOL'}" th:action="@{'/shipper/orders/' + ${o.id} + '/claim'}" method="post">
+                <button class="btn btn-success btn-sm">Nhận đơn & Đã lấy hàng</button>
+            </form>
+            <form th:if="${currentTab.name() == 'ASSIGNED'}" th:action="@{'/shipper/orders/' + ${o.id} + '/status'}" method="post">
+                <input type="hidden" name="status" value="PICKED_UP">
+                <button class="btn btn-success btn-sm">Đã lấy hàng</button>
+            </form>
+            <form th:if="${o.status.name() == 'PICKED_UP'}" th:action="@{'/shipper/orders/' + ${o.id} + '/status'}" method="post">
+                <input type="hidden" name="status" value="SHIPPED">
+                <button class="btn btn-primary btn-sm">Bắt đầu giao</button>
+            </form>
+            <form th:if="${o.status.name() == 'SHIPPED'}" th:action="@{'/shipper/orders/' + ${o.id} + '/status'}" method="post"
+                  onsubmit="return confirm('Xác nhận đã giao và thu đủ tiền?');">
+                <input type="hidden" name="status" value="DELIVERED">
+                <button class="btn btn-success btn-sm">Đã giao thành công</button>
+            </form>
+            <form th:if="${o.status.name() == 'SHIPPED'}" th:action="@{'/shipper/orders/' + ${o.id} + '/status'}" method="post"
+                  class="input-group input-group-sm" style="max-width: 380px;">
+                <input type="hidden" name="status" value="CANCELLED">
+                <input type="text" name="note" class="form-control" required maxlength="300" placeholder="Lý do giao thất bại" aria-label="Lý do giao thất bại">
+                <button class="btn btn-outline-danger">Giao thất bại</button>
+            </form>
+        </div>
+    </div>
+    <nav th:replace="~{fragments/order :: pagination(${orderPage}, @{/shipper/orders(tab=${currentTab})} + '&')}"></nav>
+</div>
+</body>
+</html>

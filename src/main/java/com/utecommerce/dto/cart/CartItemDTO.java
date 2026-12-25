@@ -14,6 +14,8 @@ import java.math.BigDecimal;
 public class CartItemDTO {
     private Long id;
     private Long variantId;
+    private Long storeId;
+    private String storeName;
     private String productName;
     private String productSlug;
     private String imageUrl;
@@ -22,6 +24,8 @@ public class CartItemDTO {
     private String color;
     private BigDecimal unitPrice;
     private Integer quantity;
+    private Integer availableQuantity;
     private BigDecimal subtotal;
+    /** Lý do không thể đặt mua (hết hàng, ngừng bán...); null nếu hợp lệ. */
+    private String problem;
 }
-

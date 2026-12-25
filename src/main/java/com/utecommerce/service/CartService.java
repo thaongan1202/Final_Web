@@ -8,5 +8,5 @@ public interface CartService {
     CartDTO updateQuantity(Long userId, Long cartItemId, Integer quantity);
     void removeFromCart(Long userId, Long cartItemId);
     void clearCart(Long userId);
+    long countItems(Long userId);
 }
-

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Thống kê giao hàng - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <h3 class="fw-bold mb-0"><i class="bi bi-bar-chart me-2 text-success"></i>Thống Kê Giao Hàng</h3>
+        <a th:href="@{/shipper/orders}" class="btn btn-outline-success btn-sm"><i class="bi bi-arrow-left me-1"></i>Danh sách đơn</a>
+    </div>
+    <div class="row g-3">
+        <div class="col-6 col-lg-3" th:each="card : ${ {
+                {'Tổng đơn được phân công', stats.totalAssigned()},
+                {'Chờ lấy hàng', stats.waitingPickup()},
+                {'Đang giao', stats.delivering()},
+                {'Giao thành công', stats.delivered()},
+                {'Giao thất bại', stats.failed()},
+                {'Tỷ lệ thành công', stats.successRate() + '%'},
+                {'Tiền COD đã thu hộ', @orderUi.money(stats.codCollected())} } }">
+            <div class="card border-0 shadow-sm p-3 h-100 kpi-card">
+                <span class="text-muted small fw-semibold" th:text="${card[0]}"></span>
+                <h4 class="fw-bold my-1" th:text="${card[1]}"></h4>
+            </div>
+        </div>
+    </div>
+    <p class="text-muted small mt-3">Tỷ lệ thành công tính trên các đơn đã kết thúc (giao thành công và giao thất bại).</p>
+</div>
+</body>
+</html>

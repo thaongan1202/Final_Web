@@ -10,6 +10,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -104,8 +105,21 @@ public class Order extends BaseEntity {
     @Column(name = "order_note", length = 500)
     private String orderNote;
 
+    // Voucher đã áp dụng (dùng để hoàn lượt sử dụng khi hủy đơn)
+    @Column(name = "shop_voucher_code", length = 50)
+    private String shopVoucherCode;
+
+    @Column(name = "platform_voucher_code", length = 50)
+    private String platformVoucherCode;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<OrderItem> items = new ArrayList<>();
+
+    // Timeline trạng thái đơn, xóa cùng đơn hàng
+    @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    @Builder.Default
+    private List<OrderStatusHistory> statusHistory = new ArrayList<>();
 }
 
