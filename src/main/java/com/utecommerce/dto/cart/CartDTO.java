@@ -18,7 +18,17 @@ public class CartDTO {
     private Long userId;
     @Builder.Default
     private List<CartItemDTO> items = new ArrayList<>();
+    @Builder.Default
+    private List<CartStoreGroupDTO> groups = new ArrayList<>();
     private BigDecimal totalAmount;
     private Integer totalQuantity;
-}
 
+    public boolean isEmpty() {
+        return items == null || items.isEmpty();
+    }
+
+    /** Giỏ có hàng và mọi sản phẩm đều đặt mua được. */
+    public boolean isCheckoutReady() {
+        return !isEmpty() && items.stream().allMatch(item -> item.getProblem() == null);
+    }
+}

@@ -53,6 +53,10 @@ public class Payment extends BaseEntity {
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal amount;
 
+    /** Mã tham chiếu riêng cho từng lần thanh toán online (vnp_TxnRef / MoMo orderId). */
+    @Column(name = "transaction_ref", unique = true, length = 80)
+    private String transactionRef;
+
     @Column(name = "gateway_transaction_id", length = 120)
     private String gatewayTransactionId;
 

@@ -69,7 +69,9 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardOverviewDTO getOverview() {
-        BigDecimal grossRevenue = dashboardQueryRepository.sumRevenueByOrderStatus(OrderStatus.DELIVERED);
+        // Đơn trả hàng chuyển sang RETURNED: vẫn tính vào doanh thu gộp, tiền hoàn được trừ riêng bên dưới
+        BigDecimal grossRevenue = dashboardQueryRepository.sumRevenueByOrderStatus(OrderStatus.DELIVERED)
+                .add(dashboardQueryRepository.sumRevenueByOrderStatus(OrderStatus.RETURNED));
         BigDecimal refunded = returnRequestRepository.sumApprovedRefundAmount();
         if (refunded == null) {
             refunded = BigDecimal.ZERO;
@@ -123,8 +125,10 @@ public class DashboardServiceImpl implements DashboardService {
         LocalDateTime startDateTime = startDate.atStartOfDay();
         LocalDateTime endDateTime = endDate.atTime(LocalTime.MAX);
 
-        List<Order> deliveredOrders = dashboardQueryRepository.findOrdersByStatusBetween(
-                OrderStatus.DELIVERED, startDateTime, endDateTime);
+        List<Order> deliveredOrders = new ArrayList<>(dashboardQueryRepository.findOrdersByStatusBetween(
+                OrderStatus.DELIVERED, startDateTime, endDateTime));
+        deliveredOrders.addAll(dashboardQueryRepository.findOrdersByStatusBetween(
+                OrderStatus.RETURNED, startDateTime, endDateTime));
         Map<LocalDate, BigDecimal> revenueByDate = deliveredOrders.stream()
                 .filter(o -> o.getCreatedAt() != null && o.getTotalAmount() != null)
                 .collect(Collectors.groupingBy(

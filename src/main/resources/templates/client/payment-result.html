@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Kết quả thanh toán - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="bg-white p-5 rounded-3 shadow-sm border text-center mx-auto" style="max-width: 560px;" th:with="code=${result.code().name()}">
+        <th:block th:if="${result.paid}">
+            <i class="bi bi-check-circle-fill text-success display-4"></i>
+            <h4 class="fw-bold mt-3">Thanh toán thành công</h4>
+            <p class="text-muted" th:text="${'Đã nhận thanh toán qua ' + @orderUi.paymentMethod(method) + '. Shop sẽ sớm xác nhận đơn của bạn.'}"></p>
+        </th:block>
+        <th:block th:if="${code == 'PROCESSING'}">
+            <i class="bi bi-hourglass-split text-warning display-4"></i>
+            <h4 class="fw-bold mt-3">Giao dịch đang được xử lý</h4>
+            <p class="text-muted">Trạng thái đơn sẽ tự cập nhật khi có kết quả.</p>
+        </th:block>
+        <th:block th:if="${code == 'FAILED' or code == 'ALREADY_FAILED'}">
+            <i class="bi bi-x-circle-fill text-danger display-4"></i>
+            <h4 class="fw-bold mt-3">Thanh toán chưa thành công</h4>
+            <p class="text-muted">Bạn có thể mở đơn hàng và bấm "Thanh toán ngay" để thử lại.</p>
+        </th:block>
+        <th:block th:if="${code == 'NOT_FOUND' or code == 'INVALID_AMOUNT' or code == 'INVALID_SIGNATURE'}">
+            <i class="bi bi-shield-exclamation text-danger display-4"></i>
+            <h4 class="fw-bold mt-3">Không xác minh được giao dịch</h4>
+            <p class="text-muted">Dữ liệu thanh toán không hợp lệ nên đơn hàng chưa được cập nhật.</p>
+        </th:block>
+        <a th:href="@{/orders}" class="btn btn-primary">Xem đơn mua của tôi</a>
+    </div>
+</div>
+</body>
+</html>

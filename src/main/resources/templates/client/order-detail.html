@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Chi tiết đơn hàng - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h3 class="fw-bold mb-0">Đơn hàng <span class="text-primary" th:text="${'#' + order.orderCode}"></span></h3>
+        <span class="badge fs-6" th:classappend="${@orderUi.badge(order.status)}" th:text="${@orderUi.label(order.status)}"></span>
+    </div>
+    <div th:replace="~{fragments/order :: alerts}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <!-- Đơn online chưa trả tiền -->
+            <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2"
+                 th:if="${order.status.name() == 'PENDING_CONFIRMATION' and order.paymentMethod != 'COD' and order.paymentStatus == 'UNPAID'}">
+                <span>Đơn chưa được thanh toán và sẽ tự hủy nếu quá hạn. Các đơn đặt cùng lúc được thanh toán chung một lần.</span>
+                <form th:action="@{'/orders/' + ${order.orderCode} + '/pay'}" method="post">
+                    <button class="btn btn-primary btn-sm">Thanh toán ngay</button>
+                </form>
+            </div>
+
+            <div th:replace="~{fragments/order :: items(${order})}"></div>
+
+            <div class="d-flex flex-wrap gap-2 mb-4" th:if="${order.status.name() == 'DELIVERED'}">
+                <a th:href="@{/account/reviews}" class="btn btn-warning btn-sm"><i class="bi bi-star me-1"></i>Đánh giá sản phẩm</a>
+                <a th:href="@{/account/returns(orderId=${order.id})}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Yêu cầu đổi trả</a>
+            </div>
+
+            <form th:if="${order.status.name() == 'PENDING_CONFIRMATION'}" th:action="@{'/orders/' + ${order.orderCode} + '/cancel'}" method="post"
+                  class="bg-white p-4 rounded-3 shadow-sm border" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn này?');">
+                <label class="form-label fw-semibold" for="cancelReason">Hủy đơn hàng</label>
+                <div class="input-group">
+                    <input type="text" id="cancelReason" name="reason" class="form-control" maxlength="300" placeholder="Lý do hủy (không bắt buộc)">
+                    <button class="btn btn-outline-danger">Hủy đơn</button>
+                </div>
+                <small class="text-muted" th:if="${order.paymentStatus == 'PAID'}">Tiền đã thanh toán sẽ được hoàn vào ví UTECommerce.</small>
+            </form>
+        </div>
+        <div class="col-lg-4">
+            <div th:replace="~{fragments/order :: info(${order})}"></div>
+            <div th:replace="~{fragments/order :: timeline(${order})}"></div>
+        </div>
+    </div>
+    <a th:href="@{/orders}" class="btn btn-outline-secondary btn-sm mt-3"><i class="bi bi-arrow-left me-1"></i>Đơn mua của tôi</a>
+</div>
+</body>
+</html>
