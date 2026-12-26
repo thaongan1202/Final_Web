@@ -239,3 +239,63 @@ function showToast(title, message, linkUrl) {
         toast.show();
     }
 }
+
+// ===== Password Visibility Toggle & Brief Character Peek =====
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const targetId = btn.getAttribute('data-toggle-password');
+            const input = targetId ? document.getElementById(targetId) : null;
+            if (!input) return;
+
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) {
+                    icon.classList.remove('bi-eye');
+                    icon.classList.add('bi-eye-slash');
+                }
+                btn.setAttribute('aria-label', 'Ẩn mật khẩu');
+            } else {
+                input.type = 'password';
+                if (icon) {
+                    icon.classList.remove('bi-eye-slash');
+                    icon.classList.add('bi-eye');
+                }
+                btn.setAttribute('aria-label', 'Hiện mật khẩu');
+            }
+        });
+    });
+
+    // Mobile-style brief character peek (750ms) when typing in masked password fields
+    document.querySelectorAll('input[type="password"]').forEach(function (input) {
+        const container = input.closest('.input-group') || input.parentElement;
+        if (!container) return;
+
+        let peekTimer = null;
+        const badge = document.createElement('div');
+        badge.className = 'small text-primary mt-1 d-none';
+        badge.style.fontSize = '0.78rem';
+        container.insertAdjacentElement('afterend', badge);
+
+        input.addEventListener('input', function (e) {
+            if (input.type !== 'password') {
+                badge.classList.add('d-none');
+                return;
+            }
+            if (e.inputType === 'insertText' && e.data) {
+                badge.textContent = 'Ký tự vừa nhập: "' + e.data + '"';
+                badge.classList.remove('d-none');
+                clearTimeout(peekTimer);
+                peekTimer = setTimeout(function () {
+                    badge.classList.add('d-none');
+                }, 750);
+            }
+        });
+
+        input.addEventListener('blur', function () {
+            clearTimeout(peekTimer);
+            badge.classList.add('d-none');
+        });
+    });
+});
