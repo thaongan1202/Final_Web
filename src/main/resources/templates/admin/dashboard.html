@@ -124,6 +124,67 @@
     </div>
 
     <!-- Store Revenue & Commission Table -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4" th:if="${sentimentSummary != null}">
+        <div class="card-header bg-white border-bottom py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <h6 class="fw-bold mb-0"><i class="bi bi-stars text-primary me-2"></i>Phân tích Cảm xúc Đánh giá (Cloud Sentiment Analysis)</h6>
+                <small class="text-muted">Tích hợp đồ án Cloud Serverless (`POST /reviews`) — tự động phân loại cảm xúc & phát hiện đánh giá cần kiểm duyệt.</small>
+            </div>
+            <div class="d-flex gap-2">
+                <a th:href="@{/admin/reviews(needsReview=true)}" class="btn btn-sm btn-outline-warning" th:if="${sentimentSummary.needsReviewCount > 0}">
+                    <i class="bi bi-exclamation-triangle me-1"></i><span th:text="${sentimentSummary.needsReviewCount} + ' cần xem lại'"></span>
+                </a>
+                <a th:href="@{/admin/reviews}" class="btn btn-sm btn-outline-primary">Mở trang Đánh giá →</a>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 align-items-center">
+                <div class="col-md-4 text-center">
+                    <div style="height: 180px;">
+                        <canvas id="sentimentChartCanvas"
+                                th:attr="data-pos=${sentimentSummary.positiveCount}, data-neg=${sentimentSummary.negativeCount}, data-neu=${sentimentSummary.neutralCount}, data-mix=${sentimentSummary.mixedCount}"></canvas>
+                    </div>
+                </div>
+                <div class="col-md-8">
+                    <div class="row g-2 small">
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 bg-success-subtle rounded text-center">
+                                <div class="text-success fw-semibold">Tích cực</div>
+                                <div class="fs-5 fw-bold text-success" th:text="${sentimentSummary.positiveCount}">0</div>
+                                <small class="text-muted" th:text="${sentimentSummary.satisfactionRate} + '%'"></small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 bg-danger-subtle rounded text-center">
+                                <div class="text-danger fw-semibold">Tiêu cực</div>
+                                <div class="fs-5 fw-bold text-danger" th:text="${sentimentSummary.negativeCount}">0</div>
+                                <small class="text-muted" th:text="${sentimentSummary.negativeRate} + '%'"></small>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 bg-secondary-subtle rounded text-center">
+                                <div class="text-secondary fw-semibold">Trung tính</div>
+                                <div class="fs-5 fw-bold text-secondary" th:text="${sentimentSummary.neutralCount}">0</div>
+                            </div>
+                        </div>
+                        <div class="col-6 col-sm-3">
+                            <div class="p-2 bg-warning-subtle rounded text-center">
+                                <div class="text-warning-emphasis fw-semibold">Trái chiều</div>
+                                <div class="fs-5 fw-bold text-warning-emphasis" th:text="${sentimentSummary.mixedCount}">0</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-3 d-flex flex-wrap gap-3 small text-muted">
+                        <span><i class="bi bi-check2-circle me-1"></i>Đã phân tích: <strong th:text="${sentimentSummary.totalAnalyzed}">0</strong></span>
+                        <span><i class="bi bi-cloud-check me-1 text-success"></i>Qua AWS Cloud: <strong th:text="${sentimentSummary.cloudApiCount}">0</strong></span>
+                        <span><i class="bi bi-exclamation-diamond me-1 text-warning"></i>Cần xem lại: <strong th:text="${sentimentSummary.needsReviewCount}">0</strong></span>
+                        <span th:if="${sentimentSummary.pendingAnalysis > 0}"><i class="bi bi-hourglass-split me-1"></i>Chưa phân tích: <strong th:text="${sentimentSummary.pendingAnalysis}">0</strong></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="card border-0 shadow-sm rounded-3 mb-4">
         <div class="card-header bg-white border-bottom py-3 d-flex justify-content-between align-items-center">
             <h6 class="fw-bold mb-0"><i class="bi bi-shop-window text-primary me-2"></i>Doanh thu & Chiết khấu App theo từng Cửa hàng (Đơn DELIVERED)</h6>
@@ -422,12 +483,42 @@
                     }).catch(() => {});
             }
 
+            function loadSentimentChart() {
+                const canvas = document.getElementById('sentimentChartCanvas');
+                if (!canvas || typeof Chart === 'undefined') return;
+                const pos = Number(canvas.dataset.pos || 0);
+                const neg = Number(canvas.dataset.neg || 0);
+                const neu = Number(canvas.dataset.neu || 0);
+                const mix = Number(canvas.dataset.mix || 0);
+                const total = pos + neg + neu + mix;
+                new Chart(canvas, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Tích cực', 'Tiêu cực', 'Trung tính', 'Trái chiều'],
+                        datasets: [{
+                            data: total > 0 ? [pos, neg, neu, mix] : [1],
+                            backgroundColor: total > 0
+                                ? ['#198754', '#dc3545', '#6c757d', '#ffc107']
+                                : ['#e9ecef']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
+                        }
+                    }
+                });
+            }
+
             document.addEventListener('DOMContentLoaded', function () {
                 const revSelect = document.getElementById('revenuePeriodSelect');
                 const regSelect = document.getElementById('regPeriodSelect');
                 loadRevenueChart(revSelect ? revSelect.value : 'THIRTY_DAYS');
                 loadOrderStatusChart();
                 loadUserRegistrationChart(regSelect ? regSelect.value : 'MONTHLY');
+                loadSentimentChart();
                 if (revSelect) revSelect.addEventListener('change', function () { loadRevenueChart(this.value); });
                 if (regSelect) regSelect.addEventListener('change', function () { loadUserRegistrationChart(this.value); });
             });

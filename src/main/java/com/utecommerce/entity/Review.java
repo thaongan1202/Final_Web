@@ -87,6 +87,41 @@ public class Review extends BaseEntity {
     @Column(name = "vendor_replied_at")
     private LocalDateTime vendorRepliedAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sentiment_label", length = 20)
+    private SentimentLabel sentimentLabel;
+
+    @Column(name = "sentiment_score")
+    private Double sentimentScore;
+
+    @Column(name = "sentiment_pos")
+    private Double sentimentPos;
+
+    @Column(name = "sentiment_neg")
+    private Double sentimentNeg;
+
+    @Column(name = "sentiment_neu")
+    private Double sentimentNeu;
+
+    @Column(name = "sentiment_mixed")
+    private Double sentimentMixed;
+
+    @Column(name = "sentiment_key_phrases", length = 1000)
+    private String sentimentKeyPhrases;
+
+    @Column(name = "sentiment_needs_review")
+    @Builder.Default
+    private Boolean sentimentNeedsReview = false;
+
+    @Column(name = "sentiment_reasons", length = 500)
+    private String sentimentReasons;
+
+    @Column(name = "sentiment_source", length = 30)
+    private String sentimentSource;
+
+    @Column(name = "cloud_review_id", length = 100)
+    private String cloudReviewId;
+
     @ElementCollection(fetch = FetchType.LAZY)
     @CollectionTable(name = "review_images", joinColumns = @JoinColumn(name = "review_id"))
     @OrderColumn(name = "image_order")

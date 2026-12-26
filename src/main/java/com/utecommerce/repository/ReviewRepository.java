@@ -4,6 +4,7 @@ import com.utecommerce.entity.Order;
 import com.utecommerce.entity.OrderStatus;
 import com.utecommerce.entity.Review;
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.SentimentLabel;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -32,16 +33,34 @@ public interface ReviewRepository extends JpaRepository<Review, Long> {
     @Query(value = "SELECT r FROM Review r JOIN FETCH r.product p JOIN FETCH r.user u JOIN FETCH r.order o " +
                    "WHERE (:productId IS NULL OR p.id = :productId) " +
                    "AND (:rating IS NULL OR r.rating = :rating) " +
-                   "AND (:status IS NULL OR r.status = :status)",
+                   "AND (:status IS NULL OR r.status = :status) " +
+                   "AND (:sentiment IS NULL OR r.sentimentLabel = :sentiment) " +
+                   "AND (:needsReview IS NULL OR r.sentimentNeedsReview = :needsReview)",
            countQuery = "SELECT COUNT(r) FROM Review r " +
                         "WHERE (:productId IS NULL OR r.product.id = :productId) " +
                         "AND (:rating IS NULL OR r.rating = :rating) " +
-                        "AND (:status IS NULL OR r.status = :status)")
+                        "AND (:status IS NULL OR r.status = :status) " +
+                        "AND (:sentiment IS NULL OR r.sentimentLabel = :sentiment) " +
+                        "AND (:needsReview IS NULL OR r.sentimentNeedsReview = :needsReview)")
     Page<Review> findAdminReviews(
             @Param("productId") Long productId,
             @Param("rating") Integer rating,
             @Param("status") ReviewStatus status,
+            @Param("sentiment") SentimentLabel sentiment,
+            @Param("needsReview") Boolean needsReview,
             Pageable pageable);
+
+    List<Review> findBySentimentLabelIsNull();
+
+    long countBySentimentLabel(SentimentLabel sentimentLabel);
+
+    long countBySentimentLabelIsNotNull();
+
+    long countBySentimentLabelIsNull();
+
+    long countBySentimentNeedsReviewTrue();
+
+    long countBySentimentSource(String sentimentSource);
 
     @Query("SELECT r.product.id AS id, r.product.name AS name, COUNT(r) AS reviewCount " +
            "FROM Review r GROUP BY r.product.id, r.product.name ORDER BY r.product.name ASC")

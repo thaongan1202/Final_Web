@@ -8,6 +8,8 @@ import com.utecommerce.dto.review.ProductReviewsResponse;
 import com.utecommerce.dto.review.ReviewOrderOption;
 import com.utecommerce.dto.review.ReviewResponse;
 import com.utecommerce.dto.review.ReviewedProductOption;
+import com.utecommerce.dto.review.SentimentAnalysisResult;
+import com.utecommerce.dto.review.SentimentSummaryDTO;
 import com.utecommerce.entity.NotificationType;
 import com.utecommerce.entity.Order;
 import com.utecommerce.entity.OrderItem;
@@ -16,6 +18,7 @@ import com.utecommerce.entity.Product;
 import com.utecommerce.entity.ProductImage;
 import com.utecommerce.entity.Review;
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.SentimentLabel;
 import com.utecommerce.entity.Store;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.OrderRepository;
@@ -27,6 +30,7 @@ import com.utecommerce.repository.UserRepository;
 import com.utecommerce.service.CloudinaryService;
 import com.utecommerce.service.NotificationService;
 import com.utecommerce.service.ReviewService;
+import com.utecommerce.service.SentimentAnalysisService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -41,6 +45,7 @@ import java.io.IOException;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -63,6 +68,7 @@ public class ReviewServiceImpl implements ReviewService {
     private final OrderRepository orderRepository;
     private final CloudinaryService cloudinaryService;
     private final NotificationService notificationService;
+    private final SentimentAnalysisService sentimentAnalysisService;
     private final Clock clock;
 
     @Override
@@ -183,6 +189,9 @@ public class ReviewServiceImpl implements ReviewService {
                 .imageUrls(uploadedUrls)
                 .build();
 
+        applySentiment(review, sentimentAnalysisService.analyze(
+                review.getComment(), rating, product.getId(), product.getName()));
+
         Review saved;
         try {
             saved = reviewRepository.saveAndFlush(review);
@@ -265,6 +274,19 @@ public class ReviewServiceImpl implements ReviewService {
     @Transactional(readOnly = true)
     public Page<AdminReviewResponse> getAdminReviews(
             int page, int size, Long productId, Integer rating, ReviewStatus status) {
+        return getAdminReviews(page, size, productId, rating, status, null, null);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Page<AdminReviewResponse> getAdminReviews(
+            int page,
+            int size,
+            Long productId,
+            Integer rating,
+            ReviewStatus status,
+            SentimentLabel sentiment,
+            Boolean needsReview) {
         if (rating != null && (rating < 1 || rating > 5)) {
             throw BusinessException.badRequest("Số sao lọc phải từ 1 đến 5.");
         }
@@ -275,8 +297,74 @@ public class ReviewServiceImpl implements ReviewService {
                 safeSize,
                 Sort.by(Sort.Direction.DESC, "createdAt").and(Sort.by(Sort.Direction.DESC, "id"))
         );
-        return reviewRepository.findAdminReviews(productId, rating, status, pageable)
+        return reviewRepository.findAdminReviews(productId, rating, status, sentiment, needsReview, pageable)
                 .map(this::toAdminReviewResponse);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public SentimentSummaryDTO getSentimentSummary() {
+        long totalAnalyzed = reviewRepository.countBySentimentLabelIsNotNull();
+        long pendingAnalysis = reviewRepository.countBySentimentLabelIsNull();
+        long positive = reviewRepository.countBySentimentLabel(SentimentLabel.POSITIVE);
+        long negative = reviewRepository.countBySentimentLabel(SentimentLabel.NEGATIVE);
+        long neutral = reviewRepository.countBySentimentLabel(SentimentLabel.NEUTRAL);
+        long mixed = reviewRepository.countBySentimentLabel(SentimentLabel.MIXED);
+        long needsReview = reviewRepository.countBySentimentNeedsReviewTrue();
+        long cloudApiCount = reviewRepository.countBySentimentSource(SentimentAnalysisServiceImpl.SOURCE_CLOUD_API);
+
+        double satisfactionRate = totalAnalyzed == 0 ? 0.0 : roundPercent((double) positive * 100.0 / totalAnalyzed);
+        double negativeRate = totalAnalyzed == 0 ? 0.0 : roundPercent((double) negative * 100.0 / totalAnalyzed);
+        double attentionRate = totalAnalyzed == 0 ? 0.0 : roundPercent((double) needsReview * 100.0 / totalAnalyzed);
+
+        return SentimentSummaryDTO.builder()
+                .totalAnalyzed(totalAnalyzed)
+                .pendingAnalysis(pendingAnalysis)
+                .positiveCount(positive)
+                .negativeCount(negative)
+                .neutralCount(neutral)
+                .mixedCount(mixed)
+                .needsReviewCount(needsReview)
+                .cloudApiCount(cloudApiCount)
+                .satisfactionRate(satisfactionRate)
+                .negativeRate(negativeRate)
+                .attentionRate(attentionRate)
+                .cloudConfigured(sentimentAnalysisService.isCloudConfigured())
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public AdminReviewResponse analyzeReviewSentiment(Long reviewId) {
+        Review review = reviewRepository.findById(reviewId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy đánh giá."));
+        Product product = review.getProduct();
+        SentimentAnalysisResult result = sentimentAnalysisService.analyze(
+                review.getComment(), review.getRating(), product.getId(), product.getName());
+        applySentiment(review, result);
+        Review saved = reviewRepository.saveAndFlush(review);
+        log.info("Re-analyzed sentiment for review id={}: label={}, source={}",
+                reviewId, result.getLabel(), result.getSource());
+        return toAdminReviewResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public int analyzePendingReviews() {
+        List<Review> pending = reviewRepository.findBySentimentLabelIsNull();
+        for (Review review : pending) {
+            Product product = review.getProduct();
+            SentimentAnalysisResult result = sentimentAnalysisService.analyze(
+                    review.getComment(),
+                    review.getRating(),
+                    product != null ? product.getId() : null,
+                    product != null ? product.getName() : null);
+            applySentiment(review, result);
+        }
+        if (!pending.isEmpty()) {
+            reviewRepository.saveAllAndFlush(pending);
+        }
+        return pending.size();
     }
 
     @Override
@@ -447,6 +535,17 @@ public class ReviewServiceImpl implements ReviewService {
                 .storeName(product.getStore() != null ? product.getStore().getName() : null)
                 .vendorReply(review.getVendorReply())
                 .vendorRepliedAt(review.getVendorRepliedAt())
+                .sentimentLabel(review.getSentimentLabel())
+                .sentimentScore(review.getSentimentScore())
+                .sentimentPos(review.getSentimentPos())
+                .sentimentNeg(review.getSentimentNeg())
+                .sentimentNeu(review.getSentimentNeu())
+                .sentimentMixed(review.getSentimentMixed())
+                .sentimentKeyPhrases(splitCsv(review.getSentimentKeyPhrases()))
+                .sentimentNeedsReview(review.getSentimentNeedsReview())
+                .sentimentReasons(splitCsv(review.getSentimentReasons()))
+                .sentimentSource(review.getSentimentSource())
+                .cloudReviewId(review.getCloudReviewId())
                 .createdAt(review.getCreatedAt())
                 .build();
     }
@@ -485,8 +584,58 @@ public class ReviewServiceImpl implements ReviewService {
                 .storeName(product.getStore() != null ? product.getStore().getName() : null)
                 .vendorReply(review.getVendorReply())
                 .vendorRepliedAt(review.getVendorRepliedAt())
+                .sentimentLabel(review.getSentimentLabel())
+                .sentimentScore(review.getSentimentScore())
+                .sentimentPos(review.getSentimentPos())
+                .sentimentNeg(review.getSentimentNeg())
+                .sentimentNeu(review.getSentimentNeu())
+                .sentimentMixed(review.getSentimentMixed())
+                .sentimentKeyPhrases(splitCsv(review.getSentimentKeyPhrases()))
+                .sentimentNeedsReview(review.getSentimentNeedsReview())
+                .sentimentReasons(splitCsv(review.getSentimentReasons()))
+                .sentimentSource(review.getSentimentSource())
+                .cloudReviewId(review.getCloudReviewId())
                 .createdAt(review.getCreatedAt())
                 .build();
+    }
+
+    private void applySentiment(Review review, SentimentAnalysisResult result) {
+        if (result == null) {
+            return;
+        }
+        review.setSentimentLabel(result.getLabel());
+        review.setSentimentScore(result.getConfidence());
+        review.setSentimentPos(result.getPositiveScore());
+        review.setSentimentNeg(result.getNegativeScore());
+        review.setSentimentNeu(result.getNeutralScore());
+        review.setSentimentMixed(result.getMixedScore());
+        review.setSentimentKeyPhrases(joinCsv(result.getKeyPhrases(), 1000));
+        review.setSentimentNeedsReview(result.isNeedsReview());
+        review.setSentimentReasons(joinCsv(result.getReviewReasons(), 500));
+        review.setSentimentSource(result.getSource());
+        review.setCloudReviewId(result.getCloudReviewId());
+    }
+
+    private String joinCsv(List<String> values, int maxLength) {
+        if (values == null || values.isEmpty()) {
+            return null;
+        }
+        String joined = String.join(",", values);
+        return joined.length() <= maxLength ? joined : joined.substring(0, maxLength);
+    }
+
+    private List<String> splitCsv(String csv) {
+        if (csv == null || csv.isBlank()) {
+            return List.of();
+        }
+        return Arrays.stream(csv.split(","))
+                .map(String::trim)
+                .filter(s -> !s.isEmpty())
+                .toList();
+    }
+
+    private double roundPercent(double value) {
+        return Math.round(value * 10.0) / 10.0;
     }
 
     private ReviewedProductOption toReviewedProductOption(ReviewedProductProjection projection) {

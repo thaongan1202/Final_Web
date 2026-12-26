@@ -5,6 +5,7 @@ import com.utecommerce.dto.dashboard.DashboardPeriod;
 import com.utecommerce.dto.dashboard.RegistrationPeriod;
 import com.utecommerce.service.DashboardService;
 import com.utecommerce.service.NotificationService;
+import com.utecommerce.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -21,6 +22,7 @@ public class AdminDashboardController {
 
     private final DashboardService dashboardService;
     private final NotificationService notificationService;
+    private final ReviewService reviewService;
 
     @GetMapping({"", "/dashboard"})
     public String dashboard(
@@ -47,6 +49,7 @@ public class AdminDashboardController {
         model.addAttribute("recentOrders", dashboardService.getRecentOrders(10));
         model.addAttribute("lowStockProducts", dashboardService.getLowStockProducts(lowStockThreshold));
         model.addAttribute("unreadAdminNotifications", notificationService.countUnreadAdminNotifications());
+        model.addAttribute("sentimentSummary", reviewService.getSentimentSummary());
         model.addAttribute("pageTitle", "Bảng điều khiển Quản trị - UTECommerce");
         return "admin/dashboard";
     }
