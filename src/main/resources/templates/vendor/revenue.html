@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Doanh thu Shop - Vendor</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/vendor-nav :: nav('revenue')}"></div>
+
+    <h3 class="fw-bold mb-4"><i class="bi bi-cash-coin text-success me-2"></i>Quản lý Doanh thu & Chiết khấu Shop</h3>
+
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Doanh thu gộp (DELIVERED)</div>
+                <div class="fs-5 fw-bold" th:text="${#numbers.formatDecimal(summary.grossRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Chiết khấu App (<span th:text="${summary.commissionRatePercent}"></span>%)</div>
+                <div class="fs-5 fw-bold text-danger" th:text="'-' + ${#numbers.formatDecimal(summary.appCommissionDeducted, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Doanh thu Shop thực nhận</div>
+                <div class="fs-5 fw-bold text-success" th:text="${#numbers.formatDecimal(summary.netRevenue, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card border-0 shadow-sm p-3">
+                <div class="small text-muted">Số dư Ví Shop</div>
+                <div class="fs-5 fw-bold text-primary" th:text="${#numbers.formatDecimal(summary.walletBalance, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-header bg-white fw-bold">Chi tiết đơn hàng đã giao thành công (DELIVERED)</div>
+        <div class="card-body p-0">
+            <div th:if="${#lists.isEmpty(deliveredOrders)}" class="text-center py-5 text-muted">Chưa có đơn hàng nào giao thành công.</div>
+            <div th:unless="${#lists.isEmpty(deliveredOrders)}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th class="text-end">Tiền hàng</th>
+                        <th class="text-end text-danger">Chiết khấu App</th>
+                        <th class="text-end pe-3 text-success">Shop thực nhận</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${deliveredOrders}">
+                        <td class="ps-3 fw-semibold" th:text="${o.orderCode}"></td>
+                        <td th:text="${o.recipientName}"></td>
+                        <td class="text-end" th:text="${#numbers.formatDecimal(o.subtotal, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                        <td class="text-end text-danger" th:text="${#numbers.formatDecimal(o.commissionAmount != null ? o.commissionAmount : 0, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                        <td class="text-end pe-3 fw-bold text-success" th:text="${#numbers.formatDecimal(o.storeNetAmount != null ? o.storeNetAmount : 0, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -15,6 +15,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MultipartFile;
@@ -40,9 +41,15 @@ public class ProfileController {
     @GetMapping("/profile")
     public String profile(Model model) {
         User user = currentUserHelper.requireCurrentUser();
+        List<Address> addresses = addressRepository.findByUserId(user.getId());
+        Address defaultAddr = addresses.stream()
+                .filter(a -> Boolean.TRUE.equals(a.getIsDefault()))
+                .findFirst()
+                .orElse(addresses.isEmpty() ? null : addresses.get(0));
         model.addAttribute("pageTitle", "Hồ sơ cá nhân - UTECommerce");
         model.addAttribute("profileUser", user);
-        model.addAttribute("defaultAddress", addressRepository.findByUserIdAndIsDefaultTrue(user.getId()).orElse(null));
+        model.addAttribute("addresses", addresses);
+        model.addAttribute("defaultAddress", defaultAddr);
         return "account/profile";
     }
 
@@ -102,6 +109,91 @@ public class ProfileController {
         addressRepository.saveAll(addresses);
         addressRepository.save(address);
         redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật địa chỉ mặc định.");
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/profile/addresses")
+    @Transactional
+    public String addAddress(
+            @RequestParam String recipientName,
+            @RequestParam String phone,
+            @RequestParam String province,
+            @RequestParam String district,
+            @RequestParam String ward,
+            @RequestParam String street,
+            @RequestParam(defaultValue = "false") boolean makeDefault,
+            RedirectAttributes redirectAttributes) {
+        User user = currentUserHelper.requireCurrentUser();
+        List<String> values = List.of(recipientName, phone, province, district, ward, street);
+        if (values.stream().anyMatch(value -> value == null || value.isBlank())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng nhập đầy đủ thông tin địa chỉ nhận hàng.");
+            return "redirect:/profile";
+        }
+        List<Address> existing = addressRepository.findByUserId(user.getId());
+        boolean isDefault = makeDefault || existing.isEmpty();
+        if (isDefault) {
+            existing.forEach(a -> a.setIsDefault(false));
+            addressRepository.saveAll(existing);
+        }
+        Address created = Address.builder()
+                .user(user)
+                .recipientName(recipientName.trim())
+                .phone(phone.trim())
+                .province(province.trim())
+                .district(district.trim())
+                .ward(ward.trim())
+                .street(street.trim())
+                .isDefault(isDefault)
+                .build();
+        addressRepository.save(created);
+        redirectAttributes.addFlashAttribute("successMessage", "Đã thêm địa chỉ nhận hàng mới.");
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/profile/addresses/{addressId}/default")
+    @Transactional
+    public String setDefaultAddress(@PathVariable Long addressId, RedirectAttributes redirectAttributes) {
+        User user = currentUserHelper.requireCurrentUser();
+        List<Address> existing = addressRepository.findByUserId(user.getId());
+        boolean found = false;
+        for (Address a : existing) {
+            boolean match = a.getId().equals(addressId);
+            a.setIsDefault(match);
+            if (match) {
+                found = true;
+            }
+        }
+        if (!found) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy địa chỉ của bạn.");
+            return "redirect:/profile";
+        }
+        addressRepository.saveAll(existing);
+        redirectAttributes.addFlashAttribute("successMessage", "Đã đặt địa chỉ nhận hàng mặc định.");
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/profile/addresses/{addressId}/delete")
+    @Transactional
+    public String deleteAddress(@PathVariable Long addressId, RedirectAttributes redirectAttributes) {
+        User user = currentUserHelper.requireCurrentUser();
+        List<Address> existing = addressRepository.findByUserId(user.getId());
+        Address target = existing.stream().filter(a -> a.getId().equals(addressId)).findFirst().orElse(null);
+        if (target == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy địa chỉ cần xóa.");
+            return "redirect:/profile";
+        }
+        boolean wasDefault = Boolean.TRUE.equals(target.getIsDefault());
+        addressRepository.delete(target);
+        if (wasDefault) {
+            existing.stream()
+                    .filter(a -> !a.getId().equals(addressId))
+                    .findFirst()
+                    .ifPresent(next -> {
+                        next.setIsDefault(true);
+                        addressRepository.save(next);
+                    });
+        }
+        redirectAttributes.addFlashAttribute("successMessage", "Đã xóa địa chỉ nhận hàng.");
         return "redirect:/profile";
     }
 

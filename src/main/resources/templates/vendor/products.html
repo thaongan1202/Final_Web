@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Sản phẩm Shop - Vendor</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/vendor-nav :: nav('products')}"></div>
+
+    <h3 class="fw-bold mb-3"><i class="bi bi-box-seam text-primary me-2"></i>Quản lý Sản phẩm của Shop</h3>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white fw-bold">Đăng sản phẩm mới cho Shop</div>
+                <div class="card-body">
+                    <form th:action="@{/vendor/products}" th:object="${productForm}" method="post" enctype="multipart/form-data">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Tên sản phẩm <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{name}" class="form-control form-control-sm" required maxlength="200">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Danh mục</label>
+                            <select th:field="*{categoryId}" class="form-select form-select-sm">
+                                <option value="">-- Chọn danh mục --</option>
+                                <option th:each="c : ${categories}" th:value="${c.id}" th:text="${c.name}"></option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Giá bán (VNĐ) <span class="text-danger">*</span></label>
+                            <input type="number" th:field="*{basePrice}" class="form-control form-control-sm" required min="1000" step="1000">
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Size</label>
+                                <input type="text" th:field="*{defaultSize}" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Màu</label>
+                                <input type="text" th:field="*{defaultColor}" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-4">
+                                <label class="form-label small fw-semibold">Kho</label>
+                                <input type="number" th:field="*{initialStock}" class="form-control form-control-sm" min="0">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Mô tả ngắn</label>
+                            <input type="text" th:field="*{shortDescription}" class="form-control form-control-sm" maxlength="500">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Mô tả chi tiết</label>
+                            <textarea th:field="*{description}" class="form-control form-control-sm" rows="3"></textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Ảnh sản phẩm (tùy chọn)</label>
+                            <input type="file" name="imageFile" class="form-control form-control-sm" accept="image/*">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Đăng sản phẩm</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-0">
+                    <div th:if="${productPage.isEmpty()}" class="text-center py-5 text-muted">Shop chưa có sản phẩm nào.</div>
+                    <div th:unless="${productPage.isEmpty()}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Sản phẩm</th>
+                                <th>Giá</th>
+                                <th>Đã bán / Sao</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pe-3">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${productPage.content}">
+                                <td class="ps-3">
+                                    <a th:href="@{'/products/' + ${p.slug}}" class="fw-semibold text-dark text-decoration-none" th:text="${p.name}"></a>
+                                    <div class="text-muted" th:text="${p.category != null ? p.category.name : ''}"></div>
+                                </td>
+                                <td class="fw-semibold" th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></td>
+                                <td>
+                                    <span th:text="${p.soldCount != null ? p.soldCount : 0} + ' đã bán'"></span> ·
+                                    <span class="text-warning"><i class="bi bi-star-fill"></i> <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span></span>
+                                </td>
+                                <td>
+                                    <span class="badge" th:classappend="${p.status.name() == 'ACTIVE'} ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'"
+                                          th:text="${p.status.name()}"></span>
+                                    <span th:unless="${p.approved}" class="badge bg-danger-subtle text-danger ms-1">Admin khóa</span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <form th:action="@{'/vendor/products/' + ${p.id} + '/toggle'}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                th:text="${p.status.name() == 'ACTIVE'} ? 'Ẩn SP' : 'Mở bán'"></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

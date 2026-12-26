@@ -4,6 +4,7 @@ import com.utecommerce.common.CurrentUserHelper;
 import com.utecommerce.common.exception.BusinessException;
 import com.utecommerce.dto.review.AdminReviewResponse;
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.SentimentLabel;
 import com.utecommerce.service.ReviewService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -33,17 +34,49 @@ public class AdminReviewController {
             @RequestParam(required = false) Long productId,
             @RequestParam(required = false) Integer rating,
             @RequestParam(required = false) ReviewStatus status,
+            @RequestParam(required = false) SentimentLabel sentiment,
+            @RequestParam(required = false) Boolean needsReview,
             Model model) {
-        Page<AdminReviewResponse> reviewPage = reviewService.getAdminReviews(page, size, productId, rating, status);
+        Page<AdminReviewResponse> reviewPage = reviewService.getAdminReviews(
+                page, size, productId, rating, status, sentiment, needsReview);
 
         model.addAttribute("reviewPage", reviewPage);
+        model.addAttribute("sentimentSummary", reviewService.getSentimentSummary());
         model.addAttribute("reviewedProducts", reviewService.getReviewedProducts());
         model.addAttribute("selectedProductId", productId);
         model.addAttribute("selectedRating", rating);
         model.addAttribute("selectedStatus", status);
+        model.addAttribute("selectedSentiment", sentiment);
+        model.addAttribute("selectedNeedsReview", needsReview);
         model.addAttribute("statuses", ReviewStatus.values());
-        model.addAttribute("pageTitle", "Quản lý Đánh giá Sản phẩm - Admin");
+        model.addAttribute("sentimentLabels", SentimentLabel.values());
+        model.addAttribute("pageTitle", "Quản lý Đánh giá & Phân tích Cảm xúc - Admin");
         return "admin/reviews/index";
+    }
+
+    @PostMapping("/{reviewId}/analyze")
+    public String analyzeReview(@PathVariable Long reviewId, RedirectAttributes redirectAttributes) {
+        try {
+            AdminReviewResponse updated = reviewService.analyzeReviewSentiment(reviewId);
+            String label = updated.getSentimentLabel() != null
+                    ? updated.getSentimentLabel().getDisplayName()
+                    : "Chưa rõ";
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã phân tích lại cảm xúc đánh giá #" + reviewId + ": " + label + " (" + updated.getSentimentSource() + ").");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/reviews";
+    }
+
+    @PostMapping("/analyze-pending")
+    public String analyzePendingReviews(RedirectAttributes redirectAttributes) {
+        int count = reviewService.analyzePendingReviews();
+        redirectAttributes.addFlashAttribute("successMessage",
+                count > 0
+                        ? "Đã phân tích cảm xúc thành công cho " + count + " đánh giá chưa được gắn nhãn."
+                        : "Tất cả đánh giá hiện đã có kết quả phân tích cảm xúc.");
+        return "redirect:/admin/reviews";
     }
 
     @PostMapping("/{reviewId}/status")

@@ -6,7 +6,9 @@ import com.utecommerce.dto.review.ProductReviewsResponse;
 import com.utecommerce.dto.review.ReviewOrderOption;
 import com.utecommerce.dto.review.ReviewResponse;
 import com.utecommerce.dto.review.ReviewedProductOption;
+import com.utecommerce.dto.review.SentimentSummaryDTO;
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.SentimentLabel;
 import org.springframework.data.domain.Page;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -27,6 +29,21 @@ public interface ReviewService {
     List<ReviewOrderOption> getPendingReviewableItems(Long userId);
 
     Page<AdminReviewResponse> getAdminReviews(int page, int size, Long productId, Integer rating, ReviewStatus status);
+
+    Page<AdminReviewResponse> getAdminReviews(
+            int page,
+            int size,
+            Long productId,
+            Integer rating,
+            ReviewStatus status,
+            SentimentLabel sentiment,
+            Boolean needsReview);
+
+    SentimentSummaryDTO getSentimentSummary();
+
+    AdminReviewResponse analyzeReviewSentiment(Long reviewId);
+
+    int analyzePendingReviews();
 
     List<ReviewedProductOption> getReviewedProducts();
 

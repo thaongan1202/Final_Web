@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Đơn hàng Shop - Vendor</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/vendor-nav :: nav('orders')}"></div>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <h3 class="fw-bold mb-0"><i class="bi bi-receipt text-primary me-2"></i>Quản lý Đơn hàng của Shop</h3>
+        <div class="d-flex flex-wrap gap-1">
+            <a th:href="@{/vendor/orders}" class="btn btn-sm"
+               th:classappend="${selectedStatus == null} ? 'btn-primary' : 'btn-outline-secondary'">Tất cả</a>
+            <a th:each="st : ${statuses}" th:href="@{/vendor/orders(status=${st.name()})}" class="btn btn-sm"
+               th:classappend="${selectedStatus == st} ? 'btn-primary' : 'btn-outline-secondary'"
+               th:text="${st.name()}"></a>
+        </div>
+    </div>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card border-0 shadow-sm rounded-3">
+        <div class="card-body p-0">
+            <div th:if="${orderPage.isEmpty()}" class="text-center py-5 text-muted">Không có đơn hàng nào ở trạng thái này.</div>
+            <div th:unless="${orderPage.isEmpty()}" class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead class="table-light">
+                    <tr>
+                        <th class="ps-3">Mã đơn</th>
+                        <th>Khách hàng</th>
+                        <th>Thanh toán & Tiền</th>
+                        <th>Trạng thái</th>
+                        <th class="text-end pe-3">Cập nhật trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="o : ${orderPage.content}">
+                        <td class="ps-3">
+                            <div class="fw-bold" th:text="${o.orderCode}"></div>
+                            <small class="text-muted" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}"></small>
+                        </td>
+                        <td>
+                            <div class="fw-semibold" th:text="${o.recipientName}"></div>
+                            <small class="text-muted" th:text="${o.recipientPhone} + ' · ' + ${o.shippingAddress}"></small>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-danger" th:text="${#numbers.formatDecimal(o.totalAmount, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                            <small class="text-muted" th:text="${o.paymentMethod} + ' · ' + ${o.paymentStatus}"></small>
+                        </td>
+                        <td>
+                            <span class="badge bg-primary-subtle text-primary" th:text="${o.status.name()}"></span>
+                        </td>
+                        <td class="text-end pe-3 text-nowrap">
+                            <form th:if="${o.status.name() == 'PENDING_CONFIRMATION'}"
+                                  th:action="@{'/vendor/orders/' + ${o.id} + '/status'}" method="post" class="d-inline">
+                                <input type="hidden" name="status" value="CONFIRMED">
+                                <button type="submit" class="btn btn-sm btn-success">Xác nhận đơn</button>
+                            </form>
+                            <form th:if="${o.status.name() == 'CONFIRMED'}"
+                                  th:action="@{'/vendor/orders/' + ${o.id} + '/status'}" method="post" class="d-inline">
+                                <input type="hidden" name="status" value="READY_FOR_PICKUP">
+                                <button type="submit" class="btn btn-sm btn-primary">Sẵn sàng giao Shipper</button>
+                            </form>
+                            <form th:if="${o.status.name() == 'PENDING_CONFIRMATION' or o.status.name() == 'CONFIRMED'}"
+                                  th:action="@{'/vendor/orders/' + ${o.id} + '/status'}" method="post" class="d-inline ms-1"
+                                  onsubmit="return confirm('Hủy đơn hàng này?');">
+                                <input type="hidden" name="status" value="CANCELLED">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Hủy</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

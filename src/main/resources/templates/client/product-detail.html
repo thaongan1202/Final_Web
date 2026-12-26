@@ -57,6 +57,19 @@
                 <span class="badge bg-secondary-subtle text-secondary" id="variantSkuBadge"
                       th:if="${product.variants != null and !product.variants.isEmpty()}"
                       th:text="'SKU: ' + ${product.variants[0].sku}"></span>
+                <a th:if="${productStore != null}" th:href="@{'/stores/' + ${productStore.slug}}"
+                   class="badge bg-info-subtle text-info-emphasis text-decoration-none">
+                    <i class="bi bi-shop me-1"></i><span th:text="${productStore.name}"></span>
+                </a>
+                <form th:action="@{'/wishlist/toggle/' + ${product.id}}" method="post" class="d-inline ms-auto">
+                    <input type="hidden" name="redirectUrl" th:value="'/products/' + ${product.slug}">
+                    <button type="submit" class="btn btn-sm"
+                            th:classappend="${isWishlisted != null and isWishlisted} ? 'btn-danger' : 'btn-outline-danger'">
+                        <i class="bi" th:classappend="${isWishlisted != null and isWishlisted} ? 'bi-heart-fill' : 'bi-heart'"></i>
+                        <span th:text="${isWishlisted != null and isWishlisted} ? 'Đã thích' : 'Yêu thích'"></span>
+                        <span th:if="${wishlistCount != null and wishlistCount > 0}" th:text="' (' + ${wishlistCount} + ')'"></span>
+                    </button>
+                </form>
                 <span class="text-warning small ms-2" th:if="${reviewData != null}">
                     <i th:each="i : ${#numbers.sequence(1, 5)}"
                        class="bi"

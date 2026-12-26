@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Khuyến mãi của Shop - Vendor</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/vendor-nav :: nav('promotions')}"></div>
+
+    <h3 class="fw-bold mb-3"><i class="bi bi-ticket-perforated text-primary me-2"></i>Chương trình Khuyến mãi riêng của Shop</h3>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="row g-4">
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-header bg-white fw-bold">Tạo Mã giảm giá Shop</div>
+                <div class="card-body">
+                    <form th:action="@{/vendor/promotions}" th:object="${promotionForm}" method="post">
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Mã voucher <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{code}" class="form-control form-control-sm text-uppercase" required maxlength="50">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Tên chương trình <span class="text-danger">*</span></label>
+                            <input type="text" th:field="*{title}" class="form-control form-control-sm" required maxlength="200">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Loại giảm giá</label>
+                            <select th:field="*{discountType}" class="form-select form-select-sm" required>
+                                <option th:each="dt : ${discountTypes}" th:value="${dt.name()}" th:text="${dt.name()}"></option>
+                            </select>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">% Giảm</label>
+                                <input type="number" min="1" max="100" th:field="*{percentValue}" class="form-control form-control-sm">
+                            </div>
+                            <div class="col-6">
+                                <label class="form-label small fw-semibold">Tiền giảm (đ)</label>
+                                <input type="number" min="0" step="1000" th:field="*{fixedAmount}" class="form-control form-control-sm">
+                            </div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Đơn tối thiểu (đ)</label>
+                            <input type="number" min="0" step="1000" th:field="*{minOrderAmount}" class="form-control form-control-sm">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Bắt đầu <span class="text-danger">*</span></label>
+                            <input type="datetime-local" th:field="*{startsAt}" class="form-control form-control-sm" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-semibold">Kết thúc <span class="text-danger">*</span></label>
+                            <input type="datetime-local" th:field="*{endsAt}" class="form-control form-control-sm" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">Tạo mã Shop</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-0">
+                    <div th:if="${promotionPage.isEmpty()}" class="text-center py-5 text-muted">Shop chưa có mã khuyến mãi nào.</div>
+                    <div th:unless="${promotionPage.isEmpty()}" class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 small">
+                            <thead class="table-light">
+                            <tr>
+                                <th class="ps-3">Mã & Tên</th>
+                                <th>Loại</th>
+                                <th>Hiệu lực</th>
+                                <th>Trạng thái</th>
+                                <th class="text-end pe-3">Thao tác</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="p : ${promotionPage.content}">
+                                <td class="ps-3">
+                                    <span class="badge bg-dark" th:text="${p.code}"></span>
+                                    <div class="fw-semibold" th:text="${p.title}"></div>
+                                </td>
+                                <td th:text="${p.discountType.name()}"></td>
+                                <td th:text="${#temporals.format(p.startsAt, 'dd/MM')} + ' → ' + ${#temporals.format(p.endsAt, 'dd/MM/yyyy')}"></td>
+                                <td>
+                                    <span th:if="${p.active}" class="badge bg-success-subtle text-success">Đang bật</span>
+                                    <span th:unless="${p.active}" class="badge bg-secondary-subtle text-secondary">Đã tắt</span>
+                                </td>
+                                <td class="text-end pe-3">
+                                    <form th:action="@{'/vendor/promotions/' + ${p.id} + '/toggle'}" method="post" class="d-inline">
+                                        <button type="submit" class="btn btn-sm btn-outline-secondary"
+                                                th:text="${p.active} ? 'Tắt' : 'Bật'"></button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

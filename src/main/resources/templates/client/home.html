@@ -97,6 +97,44 @@
 
     <!-- Service Highlights -->
     <div class="container my-5">
+        <!-- Guest Requirement: Sản phẩm bán trên 10 sản phẩm của các shop (giảm dần) -->
+        <div class="mb-5" th:if="${topSellingOver10 != null and !topSellingOver10.isEmpty()}">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <div>
+                    <h4 class="fw-bold mb-1"><i class="bi bi-fire text-danger me-2"></i>Sản phẩm bán chạy trên 10 lượt của các Shop</h4>
+                    <p class="text-muted small mb-0">Sắp xếp theo số lượng đã bán từ lớn đến nhỏ trên toàn sàn UTECommerce.</p>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    <a th:href="@{/products/top(tab='newest')}" class="btn btn-sm btn-outline-primary">Top 20 Mới nhất</a>
+                    <a th:href="@{/products/top(tab='bestselling')}" class="btn btn-sm btn-outline-danger">Top 20 Bán chạy</a>
+                    <a th:href="@{/products/top(tab='toprated')}" class="btn btn-sm btn-outline-warning text-dark">Top 20 Đánh giá</a>
+                    <a th:href="@{/products/top(tab='mostwishlisted')}" class="btn btn-sm btn-outline-success">Top 20 Yêu thích</a>
+                </div>
+            </div>
+            <div class="row g-3">
+                <div class="col-6 col-md-4 col-lg-3" th:each="p : ${topSellingOver10}">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span th:if="${p.store != null}" class="badge bg-info-subtle text-info-emphasis" th:text="${p.store.name}"></span>
+                                <span class="badge bg-danger-subtle text-danger" th:text="'Đã bán ' + ${p.soldCount}"></span>
+                            </div>
+                            <h6 class="fw-bold mb-1">
+                                <a th:href="@{'/products/' + ${p.slug}}" class="text-dark text-decoration-none" th:text="${p.name}"></a>
+                            </h6>
+                            <div class="text-danger fw-bold mb-2"
+                                 th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                            <div class="small text-muted mb-3">
+                                <i class="bi bi-star-fill text-warning me-1"></i>
+                                <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span> / 5
+                            </div>
+                            <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-sm btn-outline-primary mt-auto">Xem sản phẩm</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="row g-4 text-center">
             <div class="col-md-3">
                 <div class="card h-100 border-0 shadow-sm p-3 rounded-3">

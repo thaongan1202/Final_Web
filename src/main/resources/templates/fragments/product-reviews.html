@@ -205,6 +205,18 @@
 
                 <p class="mb-2 text-dark" th:text="${rev.comment}"></p>
 
+                <!-- AI Sentiment Analysis Pill & Key Phrases -->
+                <div class="d-flex flex-wrap align-items-center gap-1 mb-2" th:if="${rev.sentimentLabel != null}">
+                    <span class="badge" th:classappend="${rev.sentimentLabel.badgeClass}">
+                        <i class="bi me-1" th:classappend="${rev.sentimentLabel.iconClass}"></i>
+                        <span th:text="${rev.sentimentLabel.displayName}"></span>
+                    </span>
+                    <span th:each="kp : ${rev.sentimentKeyPhrases}"
+                          class="badge bg-light text-secondary border"
+                          style="font-size: 0.7rem;"
+                          th:text="'#' + ${kp}"></span>
+                </div>
+
                 <!-- Review Media (Images & Videos) -->
                 <div class="d-flex flex-wrap gap-2 mb-2" th:if="${rev.imageUrls != null and !#lists.isEmpty(rev.imageUrls)}">
                     <th:block th:each="mediaUrl : ${rev.imageUrls}">

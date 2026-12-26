@@ -59,9 +59,11 @@ public class AuthController {
         }
 
         try {
-            userService.register(request);
-            redirectAttributes.addFlashAttribute("successMessage", "Đăng ký tài khoản thành công! Vui lòng đăng nhập.");
-            return "redirect:/login";
+            var registered = userService.register(request);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đăng ký thành công! Mã OTP kích hoạt đã được gửi đến email " + registered.getEmail() + ".");
+            return "redirect:/verify-otp?email=" + java.net.URLEncoder.encode(
+                    registered.getEmail(), java.nio.charset.StandardCharsets.UTF_8);
         } catch (IllegalArgumentException e) {
             model.addAttribute("errorMessage", e.getMessage());
             model.addAttribute("pageTitle", "Đăng ký tài khoản - UTECommerce");
@@ -72,6 +74,42 @@ public class AuthController {
             model.addAttribute("pageTitle", "Đăng ký tài khoản - UTECommerce");
             return "client/register";
         }
+    }
+
+    @GetMapping("/verify-otp")
+    public String verifyOtpPage(@RequestParam(required = false) String email, Model model) {
+        model.addAttribute("email", email != null ? email.trim() : "");
+        model.addAttribute("pageTitle", "Xác thực OTP kích hoạt tài khoản - UTECommerce");
+        return "client/verify-otp";
+    }
+
+    @PostMapping("/verify-otp")
+    public String handleVerifyOtp(
+            @RequestParam String email,
+            @RequestParam String otp,
+            Model model,
+            RedirectAttributes redirectAttributes) {
+        if (accountIdentityService.verifyRegistrationOtp(email, otp)) {
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Kích hoạt tài khoản thành công! Bạn có thể đăng nhập ngay bây giờ.");
+            return "redirect:/login";
+        }
+        model.addAttribute("email", email != null ? email.trim() : "");
+        model.addAttribute("errorMessage", "Mã OTP không đúng, đã hết hạn hoặc vượt quá số lần thử.");
+        model.addAttribute("pageTitle", "Xác thực OTP kích hoạt tài khoản - UTECommerce");
+        return "client/verify-otp";
+    }
+
+    @PostMapping("/verify-otp/resend")
+    public String resendOtp(@RequestParam String email, RedirectAttributes redirectAttributes) {
+        try {
+            accountIdentityService.resendRegistrationOtp(email);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã gửi lại mã OTP mới đến email " + email.trim() + ".");
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        }
+        return "redirect:/verify-otp?email=" + java.net.URLEncoder.encode(
+                email != null ? email.trim() : "", java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @GetMapping("/forgot-password")

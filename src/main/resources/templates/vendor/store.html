@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Quản lý Trang chủ Shop - Vendor</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div th:replace="~{fragments/vendor-nav :: nav('store')}"></div>
+
+    <h3 class="fw-bold mb-3"><i class="bi bi-shop text-primary me-2"></i>Quản lý Trang chủ Shop</h3>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+    <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+
+    <div class="card border-0 shadow-sm rounded-3 p-4">
+        <form th:action="@{/vendor/store}" th:object="${storeForm}" method="post">
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">Tên cửa hàng</label>
+                <input type="text" th:field="*{name}" class="form-control" required minlength="3" maxlength="150">
+            </div>
+            <div class="mb-3">
+                <label class="form-label fw-semibold small">Mô tả cửa hàng</label>
+                <textarea th:field="*{description}" class="form-control" rows="3" maxlength="2000"></textarea>
+            </div>
+            <div class="row g-3 mb-3">
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small">URL Avatar Shop</label>
+                    <input type="text" th:field="*{avatarUrl}" class="form-control" maxlength="1000">
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label fw-semibold small">URL Ảnh bìa Shop</label>
+                    <input type="text" th:field="*{coverUrl}" class="form-control" maxlength="1000">
+                </div>
+            </div>
+            <div class="form-check mb-3">
+                <input class="form-check-input" type="checkbox" name="isOpen" value="true" id="storeIsOpen" th:checked="${store.isOpen}">
+                <label class="form-check-label small" for="storeIsOpen">Đang mở cửa nhận đơn hàng</label>
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm"><i class="bi bi-save me-1"></i>Lưu thay đổi</button>
+            <a th:href="@{'/stores/' + ${store.slug}}" class="btn btn-outline-secondary btn-sm ms-2">Xem trang công khai</a>
+        </form>
+    </div>
+</div>
+</body>
+</html>

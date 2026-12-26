@@ -1,6 +1,7 @@
 package com.utecommerce.dto.review;
 
 import com.utecommerce.entity.ReviewStatus;
+import com.utecommerce.entity.SentimentLabel;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -33,5 +34,16 @@ public class ReviewResponse {
     private String storeName;
     private String vendorReply;
     private LocalDateTime vendorRepliedAt;
+    private SentimentLabel sentimentLabel;
+    private Double sentimentScore;
+    private Double sentimentPos;
+    private Double sentimentNeg;
+    private Double sentimentNeu;
+    private Double sentimentMixed;
+    private List<String> sentimentKeyPhrases;
+    private Boolean sentimentNeedsReview;
+    private List<String> sentimentReasons;
+    private String sentimentSource;
+    private String cloudReviewId;
     private LocalDateTime createdAt;
 }

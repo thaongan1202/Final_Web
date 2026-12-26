@@ -77,6 +77,29 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
             @Param("keyword") String keyword,
             Pageable pageable);
 
+    @Query("SELECT p FROM Product p LEFT JOIN FETCH p.store s " +
+           "WHERE p.status = com.utecommerce.entity.Product.ProductStatus.ACTIVE " +
+           "AND p.approved = true AND p.deletedAt IS NULL " +
+           "ORDER BY p.createdAt DESC, p.id DESC")
+    List<Product> findTopNewestProducts(Pageable pageable);
+
+    @Query("SELECT p FROM Product p LEFT JOIN FETCH p.store s " +
+           "WHERE p.status = com.utecommerce.entity.Product.ProductStatus.ACTIVE " +
+           "AND p.approved = true AND p.deletedAt IS NULL " +
+           "ORDER BY p.soldCount DESC, p.id DESC")
+    List<Product> findTopBestSellingProducts(Pageable pageable);
+
+    @Query("SELECT p FROM Product p LEFT JOIN FETCH p.store s " +
+           "WHERE p.status = com.utecommerce.entity.Product.ProductStatus.ACTIVE " +
+           "AND p.approved = true AND p.deletedAt IS NULL " +
+           "ORDER BY p.ratingAvg DESC, p.soldCount DESC, p.id DESC")
+    List<Product> findTopRatedProducts(Pageable pageable);
+
+    Page<Product> findByStoreIdAndDeletedAtIsNullOrderByCreatedAtDesc(Long storeId, Pageable pageable);
+
+    List<Product> findByStoreIdAndStatusAndApprovedTrueAndDeletedAtIsNullOrderBySoldCountDesc(
+            Long storeId, Product.ProductStatus status);
+
     long countByCategoryId(Long categoryId);
 
     @Query("SELECT p FROM Product p WHERE p.status = com.utecommerce.entity.Product.ProductStatus.ACTIVE " +

@@ -4,6 +4,7 @@ import com.utecommerce.dto.auth.RegisterRequest;
 import com.utecommerce.entity.Role;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.UserRepository;
+import com.utecommerce.service.AccountIdentityService;
 import com.utecommerce.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +21,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AccountIdentityService accountIdentityService;
 
     @Override
     @Transactional
@@ -45,10 +47,13 @@ public class UserServiceImpl implements UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.ROLE_USER)
                 .active(true)
+                .emailVerified(false)
                 .build();
 
-        log.info("Registering new user with email: {}", user.getEmail());
-        return userRepository.save(user);
+        log.info("Registering new user with email (pending OTP verification): {}", user.getEmail());
+        User saved = userRepository.save(user);
+        accountIdentityService.requestRegistrationOtp(saved);
+        return saved;
     }
 
     @Override

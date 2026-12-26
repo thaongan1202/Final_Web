@@ -75,3 +75,14 @@ payment:
     redirect-url: http://localhost:8080/payment/momo-return
     ipn-url: http://localhost:8080/api/v1/payments/momo-ipn
 
+# Cloud Sentiment Analysis Integration (Final_Cloud_Sentiment_Analysis - AWS Serverless API Gateway)
+utecommerce:
+  sentiment:
+    cloud:
+      enabled: ${SENTIMENT_CLOUD_ENABLED:false}
+      api-base-url: ${SENTIMENT_CLOUD_API_URL:}
+      auth-token: ${SENTIMENT_CLOUD_AUTH_TOKEN:}
+      timeout-ms: ${SENTIMENT_CLOUD_TIMEOUT_MS:5000}
+      confidence-threshold: ${SENTIMENT_CONFIDENCE_THRESHOLD:0.55}
+      send-vietnamese: ${SENTIMENT_CLOUD_SEND_VIETNAMESE:false}
+

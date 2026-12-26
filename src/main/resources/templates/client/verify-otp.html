@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Xác thực OTP kích hoạt tài khoản</title>
+</head>
+<body>
+<div id="main-content" class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body p-4">
+                    <div class="text-center mb-4">
+                        <i class="bi bi-envelope-check-fill text-primary fs-1"></i>
+                        <h4 class="fw-bold mt-2">Kích hoạt tài khoản bằng OTP</h4>
+                        <p class="text-muted small mb-0">
+                            Nhập mã OTP gồm 6 chữ số đã gửi tới email đăng ký của bạn (hiệu lực 5 phút).
+                        </p>
+                    </div>
+
+                    <div th:if="${successMessage}" class="alert alert-success small" th:text="${successMessage}"></div>
+                    <div th:if="${errorMessage}" class="alert alert-danger small" th:text="${errorMessage}"></div>
+
+                    <form th:action="@{/verify-otp}" method="post" class="mb-3">
+                        <div class="mb-3">
+                            <label for="otpEmail" class="form-label small fw-semibold">Email đăng ký</label>
+                            <input id="otpEmail" type="email" name="email" th:value="${email}" class="form-control" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="otpCode" class="form-label small fw-semibold">Mã OTP (6 số)</label>
+                            <input id="otpCode" type="text" name="otp" inputmode="numeric" pattern="[0-9]{6}"
+                                   maxlength="6" class="form-control text-center fs-5 fw-bold" placeholder="000000" required>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Xác thực & Kích hoạt
+                        </button>
+                    </form>
+
+                    <form th:action="@{/verify-otp/resend}" method="post" class="text-center">
+                        <input type="hidden" name="email" th:value="${email}">
+                        <button type="submit" class="btn btn-link btn-sm text-decoration-none">
+                            Chưa nhận được mã? Gửi lại OTP
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>
