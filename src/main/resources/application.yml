@@ -54,6 +54,9 @@ spring:
           auth: true
           starttls:
             enable: true
+          connectiontimeout: 5000
+          timeout: 5000
+          writetimeout: 5000
 
 # Cloudinary Storage Configuration
 cloudinary:
@@ -78,6 +81,10 @@ payment:
 
 # Cloud Sentiment Analysis Integration (Final_Cloud_Sentiment_Analysis - AWS Serverless API Gateway)
 utecommerce:
+  mail:
+    brevo-api-key: ${BREVO_API_KEY:}
+    from-email: ${MAIL_FROM:${MAIL_USERNAME:}}
+    from-name: ${MAIL_FROM_NAME:UTECommerce}
   sentiment:
     cloud:
       enabled: ${SENTIMENT_CLOUD_ENABLED:false}
