@@ -36,16 +36,44 @@
             </form>
         </div></section>
 
-        <section class="card border-0 shadow-sm"><div class="card-body p-4">
-            <h5 class="fw-bold mb-3">Địa chỉ mặc định</h5>
-            <form th:action="@{/profile/address}" method="post" class="row g-3">
-                <div class="col-md-6"><label class="form-label">Người nhận</label><input class="form-control" name="recipientName" th:value="${defaultAddress?.recipientName}" required></div>
-                <div class="col-md-6"><label class="form-label">Số điện thoại nhận hàng</label><input class="form-control" name="phone" th:value="${defaultAddress?.phone}" required></div>
-                <div class="col-md-4"><label class="form-label">Tỉnh/Thành phố</label><input class="form-control" name="province" th:value="${defaultAddress?.province}" required></div>
-                <div class="col-md-4"><label class="form-label">Quận/Huyện</label><input class="form-control" name="district" th:value="${defaultAddress?.district}" required></div>
-                <div class="col-md-4"><label class="form-label">Phường/Xã</label><input class="form-control" name="ward" th:value="${defaultAddress?.ward}" required></div>
-                <div class="col-12"><label class="form-label">Địa chỉ đường, số nhà</label><input class="form-control" name="street" th:value="${defaultAddress?.street}" required></div>
-                <div class="col-12"><button class="btn btn-primary" type="submit">Lưu địa chỉ mặc định</button></div>
+        <section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-primary me-2"></i>Sổ địa chỉ nhận hàng (<span th:text="${addresses != null ? addresses.size() : 0}">0</span>)</h5>
+
+            <div th:if="${addresses != null and !addresses.isEmpty()}" class="list-group mb-4">
+                <div th:each="addr : ${addresses}" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-semibold">
+                            <span th:text="${addr.recipientName}"></span> · <span class="text-muted" th:text="${addr.phone}"></span>
+                            <span th:if="${addr.isDefault}" class="badge bg-primary-subtle text-primary ms-2">Mặc định</span>
+                        </div>
+                        <div class="small text-muted"
+                             th:text="${addr.street} + ', ' + ${addr.ward} + ', ' + ${addr.district} + ', ' + ${addr.province}"></div>
+                    </div>
+                    <div class="d-flex gap-1">
+                        <form th:if="${!addr.isDefault}" th:action="@{'/profile/addresses/' + ${addr.id} + '/default'}" method="post" class="d-inline">
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Đặt mặc định</button>
+                        </form>
+                        <form th:action="@{'/profile/addresses/' + ${addr.id} + '/delete'}" method="post" class="d-inline"
+                              onsubmit="return confirm('Xóa địa chỉ nhận hàng này?');">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <h6 class="fw-bold mb-2">Thêm địa chỉ nhận hàng mới</h6>
+            <form th:action="@{/profile/addresses}" method="post" class="row g-3">
+                <div class="col-md-6"><label class="form-label small">Người nhận</label><input class="form-control form-control-sm" name="recipientName" required></div>
+                <div class="col-md-6"><label class="form-label small">Số điện thoại nhận hàng</label><input class="form-control form-control-sm" name="phone" required></div>
+                <div class="col-md-4"><label class="form-label small">Tỉnh/Thành phố</label><input class="form-control form-control-sm" name="province" required></div>
+                <div class="col-md-4"><label class="form-label small">Quận/Huyện</label><input class="form-control form-control-sm" name="district" required></div>
+                <div class="col-md-4"><label class="form-label small">Phường/Xã</label><input class="form-control form-control-sm" name="ward" required></div>
+                <div class="col-12"><label class="form-label small">Địa chỉ đường, số nhà</label><input class="form-control form-control-sm" name="street" required></div>
+                <div class="col-12 form-check ms-2">
+                    <input class="form-check-input" type="checkbox" name="makeDefault" value="true" id="makeDefaultAddr">
+                    <label class="form-check-label small" for="makeDefaultAddr">Đặt làm địa chỉ mặc định</label>
+                </div>
+                <div class="col-12"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-plus-circle me-1"></i>Thêm địa chỉ mới</button></div>
             </form>
         </div></section>
     </div></div>

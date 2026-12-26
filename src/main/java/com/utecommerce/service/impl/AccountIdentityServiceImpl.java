@@ -33,6 +33,48 @@ public class AccountIdentityServiceImpl implements AccountIdentityService {
 
     @Override
     @Transactional
+    public void requestRegistrationOtp(User user) {
+        issueOtp(normalizeEmail(user.getEmail()), user.getFullName(), OtpType.REGISTER);
+    }
+
+    @Override
+    @Transactional
+    public void resendRegistrationOtp(String email) {
+        String normalizedEmail = normalizeEmail(email);
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy tài khoản với email này."));
+        if (Boolean.TRUE.equals(user.getEmailVerified())) {
+            throw new IllegalArgumentException("Tài khoản đã được kích hoạt, bạn có thể đăng nhập ngay.");
+        }
+        issueOtp(user.getEmail(), user.getFullName(), OtpType.REGISTER);
+    }
+
+    @Override
+    @Transactional
+    public boolean verifyRegistrationOtp(String email, String otp) {
+        String normalizedEmail = normalizeEmail(email);
+        User user = userRepository.findByEmail(normalizedEmail).orElse(null);
+        OtpToken token = otpTokenRepository
+                .findTopByEmailAndOtpTypeAndUsedFalseOrderByCreatedAtDesc(normalizedEmail, OtpType.REGISTER)
+                .orElse(null);
+        if (user == null || token == null || token.getAttemptCount() >= MAX_ATTEMPTS
+                || token.getExpiresAt().isBefore(now())) {
+            return false;
+        }
+        if (!constantTimeEquals(token.getOtpCode(), otp)) {
+            token.setAttemptCount(token.getAttemptCount() + 1);
+            otpTokenRepository.save(token);
+            return false;
+        }
+        token.setUsed(true);
+        user.setEmailVerified(true);
+        userRepository.save(user);
+        otpTokenRepository.save(token);
+        return true;
+    }
+
+    @Override
+    @Transactional
     public void requestPasswordReset(String email) {
         String normalizedEmail = normalizeEmail(email);
         userRepository.findByEmail(normalizedEmail).ifPresent(user -> issueOtp(
