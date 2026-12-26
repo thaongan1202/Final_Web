@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Top 20 Sản phẩm - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 20 Sản phẩm Nổi bật</h3>
+        <p class="text-muted small mb-0">Khám phá Top 20 sản phẩm mới nhất, bán chạy nhất, đánh giá cao nhất và được yêu thích nhất (có phân trang).</p>
+    </div>
+
+    <ul class="nav nav-pills mb-4 gap-2">
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${activeTab == 'newest'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/products/top(tab='newest')}">
+                <i class="bi bi-sparkles me-1"></i>20 Mới nhất
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${activeTab == 'bestselling'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/products/top(tab='bestselling')}">
+                <i class="bi bi-fire me-1"></i>20 Bán chạy nhất
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${activeTab == 'toprated'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/products/top(tab='toprated')}">
+                <i class="bi bi-star-fill me-1"></i>20 Đánh giá cao nhất
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" th:classappend="${activeTab == 'mostwishlisted'} ? 'active' : 'bg-white border text-dark'"
+               th:href="@{/products/top(tab='mostwishlisted')}">
+                <i class="bi bi-heart-fill me-1"></i>20 Yêu thích nhất
+            </a>
+        </li>
+    </ul>
+
+    <div th:if="${#lists.isEmpty(products)}" class="card border-0 shadow-sm p-5 text-center text-muted">
+        Chưa có sản phẩm nào trong danh sách này.
+    </div>
+
+    <div th:unless="${#lists.isEmpty(products)}" class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-3" th:each="p : ${products}">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span th:if="${p.store != null}" class="badge bg-info-subtle text-info-emphasis" th:text="${p.store.name}"></span>
+                        <span class="badge bg-light text-secondary border" th:text="'Đã bán ' + ${p.soldCount != null ? p.soldCount : 0}"></span>
+                    </div>
+                    <h6 class="fw-bold mb-1">
+                        <a th:href="@{'/products/' + ${p.slug}}" class="text-dark text-decoration-none" th:text="${p.name}"></a>
+                    </h6>
+                    <div class="text-danger fw-bold mb-2"
+                         th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                    <div class="small text-muted mb-3">
+                        <i class="bi bi-star-fill text-warning me-1"></i>
+                        <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span> / 5
+                    </div>
+                    <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-sm btn-primary mt-auto">Xem chi tiết</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav th:if="${totalPages > 1}" class="d-flex justify-content-between align-items-center small">
+        <span class="text-muted" th:text="'Trang ' + (${currentPage} + 1) + ' / ' + ${totalPages} + ' (' + ${totalItems} + ' sản phẩm)'"></span>
+        <ul class="pagination pagination-sm mb-0">
+            <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">
+                <a class="page-link" th:href="@{/products/top(tab=${activeTab}, page=${currentPage - 1})}">Trước</a>
+            </li>
+            <li class="page-item" th:each="i : ${#numbers.sequence(0, totalPages - 1)}"
+                th:classappend="${i == currentPage} ? 'active'">
+                <a class="page-link" th:href="@{/products/top(tab=${activeTab}, page=${i})}" th:text="${i + 1}"></a>
+            </li>
+            <li class="page-item" th:classappend="${currentPage + 1 >= totalPages} ? 'disabled'">
+                <a class="page-link" th:href="@{/products/top(tab=${activeTab}, page=${currentPage + 1})}">Sau</a>
+            </li>
+        </ul>
+    </nav>
+</div>
+</body>
+</html>

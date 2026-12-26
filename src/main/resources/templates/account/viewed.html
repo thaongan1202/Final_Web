@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Sản phẩm đã xem - UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="mb-4">
+        <h3 class="fw-bold mb-1"><i class="bi bi-clock-history text-primary me-2"></i>Sản phẩm đã xem gần đây</h3>
+        <p class="text-muted small mb-0">Hiển thị tối đa 20 sản phẩm bạn vừa xem gần nhất.</p>
+    </div>
+
+    <div th:if="${#lists.isEmpty(viewedItems)}" class="card border-0 shadow-sm p-5 text-center text-muted">
+        <i class="bi bi-eye-slash fs-1 opacity-50 mb-2"></i>
+        <p class="mb-3">Bạn chưa xem sản phẩm nào gần đây.</p>
+        <div><a th:href="@{/products}" class="btn btn-primary btn-sm">Xem danh sách sản phẩm</a></div>
+    </div>
+
+    <div th:unless="${#lists.isEmpty(viewedItems)}" class="row g-3">
+        <div class="col-md-4 col-lg-3" th:each="item : ${viewedItems}">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex flex-column">
+                    <span th:if="${item.product.store != null}" class="badge bg-info-subtle text-info-emphasis align-self-start mb-1"
+                          th:text="${item.product.store.name}"></span>
+                    <h6 class="fw-bold">
+                        <a th:href="@{'/products/' + ${item.product.slug}}" class="text-dark text-decoration-none"
+                           th:text="${item.product.name}"></a>
+                    </h6>
+                    <div class="text-danger fw-bold mb-2"
+                         th:text="${#numbers.formatDecimal(item.product.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                    <small class="text-muted mb-3"
+                           th:text="'Xem lúc: ' + ${#temporals.format(item.viewedAt, 'dd/MM/yyyy HH:mm')}"></small>
+                    <a th:href="@{'/products/' + ${item.product.slug}}" class="btn btn-sm btn-outline-primary mt-auto">Xem lại</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

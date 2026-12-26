@@ -6,10 +6,14 @@ import com.utecommerce.dto.product.CategoryDTO;
 import com.utecommerce.dto.product.ProductDTO;
 import com.utecommerce.dto.product.ProductSearchFilter;
 import com.utecommerce.dto.review.CreateReviewRequest;
+import com.utecommerce.entity.Product;
 import com.utecommerce.exception.BusinessException;
 import com.utecommerce.exception.ResourceNotFoundException;
+import com.utecommerce.repository.ProductRepository;
+import com.utecommerce.repository.WishlistItemRepository;
 import com.utecommerce.service.BrandService;
 import com.utecommerce.service.CategoryService;
+import com.utecommerce.service.CustomerEngagementService;
 import com.utecommerce.service.ProductService;
 import com.utecommerce.service.ReviewService;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +49,9 @@ public class ProductController {
     private final BrandService brandService;
     private final ReviewService reviewService;
     private final CurrentUserHelper currentUserHelper;
+    private final CustomerEngagementService engagementService;
+    private final ProductRepository productRepository;
+    private final WishlistItemRepository wishlistItemRepository;
 
     @GetMapping
     public String listProducts(
@@ -112,6 +119,40 @@ public class ProductController {
         return "client/products";
     }
 
+    @GetMapping("/top")
+    public String topProducts(
+            @RequestParam(defaultValue = "newest") String tab,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "8") int size,
+            Model model) {
+        String normalizedTab = tab == null ? "newest" : tab.trim().toLowerCase();
+        Pageable top20 = PageRequest.of(0, 20);
+        List<Product> allTop = switch (normalizedTab) {
+            case "bestselling" -> productRepository.findTopBestSellingProducts(top20);
+            case "toprated" -> productRepository.findTopRatedProducts(top20);
+            case "mostwishlisted" -> wishlistItemRepository.findTopWishlistedProducts(top20);
+            default -> {
+                normalizedTab = "newest";
+                yield productRepository.findTopNewestProducts(top20);
+            }
+        };
+
+        int safeSize = Math.max(1, Math.min(size, 20));
+        int totalPages = Math.max(1, (int) Math.ceil((double) allTop.size() / safeSize));
+        int safePage = Math.max(0, Math.min(page, totalPages - 1));
+        int from = safePage * safeSize;
+        int to = Math.min(from + safeSize, allTop.size());
+        List<Product> pageContent = from < allTop.size() ? allTop.subList(from, to) : List.of();
+
+        model.addAttribute("products", pageContent);
+        model.addAttribute("activeTab", normalizedTab);
+        model.addAttribute("currentPage", safePage);
+        model.addAttribute("totalPages", totalPages);
+        model.addAttribute("totalItems", allTop.size());
+        model.addAttribute("pageTitle", "Top 20 Sản phẩm Nổi bật - UTECommerce");
+        return "client/top-products";
+    }
+
     @GetMapping("/{slug}")
     public String productDetail(@PathVariable String slug, Model model) {
         ProductDTO product = productService.getPublicProductBySlug(slug)
@@ -121,7 +162,15 @@ public class ProductController {
                 product.getCategoryId(), product.getId(), 4);
         Long currentUserId = currentUserHelper.getCurrentUserIdOptional().orElse(null);
 
+        if (currentUserId != null) {
+            engagementService.recordProductView(currentUserId, product.getId());
+        }
+
+        Product productEntity = productRepository.findById(product.getId()).orElse(null);
         model.addAttribute("product", product);
+        model.addAttribute("productStore", productEntity != null ? productEntity.getStore() : null);
+        model.addAttribute("isWishlisted", engagementService.isWishlisted(currentUserId, product.getId()));
+        model.addAttribute("wishlistCount", engagementService.countProductWishlists(product.getId()));
         model.addAttribute("relatedProducts", relatedProducts);
         model.addAttribute("reviewData", reviewService.getProductReviews(product.getId(), currentUserId));
         if (!model.containsAttribute("reviewForm")) {
