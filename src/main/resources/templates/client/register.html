@@ -18,6 +18,13 @@
 
                     <form th:action="@{/register}" method="post">
                         <div class="mb-3">
+                            <label class="form-label fw-semibold small">Username</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="bi bi-at"></i></span>
+                                <input type="text" name="username" class="form-control" placeholder="username" minlength="3" maxlength="50" required autocomplete="username">
+                            </div>
+                        </div>
+                        <div class="mb-3">
                             <label class="form-label fw-semibold small">Họ và tên</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
@@ -29,7 +36,7 @@
                             <label class="form-label fw-semibold small">Email</label>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
-                                <input type="email" name="email" class="form-control" placeholder="name@example.com" required>
+                                <input type="email" name="email" class="form-control" placeholder="name@example.com" required autocomplete="email">
                             </div>
                         </div>
 
@@ -46,14 +53,14 @@
                                 <label class="form-label fw-semibold small">Mật khẩu</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                    <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                                    <input type="password" name="password" id="registerPassword" class="form-control" placeholder="••••••••" required autocomplete="new-password">
                                 </div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-semibold small">Xác nhận mật khẩu</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-shield-lock"></i></span>
-                                    <input type="password" name="confirmPassword" class="form-control" placeholder="••••••••" required>
+                                    <input type="password" name="confirmPassword" id="registerConfirmPassword" class="form-control" placeholder="••••••••" required autocomplete="new-password">
                                 </div>
                             </div>
                         </div>

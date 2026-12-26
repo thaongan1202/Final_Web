@@ -23,8 +23,14 @@ import java.math.BigDecimal;
 @Builder
 public class User extends BaseEntity {
 
+    @Column(unique = true, length = 50)
+    private String username;
+
     @Column(nullable = false, unique = true, length = 100)
     private String email;
+
+    @Column(name = "pending_email", unique = true, length = 100)
+    private String pendingEmail;
 
     @Column(nullable = false)
     private String password;

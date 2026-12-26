@@ -18,9 +18,12 @@ public class CustomUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy người dùng với email: " + email));
+    public UserDetails loadUserByUsername(String login) throws UsernameNotFoundException {
+        String identity = login == null ? "" : login.trim();
+        User user = (identity.contains("@")
+                ? userRepository.findByEmail(identity.toLowerCase(java.util.Locale.ROOT))
+                : userRepository.findByUsernameIgnoreCase(identity))
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản: " + identity));
 
         if (!Boolean.TRUE.equals(user.getActive())) {
             throw new UsernameNotFoundException("Tài khoản của bạn đã bị khóa hoặc chưa kích hoạt!");

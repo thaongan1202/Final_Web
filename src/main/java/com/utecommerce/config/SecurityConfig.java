@@ -47,7 +47,7 @@ public class SecurityConfig {
                     "/ws/**"
                 ).permitAll()
                 // Khu vực Quản trị viên & Manager (MVC + REST API)
-                .requestMatchers("/admin/**", "/manager/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "MANAGER")
+                .requestMatchers("/admin/**", "/manager/**", "/api/v1/admin/**").hasRole("ADMIN")
                 // Khu vực Người bán (Vendor)
                 .requestMatchers("/vendor/**", "/api/v1/vendor/**").hasAnyRole("VENDOR", "ADMIN")
                 // Khu vực Shipper

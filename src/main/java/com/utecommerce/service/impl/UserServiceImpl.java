@@ -24,8 +24,13 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public User register(RegisterRequest request) {
-        if (userRepository.existsByEmail(request.getEmail())) {
+        String email = request.getEmail().trim().toLowerCase(java.util.Locale.ROOT);
+        String username = request.getUsername().trim();
+        if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new IllegalArgumentException("Email đã tồn tại trong hệ thống: " + request.getEmail());
+        }
+        if (userRepository.existsByUsernameIgnoreCase(username)) {
+            throw new IllegalArgumentException("Username đã tồn tại trong hệ thống: " + username);
         }
 
         if (!request.getPassword().equals(request.getConfirmPassword())) {
@@ -33,8 +38,9 @@ public class UserServiceImpl implements UserService {
         }
 
         User user = User.builder()
+                .username(username)
                 .fullName(request.getFullName())
-                .email(request.getEmail())
+                .email(email)
                 .phone(request.getPhone())
                 .password(passwordEncoder.encode(request.getPassword()))
                 .role(Role.ROLE_USER)
