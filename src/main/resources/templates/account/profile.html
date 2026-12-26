@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<body>
+<div id="main-content" class="container py-4">
+    <div class="row justify-content-center"><div class="col-lg-9">
+        <h3 class="fw-bold mb-4">Hồ sơ cá nhân</h3>
+        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
+        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+        <section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Thông tin tài khoản</h5>
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <img th:if="${profileUser.avatarUrl != null}" th:src="${profileUser.avatarUrl}" alt="Ảnh đại diện" class="rounded-circle object-fit-cover" width="72" height="72">
+                <i th:unless="${profileUser.avatarUrl != null}" class="bi bi-person-circle fs-1 text-primary"></i>
+                <div><div class="fw-semibold" th:text="${profileUser.username} ?: 'Tài khoản'">Username</div><div class="text-muted small" th:text="${profileUser.email}">email</div></div>
+            </div>
+            <form th:action="@{/profile}" method="post" enctype="multipart/form-data" class="row g-3">
+                <div class="col-md-6"><label class="form-label">Họ tên</label><input class="form-control" name="fullName" th:value="${profileUser.fullName}" minlength="2" required></div>
+                <div class="col-md-6"><label class="form-label">Số điện thoại</label><input class="form-control" type="tel" name="phone" th:value="${profileUser.phone}"></div>
+                <div class="col-12"><label class="form-label">Ảnh đại diện</label><input class="form-control" type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif"><div class="form-text">Ảnh JPG, PNG, WEBP hoặc GIF, tối đa 5 MB.</div></div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">Lưu hồ sơ</button></div>
+            </form>
+        </div></section>
+
+        <section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Đổi Gmail</h5>
+            <p class="text-muted small">Gmail mới chỉ được cập nhật sau khi nhập đúng OTP gửi đến Gmail đó.</p>
+            <form th:action="@{/profile/email/request}" method="post" class="row g-2 align-items-end">
+                <div class="col-md-8"><label class="form-label">Gmail mới</label><input class="form-control" type="email" name="newEmail" required></div>
+                <div class="col-md-4"><button class="btn btn-outline-primary w-100" type="submit">Gửi OTP</button></div>
+            </form>
+            <form th:if="${pendingEmail != null}" th:action="@{/profile/email/confirm}" method="post" class="row g-2 align-items-end mt-2">
+                <div class="col-md-8"><label class="form-label">OTP gửi đến <span th:text="${pendingEmail}"></span></label><input class="form-control" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+                <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">Xác nhận Gmail</button></div>
+            </form>
+        </div></section>
+
+        <section class="card border-0 shadow-sm"><div class="card-body p-4">
+            <h5 class="fw-bold mb-3">Địa chỉ mặc định</h5>
+            <form th:action="@{/profile/address}" method="post" class="row g-3">
+                <div class="col-md-6"><label class="form-label">Người nhận</label><input class="form-control" name="recipientName" th:value="${defaultAddress?.recipientName}" required></div>
+                <div class="col-md-6"><label class="form-label">Số điện thoại nhận hàng</label><input class="form-control" name="phone" th:value="${defaultAddress?.phone}" required></div>
+                <div class="col-md-4"><label class="form-label">Tỉnh/Thành phố</label><input class="form-control" name="province" th:value="${defaultAddress?.province}" required></div>
+                <div class="col-md-4"><label class="form-label">Quận/Huyện</label><input class="form-control" name="district" th:value="${defaultAddress?.district}" required></div>
+                <div class="col-md-4"><label class="form-label">Phường/Xã</label><input class="form-control" name="ward" th:value="${defaultAddress?.ward}" required></div>
+                <div class="col-12"><label class="form-label">Địa chỉ đường, số nhà</label><input class="form-control" name="street" th:value="${defaultAddress?.street}" required></div>
+                <div class="col-12"><button class="btn btn-primary" type="submit">Lưu địa chỉ mặc định</button></div>
+            </form>
+        </div></section>
+    </div></div>
+</div>
+</body>
+</html>

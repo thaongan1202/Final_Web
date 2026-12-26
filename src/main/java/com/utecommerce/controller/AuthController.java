@@ -1,6 +1,7 @@
 package com.utecommerce.controller;
 
 import com.utecommerce.dto.auth.RegisterRequest;
+import com.utecommerce.service.AccountIdentityService;
 import com.utecommerce.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AuthController {
 
     private final UserService userService;
+    private final AccountIdentityService accountIdentityService;
 
     @GetMapping("/login")
     public String login(
@@ -28,7 +30,7 @@ public class AuthController {
             Model model
     ) {
         if (error != null) {
-            model.addAttribute("errorMessage", "Email hoặc mật khẩu không chính xác!");
+            model.addAttribute("errorMessage", "Username/Gmail hoặc mật khẩu không chính xác!");
         }
         if (logout != null) {
             model.addAttribute("successMessage", "Đã đăng xuất thành công!");
@@ -70,5 +72,48 @@ public class AuthController {
             model.addAttribute("pageTitle", "Đăng ký tài khoản - UTECommerce");
             return "client/register";
         }
+    }
+
+    @GetMapping("/forgot-password")
+    public String forgotPassword(Model model) {
+        model.addAttribute("pageTitle", "Quên mật khẩu - UTECommerce");
+        return "client/forgot-password";
+    }
+
+    @PostMapping("/forgot-password")
+    public String requestPasswordReset(@RequestParam String email, Model model) {
+        model.addAttribute("pageTitle", "Quên mật khẩu - UTECommerce");
+        model.addAttribute("email", email.trim());
+        try {
+            accountIdentityService.requestPasswordReset(email);
+            model.addAttribute("otpSent", true);
+            model.addAttribute("successMessage", "Nếu Gmail thuộc tài khoản UTECommerce, mã OTP sẽ được gửi đến hộp thư đó.");
+        } catch (Exception e) {
+            model.addAttribute("errorMessage", e.getMessage());
+        }
+        return "client/forgot-password";
+    }
+
+    @PostMapping("/forgot-password/reset")
+    public String resetPassword(
+            @RequestParam String email,
+            @RequestParam String otp,
+            @RequestParam String newPassword,
+            @RequestParam String confirmPassword,
+            Model model) {
+        model.addAttribute("pageTitle", "Quên mật khẩu - UTECommerce");
+        model.addAttribute("email", email.trim());
+        model.addAttribute("otpSent", true);
+        if (newPassword.length() < 6) {
+            model.addAttribute("errorMessage", "Mật khẩu mới phải có ít nhất 6 ký tự.");
+        } else if (!newPassword.equals(confirmPassword)) {
+            model.addAttribute("errorMessage", "Mật khẩu xác nhận không khớp.");
+        } else if (accountIdentityService.resetPassword(email, otp, newPassword)) {
+            model.addAttribute("otpSent", false);
+            model.addAttribute("successMessage", "Đổi mật khẩu thành công. Bạn có thể đăng nhập bằng mật khẩu mới.");
+        } else {
+            model.addAttribute("errorMessage", "OTP không đúng, đã hết hạn hoặc đã vượt quá số lần thử.");
+        }
+        return "client/forgot-password";
     }
 }

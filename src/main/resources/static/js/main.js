@@ -2,6 +2,18 @@
  * UTECommerce Main JavaScript - Realtime STOMP Notifications & UI Utilities
  */
 document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("[data-toggle-password]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            const input = document.getElementById(button.dataset.togglePassword);
+            if (!input) return;
+            const reveal = input.type === "password";
+            input.type = reveal ? "text" : "password";
+            button.setAttribute("aria-label", reveal ? "Ẩn mật khẩu" : "Hiện mật khẩu");
+            const icon = button.querySelector("i");
+            if (icon) icon.className = reveal ? "bi bi-eye-slash" : "bi bi-eye";
+        });
+    });
+
     // Initialize Bootstrap tooltips
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
     tooltipTriggerList.map(function (tooltipTriggerEl) {

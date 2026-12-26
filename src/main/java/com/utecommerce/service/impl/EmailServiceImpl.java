@@ -23,9 +23,11 @@ public class EmailServiceImpl implements EmailService {
 
     @Override
     public void sendOtpEmail(String toEmail, String fullName, String otpCode, OtpType otpType) {
-        String actionLabel = otpType == OtpType.REGISTER
-                ? "kích hoạt tài khoản"
-                : "đặt lại mật khẩu";
+        String actionLabel = switch (otpType) {
+            case REGISTER -> "kích hoạt tài khoản";
+            case FORGOT_PASSWORD -> "đặt lại mật khẩu";
+            case CHANGE_EMAIL -> "xác nhận Gmail mới";
+        };
 
         JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
         if (mailSender == null || fromEmail == null || fromEmail.isBlank() || fromEmail.contains("your_gmail")) {
