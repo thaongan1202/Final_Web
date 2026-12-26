@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: utecommerce-web
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /login
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: APP_BASE_URL
+        sync: false
+      - key: DB_URL
+        sync: false
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: VNPAY_TMN_CODE
+        sync: false
+      - key: VNPAY_HASH_SECRET
+        sync: false
+      - key: MOMO_PARTNER_CODE
+        value: MOMO
+      - key: MOMO_ACCESS_KEY
+        sync: false
+      - key: MOMO_SECRET_KEY
+        sync: false
+      - key: SENTIMENT_CLOUD_ENABLED
+        value: "false"
+      - key: SENTIMENT_CLOUD_API_URL
+        sync: false
+      - key: SENTIMENT_CLOUD_AUTH_TOKEN
+        sync: false

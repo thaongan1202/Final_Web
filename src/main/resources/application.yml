@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
+  forward-headers-strategy: framework
   servlet:
     session:
       timeout: 30m
@@ -10,18 +11,18 @@ spring:
   config:
     import: optional:file:./application-secret.yml
   
-  # Database configuration (MySQL)
+  # Database configuration (MySQL - override via DB_URL/DB_USERNAME/DB_PASSWORD on Render/Cloud)
   datasource:
-    url: jdbc:mysql://localhost:3306/utecommerce_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
-    username: root
-    password: ""
+    url: ${DB_URL:jdbc:mysql://localhost:3306/utecommerce_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true&characterEncoding=UTF-8}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   # JPA & Hibernate
   jpa:
     hibernate:
       ddl-auto: update
-    show-sql: true
+    show-sql: ${JPA_SHOW_SQL:false}
     properties:
       hibernate:
         format_sql: true
@@ -66,14 +67,14 @@ payment:
     tmn-code: ${VNPAY_TMN_CODE:your_vnpay_tmn_code}
     hash-secret: ${VNPAY_HASH_SECRET:your_vnpay_hash_secret}
     pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
-    return-url: http://localhost:8080/payment/vnpay-return
+    return-url: ${APP_BASE_URL:http://localhost:8080}/payment/vnpay-return
   momo:
     partner-code: ${MOMO_PARTNER_CODE:MOMO}
     access-key: ${MOMO_ACCESS_KEY:your_momo_access_key}
     secret-key: ${MOMO_SECRET_KEY:your_momo_secret_key}
     endpoint: https://test-payment.momo.vn/v2/gateway/api/create
-    redirect-url: http://localhost:8080/payment/momo-return
-    ipn-url: http://localhost:8080/api/v1/payments/momo-ipn
+    redirect-url: ${APP_BASE_URL:http://localhost:8080}/payment/momo-return
+    ipn-url: ${APP_BASE_URL:http://localhost:8080}/api/v1/payments/momo-ipn
 
 # Cloud Sentiment Analysis Integration (Final_Cloud_Sentiment_Analysis - AWS Serverless API Gateway)
 utecommerce:

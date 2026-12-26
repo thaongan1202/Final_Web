@@ -1,0 +1,12 @@
+.git
+.gitignore
+.mvn
+.vscode
+target
+docs
+application-secret.yml
+application-secret.example.yml
+*.docx
+*.zip
+*.log
+.DS_Store
