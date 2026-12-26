@@ -1,0 +1,311 @@
+package com.utecommerce.controller;
+
+import com.utecommerce.common.CurrentUserHelper;
+import com.utecommerce.common.exception.BusinessException;
+import com.utecommerce.dto.admin.PlatformPromotionRequest;
+import com.utecommerce.dto.vendor.StoreRegisterRequest;
+import com.utecommerce.dto.vendor.VendorProductRequest;
+import com.utecommerce.entity.OrderStatus;
+import com.utecommerce.entity.Promotion;
+import com.utecommerce.entity.ReturnStatus;
+import com.utecommerce.entity.Store;
+import com.utecommerce.repository.CategoryRepository;
+import com.utecommerce.service.ReturnService;
+import com.utecommerce.service.VendorService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+@RequestMapping("/vendor")
+@RequiredArgsConstructor
+public class VendorController {
+
+    private final VendorService vendorService;
+    private final ReturnService returnService;
+    private final CategoryRepository categoryRepository;
+    private final CurrentUserHelper currentUserHelper;
+
+    @GetMapping("/register-store")
+    @PreAuthorize("isAuthenticated()")
+    public String registerStorePage(Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        model.addAttribute("existingStore", vendorService.findStoreByOwner(userId).orElse(null));
+        if (!model.containsAttribute("storeForm")) {
+            model.addAttribute("storeForm", new StoreRegisterRequest());
+        }
+        model.addAttribute("pageTitle", "Đăng ký mở Cửa hàng - UTECommerce");
+        return "vendor/register-store";
+    }
+
+    @PostMapping("/register-store")
+    @PreAuthorize("isAuthenticated()")
+    public String handleRegisterStore(
+            @Valid @ModelAttribute("storeForm") StoreRegisterRequest form,
+            BindingResult bindingResult,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Thông tin đăng ký shop không hợp lệ.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            return "redirect:/vendor/register-store";
+        }
+        try {
+            Store created = vendorService.registerStore(currentUserHelper.requireCurrentUserId(), form);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã gửi hồ sơ mở Shop \"" + created.getName() + "\"! Vui lòng chờ Admin/Manager phê duyệt.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/register-store";
+    }
+
+    @GetMapping({"", "/", "/dashboard"})
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String dashboard(Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        model.addAttribute("store", storeOpt.get());
+        model.addAttribute("summary", vendorService.getMyStoreRevenueSummary(userId));
+        model.addAttribute("recentOrders", vendorService.getMyStoreOrders(
+                userId, null, PageRequest.of(0, 8, Sort.by(Sort.Direction.DESC, "id"))).getContent());
+        model.addAttribute("pageTitle", "Kênh Người Bán - Tổng quan Shop");
+        return "vendor/dashboard";
+    }
+
+    @GetMapping("/store")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String manageStore(Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        Store store = storeOpt.get();
+        model.addAttribute("store", store);
+        model.addAttribute("storeForm", StoreRegisterRequest.builder()
+                .name(store.getName())
+                .description(store.getDescription())
+                .avatarUrl(store.getAvatarUrl())
+                .coverUrl(store.getCoverUrl())
+                .build());
+        model.addAttribute("pageTitle", "Quản lý Trang chủ Shop - Vendor");
+        return "vendor/store";
+    }
+
+    @PostMapping("/store")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String updateStore(
+            @Valid @ModelAttribute("storeForm") StoreRegisterRequest form,
+            BindingResult bindingResult,
+            @RequestParam(defaultValue = "true") boolean isOpen,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Thông tin cửa hàng không hợp lệ.");
+            return "redirect:/vendor/store";
+        }
+        try {
+            vendorService.updateMyStore(currentUserHelper.requireCurrentUserId(), form, isOpen);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật thông tin trang chủ Shop thành công!");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/store";
+    }
+
+    @GetMapping("/products")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String manageProducts(@RequestParam(defaultValue = "0") int page, Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        model.addAttribute("store", storeOpt.get());
+        model.addAttribute("productPage", vendorService.getMyStoreProducts(userId, PageRequest.of(Math.max(0, page), 12)));
+        model.addAttribute("categories", categoryRepository.findAllByOrderByNameAsc());
+        if (!model.containsAttribute("productForm")) {
+            model.addAttribute("productForm", new VendorProductRequest());
+        }
+        model.addAttribute("pageTitle", "Quản lý Sản phẩm Shop - Vendor");
+        return "vendor/products";
+    }
+
+    @PostMapping("/products")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String saveProduct(
+            @RequestParam(required = false) Long id,
+            @Valid @ModelAttribute("productForm") VendorProductRequest form,
+            BindingResult bindingResult,
+            @RequestParam(required = false) MultipartFile imageFile,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Thông tin sản phẩm không hợp lệ.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            return "redirect:/vendor/products";
+        }
+        try {
+            vendorService.saveMyProduct(currentUserHelper.requireCurrentUserId(), id, form, imageFile);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    id == null ? "Đã đăng sản phẩm mới cho Shop!" : "Đã cập nhật sản phẩm!");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/products";
+    }
+
+    @PostMapping("/products/{productId}/toggle")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String toggleProduct(@PathVariable Long productId, RedirectAttributes redirectAttributes) {
+        try {
+            vendorService.toggleMyProductStatus(currentUserHelper.requireCurrentUserId(), productId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật trạng thái sản phẩm.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/products";
+    }
+
+    @GetMapping("/orders")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String manageOrders(
+            @RequestParam(required = false) OrderStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        model.addAttribute("store", storeOpt.get());
+        model.addAttribute("orderPage", vendorService.getMyStoreOrders(
+                userId, status, PageRequest.of(Math.max(0, page), 12, Sort.by(Sort.Direction.DESC, "id"))));
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("statuses", OrderStatus.values());
+        model.addAttribute("pageTitle", "Quản lý Đơn hàng Shop - Vendor");
+        return "vendor/orders";
+    }
+
+    @PostMapping("/orders/{orderId}/status")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String updateOrderStatus(
+            @PathVariable Long orderId,
+            @RequestParam OrderStatus status,
+            @RequestParam(required = false) String note,
+            RedirectAttributes redirectAttributes) {
+        try {
+            vendorService.updateMyStoreOrderStatus(currentUserHelper.requireCurrentUserId(), orderId, status, note);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật trạng thái đơn hàng sang " + status + ".");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/orders";
+    }
+
+    @GetMapping("/returns")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String manageReturns(
+            @RequestParam(required = false) ReturnStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        model.addAttribute("store", storeOpt.get());
+        model.addAttribute("returnPage", returnService.getVendorReturns(userId, status, PageRequest.of(Math.max(0, page), 12)));
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("statuses", ReturnStatus.values());
+        model.addAttribute("pageTitle", "Yêu cầu Đổi trả của Shop - Vendor");
+        return "vendor/returns";
+    }
+
+    @GetMapping("/promotions")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String managePromotions(@RequestParam(defaultValue = "0") int page, Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        model.addAttribute("store", storeOpt.get());
+        model.addAttribute("promotionPage", vendorService.getMyStorePromotions(userId, PageRequest.of(Math.max(0, page), 12)));
+        model.addAttribute("discountTypes", new Promotion.DiscountType[]{
+                Promotion.DiscountType.PERCENTAGE, Promotion.DiscountType.FIXED_AMOUNT});
+        if (!model.containsAttribute("promotionForm")) {
+            model.addAttribute("promotionForm", new PlatformPromotionRequest());
+        }
+        model.addAttribute("pageTitle", "Khuyến mãi của Shop - Vendor");
+        return "vendor/promotions";
+    }
+
+    @PostMapping("/promotions")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String createPromotion(
+            @Valid @ModelAttribute("promotionForm") PlatformPromotionRequest form,
+            BindingResult bindingResult,
+            RedirectAttributes redirectAttributes) {
+        if (bindingResult.hasErrors()) {
+            String msg = bindingResult.getFieldError() != null
+                    ? bindingResult.getFieldError().getDefaultMessage()
+                    : "Thông tin khuyến mãi không hợp lệ.";
+            redirectAttributes.addFlashAttribute("errorMessage", msg);
+            return "redirect:/vendor/promotions";
+        }
+        try {
+            vendorService.createMyStorePromotion(currentUserHelper.requireCurrentUserId(), form);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã tạo mã khuyến mãi riêng cho Shop!");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/promotions";
+    }
+
+    @PostMapping("/promotions/{promotionId}/toggle")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String togglePromotion(@PathVariable Long promotionId, RedirectAttributes redirectAttributes) {
+        try {
+            vendorService.toggleMyStorePromotion(currentUserHelper.requireCurrentUserId(), promotionId);
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật trạng thái khuyến mãi Shop.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/promotions";
+    }
+
+    @GetMapping("/revenue")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String revenue(Model model) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        var storeOpt = vendorService.findStoreByOwner(userId);
+        if (storeOpt.isEmpty()) {
+            return "redirect:/vendor/register-store";
+        }
+        model.addAttribute("store", storeOpt.get());
+        model.addAttribute("summary", vendorService.getMyStoreRevenueSummary(userId));
+        model.addAttribute("deliveredOrders", vendorService.getMyStoreOrders(
+                userId, OrderStatus.DELIVERED, PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "id"))).getContent());
+        model.addAttribute("pageTitle", "Doanh thu & Ví Shop - Vendor");
+        return "vendor/revenue";
+    }
+}

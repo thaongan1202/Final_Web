@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Cửa hàng trên UTECommerce</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1"><i class="bi bi-shop-window text-primary me-2"></i>Cửa hàng chính hãng trên UTECommerce</h3>
+            <p class="text-muted small mb-0">Khám phá các cửa hàng thời trang đa gian hàng đang hoạt động.</p>
+        </div>
+        <form th:action="@{/stores}" method="get" class="d-flex gap-2">
+            <input type="text" name="keyword" th:value="${keyword}" class="form-control form-control-sm" placeholder="Tìm tên cửa hàng...">
+            <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
+        </form>
+    </div>
+
+    <div th:if="${storePage.isEmpty()}" class="card border-0 shadow-sm p-5 text-center text-muted">
+        Chưa có cửa hàng nào đang hoạt động.
+    </div>
+
+    <div th:unless="${storePage.isEmpty()}" class="row g-3">
+        <div class="col-md-4 col-lg-3" th:each="s : ${storePage.content}">
+            <div class="card border-0 shadow-sm h-100">
+                <div class="card-body d-flex flex-column">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <span class="badge bg-success-subtle text-success" th:if="${s.isOpen}">Đang mở cửa</span>
+                        <span class="badge bg-secondary-subtle text-secondary" th:unless="${s.isOpen}">Tạm nghỉ</span>
+                        <span class="small text-warning fw-semibold">
+                            <i class="bi bi-star-fill me-1"></i>
+                            <span th:text="${#numbers.formatDecimal(s.ratingAvg != null ? s.ratingAvg : 0, 1, 1)}"></span>
+                        </span>
+                    </div>
+                    <h5 class="fw-bold mb-1">
+                        <a th:href="@{'/stores/' + ${s.slug}}" class="text-dark text-decoration-none" th:text="${s.name}"></a>
+                    </h5>
+                    <p class="small text-muted mb-3" th:text="${s.description != null ? s.description : 'Cửa hàng thời trang trên sàn UTECommerce.'}"></p>
+                    <a th:href="@{'/stores/' + ${s.slug}}" class="btn btn-sm btn-outline-primary mt-auto">Vào xem Shop →</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

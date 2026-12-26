@@ -78,4 +78,19 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
     @Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.shipper.id = :shipperId " +
            "AND o.paymentMethod = 'COD' AND o.status IN :statuses")
     BigDecimal sumCodCollected(@Param("shipperId") Long shipperId, @Param("statuses") Collection<OrderStatus> statuses);
+
+    // ===== Vendor (Store) =====
+
+    @EntityGraph(attributePaths = {"user", "shipper"})
+    @Query("SELECT o FROM Order o WHERE o.store.id = :storeId " +
+           "AND (:status IS NULL OR o.status = :status)")
+    Page<Order> findVendorOrders(@Param("storeId") Long storeId, @Param("status") OrderStatus status, Pageable pageable);
+
+    long countByStoreId(Long storeId);
+
+    long countByStoreIdAndStatus(Long storeId, OrderStatus status);
+
+    @Query("SELECT COALESCE(SUM(o.subtotal), 0), COALESCE(SUM(o.commissionAmount), 0), COALESCE(SUM(o.storeNetAmount), 0) " +
+           "FROM Order o WHERE o.store.id = :storeId AND o.status = com.utecommerce.entity.OrderStatus.DELIVERED")
+    Object[] sumVendorDeliveredFinancials(@Param("storeId") Long storeId);
 }

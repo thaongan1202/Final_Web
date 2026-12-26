@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<nav th:fragment="nav(activeTab)" class="bg-white border rounded-3 shadow-sm p-2 mb-4">
+    <div class="d-flex flex-wrap gap-1 align-items-center">
+        <a th:href="@{/vendor/dashboard}" class="btn btn-sm"
+           th:classappend="${activeTab == 'dashboard'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-speedometer2 me-1"></i>Tổng quan Shop
+        </a>
+        <a th:href="@{/vendor/store}" class="btn btn-sm"
+           th:classappend="${activeTab == 'store'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-shop me-1"></i>Trang chủ Shop
+        </a>
+        <a th:href="@{/vendor/products}" class="btn btn-sm"
+           th:classappend="${activeTab == 'products'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-box-seam me-1"></i>Sản phẩm Shop
+        </a>
+        <a th:href="@{/vendor/orders}" class="btn btn-sm"
+           th:classappend="${activeTab == 'orders'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-receipt me-1"></i>Đơn hàng Shop
+        </a>
+        <a th:href="@{/vendor/returns}" class="btn btn-sm"
+           th:classappend="${activeTab == 'returns'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-arrow-return-left me-1"></i>Đổi trả
+        </a>
+        <a th:href="@{/vendor/promotions}" class="btn btn-sm"
+           th:classappend="${activeTab == 'promotions'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-ticket-perforated me-1"></i>Khuyến mãi Shop
+        </a>
+        <a th:href="@{/vendor/revenue}" class="btn btn-sm"
+           th:classappend="${activeTab == 'revenue'} ? 'btn-primary fw-semibold' : 'btn-light text-dark'">
+            <i class="bi bi-cash-coin me-1"></i>Doanh thu Shop
+        </a>
+    </div>
+</nav>
+</body>
+</html>
