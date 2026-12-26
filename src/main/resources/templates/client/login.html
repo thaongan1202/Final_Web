@@ -30,10 +30,10 @@
 
                     <form th:action="@{/login}" method="post">
                         <div class="mb-3">
-                            <label class="form-label fw-semibold small">Email</label>
+                            <label class="form-label fw-semibold small">Username hoặc Gmail</label>
                             <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-envelope"></i></span>
-                                <input type="email" name="username" class="form-control" placeholder="name@example.com" required autofocus>
+                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
+                                <input type="text" name="username" class="form-control" placeholder="Username hoặc name@example.com" required autofocus autocomplete="username">
                             </div>
                         </div>
 
@@ -44,7 +44,10 @@
                             </div>
                             <div class="input-group">
                                 <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                <input type="password" name="password" class="form-control" placeholder="••••••••" required>
+                                <input type="password" name="password" id="loginPassword" class="form-control" placeholder="••••••••" required autocomplete="current-password">
+                                <button class="btn btn-outline-secondary" type="button" data-toggle-password="loginPassword" aria-label="Hiện mật khẩu">
+                                    <i class="bi bi-eye"></i>
+                                </button>
                             </div>
                         </div>
 
