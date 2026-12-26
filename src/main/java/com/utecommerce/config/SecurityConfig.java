@@ -27,7 +27,7 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .userDetailsService(userDetailsService)
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/ws-utecommerce/**", "/ws/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers("/ws-utecommerce/**", "/ws/**", "/api/v1/payments/**"))
             .authorizeHttpRequests(auth -> auth
                 // Tài nguyên tĩnh và các trang công khai
                 .requestMatchers(
@@ -47,7 +47,9 @@ public class SecurityConfig {
                     "/ws/**"
                 ).permitAll()
                 // Khu vực Quản trị viên & Manager (MVC + REST API)
-                .requestMatchers("/admin/**", "/manager/**", "/api/v1/admin/**").hasRole("ADMIN")
+                .requestMatchers("/admin/**", "/manager/**", "/api/v1/admin/**").hasAnyRole("ADMIN", "MANAGER")
+                // Đăng ký mở Shop dành cho mọi tài khoản đã đăng nhập
+                .requestMatchers("/vendor/register-store/**").authenticated()
                 // Khu vực Người bán (Vendor)
                 .requestMatchers("/vendor/**", "/api/v1/vendor/**").hasAnyRole("VENDOR", "ADMIN")
                 // Khu vực Shipper
