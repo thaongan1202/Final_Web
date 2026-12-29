@@ -2,7 +2,10 @@ package com.utecommerce.service.impl;
 
 import com.utecommerce.entity.NotificationType;
 import com.utecommerce.entity.OrderStatus;
+import com.utecommerce.event.OrderCancelRequestRejectedEvent;
+import com.utecommerce.event.OrderCancelRequestedEvent;
 import com.utecommerce.event.OrderCreatedEvent;
+import com.utecommerce.event.OrderShipperAssignedEvent;
 import com.utecommerce.event.OrderStatusChangedEvent;
 import com.utecommerce.event.ReturnDecisionEvent;
 import com.utecommerce.event.ReturnRequestedEvent;
@@ -72,7 +75,7 @@ public class NotificationEventListener {
                     event.userId(),
                     NotificationType.ORDER_STATUS_CHANGED,
                     event.orderId(),
-                    "/account/notifications",
+                    "/orders/" + event.orderCode(),
                     "Cập nhật đơn hàng #" + event.orderCode(),
                     "Đơn hàng " + event.orderCode() + " đã chuyển sang trạng thái: " + statusLabel + "." + extra
             );
@@ -109,7 +112,7 @@ public class NotificationEventListener {
                             order.getStore().getOwner().getId(),
                             NotificationType.RETURN_REQUESTED,
                             event.returnRequestId(),
-                            "/vendor/orders",
+                            "/vendor/returns",
                             "Yêu cầu đổi trả đơn #" + event.orderCode(),
                             "Khách hàng gửi yêu cầu đổi trả cho đơn #" + event.orderCode() + " của Shop bạn."
                     );
@@ -144,6 +147,69 @@ public class NotificationEventListener {
                             + (event.decisionNote() != null ? event.decisionNote() : "Không đạt điều kiện đổi trả")
             );
         }
+    }
+
+    @EventListener
+    public void handleOrderCancelRequested(OrderCancelRequestedEvent event) {
+        String shortReason = event.reason() != null ? event.reason() : "Khách yêu cầu hủy đơn";
+        notificationService.notifyAdmins(
+                NotificationType.ORDER_STATUS_CHANGED,
+                event.orderId(),
+                "/admin/orders/" + event.orderId(),
+                "Yêu cầu hủy đơn #" + event.orderCode(),
+                "Khách gửi yêu cầu hủy đơn #" + event.orderCode() + " (phản hồi trong 48h). Lý do: " + shortReason
+        );
+        if (event.storeOwnerId() != null) {
+            notificationService.notifyUser(
+                    event.storeOwnerId(),
+                    NotificationType.ORDER_STATUS_CHANGED,
+                    event.orderId(),
+                    "/vendor/orders",
+                    "Khách yêu cầu hủy đơn #" + event.orderCode(),
+                    "Đơn #" + event.orderCode() + " có yêu cầu hủy chờ duyệt trong 48h. Lý do: " + shortReason
+            );
+        }
+        if (event.shipperId() != null) {
+            notificationService.notifyUser(
+                    event.shipperId(),
+                    NotificationType.ORDER_STATUS_CHANGED,
+                    event.orderId(),
+                    "/shipper/orders?tab=DELIVERING",
+                    "Khách xin hủy đơn đang giao #" + event.orderCode(),
+                    "Đơn #" + event.orderCode() + " có yêu cầu hủy từ khách hàng. Lý do: " + shortReason
+            );
+        }
+    }
+
+    @EventListener
+    public void handleOrderCancelRequestRejected(OrderCancelRequestRejectedEvent event) {
+        if (event.customerId() == null) {
+            return;
+        }
+        notificationService.notifyUser(
+                event.customerId(),
+                NotificationType.ORDER_STATUS_CHANGED,
+                event.orderId(),
+                "/orders/" + event.orderCode(),
+                "Yêu cầu hủy đơn #" + event.orderCode() + " bị từ chối",
+                "Đơn hàng #" + event.orderCode() + " vẫn tiếp tục giao bình thường. Phản hồi: "
+                        + (event.responseNote() != null ? event.responseNote() : "Không thể hủy ở chặng hiện tại")
+        );
+    }
+
+    @EventListener
+    public void handleOrderShipperAssigned(OrderShipperAssignedEvent event) {
+        if (event.shipperId() == null) {
+            return;
+        }
+        notificationService.notifyUser(
+                event.shipperId(),
+                NotificationType.SHIPPER_ASSIGNED,
+                event.orderId(),
+                "/shipper/orders?tab=ASSIGNED",
+                "Bạn được phân công đơn #" + event.orderCode(),
+                "Hệ thống vừa phân công đơn hàng #" + event.orderCode() + " cho bạn chuẩn bị lấy hàng."
+        );
     }
 
     private String toStatusLabel(OrderStatus status) {

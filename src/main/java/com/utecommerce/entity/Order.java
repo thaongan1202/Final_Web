@@ -19,6 +19,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -102,6 +103,10 @@ public class Order extends BaseEntity {
     @Column(name = "shipping_address", nullable = false, length = 500)
     private String shippingAddress;
 
+    @Column(name = "address_edited", nullable = false)
+    @Builder.Default
+    private Boolean addressEdited = false;
+
     @Column(name = "order_note", length = 500)
     private String orderNote;
 
@@ -111,6 +116,28 @@ public class Order extends BaseEntity {
 
     @Column(name = "platform_voucher_code", length = 50)
     private String platformVoucherCode;
+
+    // Nghiệp vụ yêu cầu hủy đơn (tối đa 1 lần sau khi Shop xác nhận / đang vận chuyển)
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancel_request_status", length = 20)
+    @Builder.Default
+    private CancelRequestStatus cancelRequestStatus = CancelRequestStatus.NONE;
+
+    @Column(name = "cancel_request_reason", length = 500)
+    private String cancelRequestReason;
+
+    @Column(name = "cancel_request_response", length = 500)
+    private String cancelRequestResponse;
+
+    @Column(name = "cancel_requested_at")
+    private LocalDateTime cancelRequestedAt;
+
+    public enum CancelRequestStatus {
+        NONE,
+        PENDING,
+        APPROVED,
+        REJECTED
+    }
 
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default

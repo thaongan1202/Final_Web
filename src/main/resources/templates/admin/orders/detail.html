@@ -17,6 +17,32 @@
         <div class="col-lg-8">
             <div th:replace="~{fragments/order :: items(${order})}"></div>
 
+            <!-- Khung xử lý Yêu cầu hủy đơn của khách (nếu đang chờ duyệt 48h) -->
+            <div class="alert alert-warning rounded-3 border-warning p-4 mb-4"
+                 th:if="${order.cancelRequestStatus != null and order.cancelRequestStatus.name() == 'PENDING'}">
+                <h6 class="fw-bold mb-2"><i class="bi bi-exclamation-triangle-fill me-2"></i>Khách hàng đã gửi Yêu cầu Hủy Đơn (chờ phản hồi trong 48h)</h6>
+                <p class="small mb-3">
+                    <strong>Lý do khách gửi:</strong> <span th:text="${order.cancelRequestReason}"></span>
+                    <span class="text-muted ms-2" th:if="${order.cancelRequestedAt != null}"
+                          th:text="'(' + ${#temporals.format(order.cancelRequestedAt, 'dd/MM/yyyy HH:mm')} + ')'"></span>
+                </p>
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <form th:action="@{'/admin/orders/' + ${order.id} + '/cancel-request'}" method="post"
+                          onsubmit="return confirm('Chấp nhận hủy đơn và hoàn kho / hoàn tiền?');">
+                        <input type="hidden" name="approve" value="true">
+                        <input type="hidden" name="note" value="Quản trị viên chấp nhận yêu cầu hủy đơn">
+                        <button type="submit" class="btn btn-danger btn-sm fw-semibold">
+                            <i class="bi bi-check-circle me-1"></i>Chấp nhận hủy đơn
+                        </button>
+                    </form>
+                    <form th:action="@{'/admin/orders/' + ${order.id} + '/cancel-request'}" method="post" class="input-group input-group-sm" style="max-width: 360px;">
+                        <input type="hidden" name="approve" value="false">
+                        <input type="text" name="note" class="form-control" required maxlength="300" placeholder="Nhập lý do từ chối (VD: Đã tới trạm giao cuối)">
+                        <button type="submit" class="btn btn-dark">Từ chối (tiếp tục giao)</button>
+                    </form>
+                </div>
+            </div>
+
             <div class="bg-white p-4 rounded-3 shadow-sm border mb-4">
                 <h5 class="fw-bold mb-3">Xử lý đơn</h5>
                 <p class="text-muted small" th:if="${order.status.name() == 'PENDING_CONFIRMATION' and order.paymentMethod != 'COD' and order.paymentStatus != 'PAID'}">

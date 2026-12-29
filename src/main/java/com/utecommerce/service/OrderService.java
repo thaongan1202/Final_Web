@@ -44,11 +44,49 @@ public interface OrderService {
 
     List<User> getActiveShippers();
 
-    /** Khách tự hủy, chỉ khi đơn còn chờ xác nhận. */
+    /** Khách tự hủy trực tiếp khi đơn còn chờ xác nhận. */
     void cancelOrder(Long orderId, Long userId, String reason);
+
+    /**
+     * Nghiệp vụ hủy đơn chuẩn Shopee theo chặng:
+     * - PENDING_CONFIRMATION: hủy ngay lập tức.
+     * - CONFIRMED (đơn thường, không hỏa tốc, chưa bàn giao ĐVVC, không voucher đặc thù): hủy nhanh tự động.
+     * - CONFIRMED (hỏa tốc / dùng voucher) hoặc PROCESSING / READY_FOR_PICKUP / PICKED_UP / SHIPPED:
+     *   gửi tối đa 1 lần yêu cầu hủy chờ Shop/Admin xét duyệt trong 48h.
+     */
+    CancelOutcome requestOrderCancel(Long orderId, Long userId, String reason);
+
+    /** Shop / Admin / Shipper (nếu đang giao) duyệt chấp nhận hoặc từ chối yêu cầu hủy đơn của khách. */
+    Order resolveCancelRequest(Long orderId, Long actorUserId, boolean approve, String responseNote);
+
+    /** Hệ thống tự động duyệt yêu cầu hủy nếu Shop/Sàn không phản hồi quá 48 giờ và đơn chưa giao xong. */
+    void autoApproveOverdueCancelRequest(Long orderId);
+
+    enum CancelOutcome {
+        CANCELLED_IMMEDIATELY,
+        REQUEST_SUBMITTED
+    }
+
+    /** Chuyển trạng thái đơn sang RETURN_REQUESTED khi khách gửi yêu cầu đổi trả (gọi qua hợp đồng M3-M4). */
+    void markReturnRequested(Long orderId, Long userId);
+
+    /** Hoàn trạng thái đơn từ RETURN_REQUESTED về DELIVERED khi yêu cầu đổi trả bị từ chối. */
+    void revertReturnRequested(Long orderId, Long actorUserId, String reason);
 
     /** Hoàn tất trả hàng sau khi M4 duyệt: đơn thành RETURNED và hoàn tồn kho. Gọi lại lần hai không có tác dụng. */
     void completeReturn(Long orderId, Long actorUserId);
+
+    /** Khách hàng tự xác nhận đã nhận được hàng khi đơn đang giao (SHIPPED -> DELIVERED). */
+    Order confirmDeliveryByCustomer(Long orderId, Long userId);
+
+    /** Khách hàng sửa thông tin người nhận & địa chỉ giao hàng tối đa 1 lần khi đơn còn chờ xác nhận. */
+    Order updateShippingAddress(Long orderId, Long userId, String recipientName, String recipientPhone, String shippingAddress);
+
+    /** Đưa các sản phẩm còn hàng của đơn cũ vào lại giỏ hàng trong 1 lần bấm. */
+    ReorderResult reorderToCart(Long orderId, Long userId);
+
+    record ReorderResult(int addedCount, int skippedCount) {
+    }
 
     /** Hệ thống hủy đơn online quá hạn thanh toán. Không làm gì nếu đơn vừa được trả tiền. */
     void cancelIfStillUnpaid(Long orderId);

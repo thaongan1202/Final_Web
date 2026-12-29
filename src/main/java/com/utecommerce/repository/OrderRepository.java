@@ -57,6 +57,15 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
            "AND o.paymentMethod <> 'COD' AND o.paymentStatus = 'UNPAID' AND o.createdAt < :before")
     List<Long> findExpiredUnpaidOnlineOrderIds(@Param("before") LocalDateTime before);
 
+    /** Đơn có yêu cầu hủy từ khách quá 48h chưa phản hồi và chưa hoàn tất giao/hủy. */
+    @Query("SELECT o.id FROM Order o WHERE o.cancelRequestStatus = com.utecommerce.entity.Order$CancelRequestStatus.PENDING " +
+           "AND o.cancelRequestedAt < :before " +
+           "AND o.status NOT IN (com.utecommerce.entity.OrderStatus.DELIVERED, " +
+           "com.utecommerce.entity.OrderStatus.CANCELLED, " +
+           "com.utecommerce.entity.OrderStatus.RETURN_REQUESTED, " +
+           "com.utecommerce.entity.OrderStatus.RETURNED)")
+    List<Long> findExpiredPendingCancelRequestOrderIds(@Param("before") LocalDateTime before);
+
     // ===== Shipper =====
 
     @EntityGraph(attributePaths = "store")
