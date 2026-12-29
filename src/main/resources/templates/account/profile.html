@@ -1,82 +1,163 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Hồ sơ cá nhân - UTECommerce</title>
+</head>
 <body>
 <div id="main-content" class="container py-4">
-    <div class="row justify-content-center"><div class="col-lg-9">
-        <h3 class="fw-bold mb-4">Hồ sơ cá nhân</h3>
-        <div th:if="${errorMessage}" class="alert alert-danger" th:text="${errorMessage}"></div>
-        <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
-
-        <section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
-            <h5 class="fw-bold mb-3">Thông tin tài khoản</h5>
-            <div class="d-flex align-items-center gap-3 mb-3">
-                <img th:if="${profileUser.avatarUrl != null}" th:src="${profileUser.avatarUrl}" alt="Ảnh đại diện" class="rounded-circle object-fit-cover" width="72" height="72">
-                <i th:unless="${profileUser.avatarUrl != null}" class="bi bi-person-circle fs-1 text-primary"></i>
-                <div><div class="fw-semibold" th:text="${profileUser.username} ?: 'Tài khoản'">Username</div><div class="text-muted small" th:text="${profileUser.email}">email</div></div>
+    <div class="row g-4">
+        <!-- Account Sidebar Navigation -->
+        <div class="col-lg-3">
+            <div class="ute-detail-shell p-3 position-sticky" style="top: 90px;">
+                <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+                    <img th:if="${profileUser.avatarUrl != null}" th:src="${profileUser.avatarUrl}" alt="Ảnh đại diện"
+                         class="rounded-circle object-fit-cover border" width="52" height="52">
+                    <div th:unless="${profileUser.avatarUrl != null}"
+                         class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width: 52px; height: 52px; font-size: 1.25rem;"
+                         th:text="${profileUser.fullName != null and !profileUser.fullName.isEmpty() ? #strings.substring(profileUser.fullName, 0, 1).toUpperCase() : 'U'}">U</div>
+                    <div class="min-w-0">
+                        <div class="fw-bold text-truncate" th:text="${profileUser.fullName}">Khách hàng</div>
+                        <div class="text-muted small text-truncate" th:text="${profileUser.email}">email</div>
+                    </div>
+                </div>
+                <div class="list-group ute-account-nav">
+                    <a th:href="@{/profile}" class="list-group-item list-group-item-action active">
+                        <i class="bi bi-person me-2"></i>Hồ sơ &amp; Địa chỉ
+                    </a>
+                    <a th:href="@{/account/wallet}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-wallet2 me-2 text-success"></i>Ví UTECommerce</span>
+                        <span class="badge bg-success-subtle text-success rounded-pill"
+                              th:text="${@orderUi.money(profileUser.walletBalance)}">0đ</span>
+                    </a>
+                    <a th:href="@{/orders}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-box-seam me-2"></i>Đơn mua của tôi
+                    </a>
+                    <a th:href="@{/wishlist}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-heart me-2"></i>Sản phẩm yêu thích
+                    </a>
+                    <a th:href="@{/account/viewed}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-clock-history me-2"></i>Sản phẩm đã xem
+                    </a>
+                    <a th:href="@{/account/reviews}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-star me-2"></i>Đánh giá của tôi
+                    </a>
+                    <a th:href="@{/account/returns}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-arrow-counterclockwise me-2"></i>Yêu cầu đổi trả
+                    </a>
+                    <a th:href="@{/account/notifications}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-bell me-2"></i>Thông báo
+                    </a>
+                </div>
             </div>
-            <form th:action="@{/profile}" method="post" enctype="multipart/form-data" class="row g-3">
-                <div class="col-md-6"><label class="form-label">Họ tên</label><input class="form-control" name="fullName" th:value="${profileUser.fullName}" minlength="2" required></div>
-                <div class="col-md-6"><label class="form-label">Số điện thoại</label><input class="form-control" type="tel" name="phone" th:value="${profileUser.phone}"></div>
-                <div class="col-12"><label class="form-label">Ảnh đại diện</label><input class="form-control" type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif"><div class="form-text">Ảnh JPG, PNG, WEBP hoặc GIF, tối đa 5 MB.</div></div>
-                <div class="col-12"><button class="btn btn-primary" type="submit">Lưu hồ sơ</button></div>
-            </form>
-        </div></section>
+        </div>
 
-        <section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
-            <h5 class="fw-bold mb-3">Đổi Gmail</h5>
-            <p class="text-muted small">Gmail mới chỉ được cập nhật sau khi nhập đúng OTP gửi đến Gmail đó.</p>
-            <form th:action="@{/profile/email/request}" method="post" class="row g-2 align-items-end">
-                <div class="col-md-8"><label class="form-label">Gmail mới</label><input class="form-control" type="email" name="newEmail" required></div>
-                <div class="col-md-4"><button class="btn btn-outline-primary w-100" type="submit">Gửi OTP</button></div>
-            </form>
-            <form th:if="${pendingEmail != null}" th:action="@{/profile/email/confirm}" method="post" class="row g-2 align-items-end mt-2">
-                <div class="col-md-8"><label class="form-label">OTP gửi đến <span th:text="${pendingEmail}"></span></label><input class="form-control" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
-                <div class="col-md-4"><button class="btn btn-primary w-100" type="submit">Xác nhận Gmail</button></div>
-            </form>
-        </div></section>
+        <!-- Main Profile Forms -->
+        <div class="col-lg-9">
+            <h3 class="fw-bold mb-3">Hồ Sơ Cá Nhân &amp; Sổ Địa Chỉ</h3>
+            <div th:if="${errorMessage}" class="alert alert-danger rounded-3 small" th:text="${errorMessage}"></div>
+            <div th:if="${successMessage}" class="alert alert-success rounded-3 small" th:text="${successMessage}"></div>
 
-        <section class="card border-0 shadow-sm mb-4"><div class="card-body p-4">
-            <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-primary me-2"></i>Sổ địa chỉ nhận hàng (<span th:text="${addresses != null ? addresses.size() : 0}">0</span>)</h5>
-
-            <div th:if="${addresses != null and !addresses.isEmpty()}" class="list-group mb-4">
-                <div th:each="addr : ${addresses}" class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <section class="ute-detail-shell p-4 mb-4">
+                <h5 class="fw-bold mb-3">Thông tin tài khoản</h5>
+                <div class="d-flex align-items-center gap-3 mb-4">
+                    <img id="profileAvatarPreview"
+                         th:src="${profileUser.avatarUrl != null ? profileUser.avatarUrl : ''}"
+                         th:classappend="${profileUser.avatarUrl == null} ? 'd-none' : ''"
+                         alt="Ảnh đại diện"
+                         class="rounded-circle object-fit-cover border shadow-sm" width="76" height="76">
+                    <i id="profileAvatarPlaceholder"
+                       th:if="${profileUser.avatarUrl == null}"
+                       class="bi bi-person-circle text-primary" style="font-size: 4.2rem; line-height: 1;"></i>
                     <div>
-                        <div class="fw-semibold">
-                            <span th:text="${addr.recipientName}"></span> · <span class="text-muted" th:text="${addr.phone}"></span>
-                            <span th:if="${addr.isDefault}" class="badge bg-primary-subtle text-primary ms-2">Mặc định</span>
+                        <div class="fw-bold" th:text="${profileUser.username} ?: 'Tài khoản'">Username</div>
+                        <div class="text-muted small" th:text="${profileUser.email}">email</div>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <span class="badge bg-success-subtle text-success rounded-pill">
+                                <i class="bi bi-patch-check-fill me-1"></i>Email đã xác thực
+                            </span>
+                            <a th:href="@{/account/wallet}" class="badge bg-dark text-white text-decoration-none rounded-pill px-3 py-2">
+                                <i class="bi bi-wallet2 me-1"></i>Ví: <span th:text="${@orderUi.money(profileUser.walletBalance)}">0đ</span>
+                            </a>
                         </div>
-                        <div class="small text-muted"
-                             th:text="${addr.street} + ', ' + ${addr.ward} + ', ' + ${addr.district} + ', ' + ${addr.province}"></div>
-                    </div>
-                    <div class="d-flex gap-1">
-                        <form th:if="${!addr.isDefault}" th:action="@{'/profile/addresses/' + ${addr.id} + '/default'}" method="post" class="d-inline">
-                            <button type="submit" class="btn btn-sm btn-outline-primary">Đặt mặc định</button>
-                        </form>
-                        <form th:action="@{'/profile/addresses/' + ${addr.id} + '/delete'}" method="post" class="d-inline"
-                              onsubmit="return confirm('Xóa địa chỉ nhận hàng này?');">
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Xóa</button>
-                        </form>
                     </div>
                 </div>
-            </div>
+                <form th:action="@{/profile}" method="post" enctype="multipart/form-data" class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Họ tên</label>
+                        <input class="form-control" name="fullName" th:value="${profileUser.fullName}" minlength="2" required>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-semibold">Số điện thoại</label>
+                        <input class="form-control" type="tel" name="phone" th:value="${profileUser.phone}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold" for="profileAvatarInput">Ảnh đại diện (xem trước ngay khi chọn)</label>
+                        <input id="profileAvatarInput" class="form-control" type="file" name="avatar" accept="image/jpeg,image/png,image/webp,image/gif">
+                        <div class="form-text">Ảnh JPG, PNG, WEBP hoặc GIF, tối đa 5 MB.</div>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-ute-navy px-4 py-2" type="submit">Lưu thay đổi hồ sơ</button>
+                    </div>
+                </form>
+            </section>
 
-            <h6 class="fw-bold mb-2">Thêm địa chỉ nhận hàng mới</h6>
-            <form th:action="@{/profile/addresses}" method="post" class="row g-3">
-                <div class="col-md-6"><label class="form-label small">Người nhận</label><input class="form-control form-control-sm" name="recipientName" required></div>
-                <div class="col-md-6"><label class="form-label small">Số điện thoại nhận hàng</label><input class="form-control form-control-sm" name="phone" required></div>
-                <div class="col-md-4"><label class="form-label small">Tỉnh/Thành phố</label><input class="form-control form-control-sm" name="province" required></div>
-                <div class="col-md-4"><label class="form-label small">Quận/Huyện</label><input class="form-control form-control-sm" name="district" required></div>
-                <div class="col-md-4"><label class="form-label small">Phường/Xã</label><input class="form-control form-control-sm" name="ward" required></div>
-                <div class="col-12"><label class="form-label small">Địa chỉ đường, số nhà</label><input class="form-control form-control-sm" name="street" required></div>
-                <div class="col-12 form-check ms-2">
-                    <input class="form-check-input" type="checkbox" name="makeDefault" value="true" id="makeDefaultAddr">
-                    <label class="form-check-label small" for="makeDefaultAddr">Đặt làm địa chỉ mặc định</label>
+            <section class="ute-detail-shell p-4 mb-4">
+                <h5 class="fw-bold mb-2">Đổi Gmail tài khoản</h5>
+                <p class="text-muted small mb-3">Gmail mới chỉ được cập nhật sau khi nhập đúng mã OTP gửi đến Gmail đó.</p>
+                <form th:action="@{/profile/email/request}" method="post" class="row g-2 align-items-end">
+                    <div class="col-md-8"><label class="form-label small fw-semibold">Gmail mới</label><input class="form-control" type="email" name="newEmail" required></div>
+                    <div class="col-md-4"><button class="btn btn-outline-primary rounded-pill w-100 py-2" type="submit">Gửi OTP xác nhận</button></div>
+                </form>
+                <form th:if="${pendingEmail != null}" th:action="@{/profile/email/confirm}" method="post" class="row g-2 align-items-end mt-2">
+                    <div class="col-md-8"><label class="form-label small fw-semibold">OTP gửi đến <span th:text="${pendingEmail}"></span></label><input class="form-control" name="otp" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required></div>
+                    <div class="col-md-4"><button class="btn btn-ute-cta w-100 py-2" type="submit">Xác nhận Gmail</button></div>
+                </form>
+            </section>
+
+            <section class="ute-detail-shell p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Sổ địa chỉ nhận hàng (<span th:text="${addresses != null ? addresses.size() : 0}">0</span>)</h5>
+
+                <div th:if="${addresses != null and !addresses.isEmpty()}" class="vstack gap-2 mb-4">
+                    <div th:each="addr : ${addresses}" class="p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light">
+                        <div>
+                            <div class="fw-bold">
+                                <span th:text="${addr.recipientName}"></span> · <span class="text-muted fw-normal" th:text="${addr.phone}"></span>
+                                <span th:if="${addr.isDefault}" class="badge bg-dark text-white rounded-pill ms-2">Mặc định</span>
+                            </div>
+                            <div class="small text-secondary mt-1"
+                                 th:text="${addr.street} + ', ' + ${addr.ward} + ', ' + ${addr.district} + ', ' + ${addr.province}"></div>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <form th:if="${!addr.isDefault}" th:action="@{'/profile/addresses/' + ${addr.id} + '/default'}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Đặt mặc định</button>
+                            </form>
+                            <form th:action="@{'/profile/addresses/' + ${addr.id} + '/delete'}" method="post" class="d-inline"
+                                  onsubmit="return confirm('Xóa địa chỉ nhận hàng này?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Xóa</button>
+                            </form>
+                        </div>
+                    </div>
                 </div>
-                <div class="col-12"><button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-plus-circle me-1"></i>Thêm địa chỉ mới</button></div>
-            </form>
-        </div></section>
-    </div></div>
+
+                <h6 class="fw-bold mb-2">Thêm địa chỉ nhận hàng mới</h6>
+                <form th:action="@{/profile/addresses}" method="post" class="row g-3">
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Người nhận</label><input class="form-control form-control-sm" name="recipientName" required></div>
+                    <div class="col-md-6"><label class="form-label small fw-semibold">Số điện thoại nhận hàng</label><input class="form-control form-control-sm" name="phone" required></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Tỉnh/Thành phố</label><input class="form-control form-control-sm" name="province" required></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Quận/Huyện</label><input class="form-control form-control-sm" name="district" required></div>
+                    <div class="col-md-4"><label class="form-label small fw-semibold">Phường/Xã</label><input class="form-control form-control-sm" name="ward" required></div>
+                    <div class="col-12"><label class="form-label small fw-semibold">Địa chỉ đường, số nhà</label><input class="form-control form-control-sm" name="street" required></div>
+                    <div class="col-12 form-check ms-2">
+                        <input class="form-check-input" type="checkbox" name="makeDefault" value="true" id="makeDefaultAddr">
+                        <label class="form-check-label small" for="makeDefaultAddr">Đặt làm địa chỉ mặc định</label>
+                    </div>
+                    <div class="col-12"><button class="btn btn-ute-navy btn-sm px-4 py-2" type="submit"><i class="bi bi-plus-circle me-1"></i>Thêm địa chỉ mới</button></div>
+                </form>
+            </section>
+        </div>
+    </div>
 </div>
 </body>
 </html>
