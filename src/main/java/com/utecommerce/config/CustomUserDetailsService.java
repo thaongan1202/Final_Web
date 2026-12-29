@@ -25,18 +25,15 @@ public class CustomUserDetailsService implements UserDetailsService {
                 : userRepository.findByUsernameIgnoreCase(identity))
                 .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản: " + identity));
 
-        if (!Boolean.TRUE.equals(user.getActive())) {
-            throw new UsernameNotFoundException("Tài khoản của bạn đã bị khóa hoặc chưa kích hoạt!");
-        }
-        if (Boolean.FALSE.equals(user.getEmailVerified())) {
-            throw new UsernameNotFoundException("Tài khoản chưa xác thực mã OTP qua Email!");
-        }
+        boolean active = Boolean.TRUE.equals(user.getActive());
+        boolean verified = !Boolean.FALSE.equals(user.getEmailVerified());
 
-        return new org.springframework.security.core.userdetails.User(
-                user.getEmail(),
-                user.getPassword(),
-                Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name()))
-        );
+        return org.springframework.security.core.userdetails.User
+                .withUsername(user.getEmail())
+                .password(user.getPassword())
+                .authorities(Collections.singletonList(new SimpleGrantedAuthority(user.getRole().name())))
+                .disabled(!active || !verified)
+                .build();
     }
 }
 

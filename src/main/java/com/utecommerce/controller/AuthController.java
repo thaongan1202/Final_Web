@@ -26,10 +26,19 @@ public class AuthController {
     @GetMapping("/login")
     public String login(
             @RequestParam(value = "error", required = false) String error,
+            @RequestParam(value = "unverified", required = false) String unverified,
+            @RequestParam(value = "locked", required = false) String locked,
+            @RequestParam(value = "email", required = false) String email,
             @RequestParam(value = "logout", required = false) String logout,
             Model model
     ) {
-        if (error != null) {
+        if (unverified != null) {
+            model.addAttribute("unverifiedEmail", email != null ? email.trim() : "");
+            model.addAttribute("errorMessage",
+                    "Tài khoản chưa kích hoạt OTP qua Email! Vui lòng xác thực OTP hoặc đăng ký lại.");
+        } else if (locked != null) {
+            model.addAttribute("errorMessage", "Tài khoản của bạn hiện đang bị tạm khóa.");
+        } else if (error != null) {
             model.addAttribute("errorMessage", "Username/Gmail hoặc mật khẩu không chính xác!");
         }
         if (logout != null) {

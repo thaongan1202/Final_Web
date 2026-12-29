@@ -20,6 +20,11 @@
                     <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show small" role="alert">
                         <i class="bi bi-exclamation-triangle-fill me-2"></i>
                         <span th:text="${errorMessage}"></span>
+                        <div th:if="${unverifiedEmail != null}" class="mt-2">
+                            <a th:href="@{/verify-otp(email=${unverifiedEmail})}" class="btn btn-sm btn-warning text-dark fw-semibold">
+                                <i class="bi bi-envelope-check me-1"></i>Xác thực OTP ngay
+                            </a>
+                        </div>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
                     <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show small" role="alert">
