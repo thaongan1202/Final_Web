@@ -20,11 +20,13 @@ import com.utecommerce.service.AdminMarketplaceService;
 import com.utecommerce.service.CustomerEngagementService;
 import com.utecommerce.service.UserService;
 import com.utecommerce.service.VendorService;
+import com.utecommerce.service.impl.UnverifiedAccountScheduler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -32,14 +34,21 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.math.BigDecimal;
+import java.sql.Timestamp;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
@@ -62,6 +71,10 @@ class VendorAndCustomerFeaturesIntegrationTest {
     private AdminMarketplaceService adminMarketplaceService;
     @Autowired
     private CustomerEngagementService engagementService;
+    @Autowired
+    private UnverifiedAccountScheduler unverifiedAccountScheduler;
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
 
     private MockMvc mockMvc;
 
@@ -187,5 +200,103 @@ class VendorAndCustomerFeaturesIntegrationTest {
                     .andExpect(status().isOk());
         }
         mockMvc.perform(get("/verify-otp")).andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("FEAT-T04: Unverified login redirects cleanly and re-registering an unverified email succeeds & activates")
+    void unverifiedLoginAndReRegistrationFlow() throws Exception {
+        String uid = UUID.randomUUID().toString().substring(0, 8);
+        String email = "recheck-" + uid + "@gmail.com";
+
+        mockMvc.perform(post("/register").with(csrf())
+                        .param("username", "first" + uid)
+                        .param("fullName", "Lần Đầu Chưa Xác Thực")
+                        .param("email", email)
+                        .param("phone", "0901112223")
+                        .param("password", "secret123")
+                        .param("confirmPassword", "secret123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/verify-otp?email=*"));
+
+        assertThat(userRepository.findByEmail(email)).isPresent()
+                .get()
+                .satisfies(u -> assertThat(u.getEmailVerified()).isFalse());
+
+        // Attempting to login before verifying OTP sends user back to /login?unverified=true&email=...
+        mockMvc.perform(post("/login").with(csrf())
+                        .param("username", email)
+                        .param("password", "secret123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/login?unverified=true&email=*"));
+
+        mockMvc.perform(get("/login").param("unverified", "true").param("email", email))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Xác thực OTP ngay")));
+
+        // Customer returns days later and registers again with the exact same Gmail
+        mockMvc.perform(post("/register").with(csrf())
+                        .param("username", "second" + uid)
+                        .param("fullName", "Đăng Ký Lại Thành Công")
+                        .param("email", email)
+                        .param("phone", "0909998887")
+                        .param("password", "newpass123")
+                        .param("confirmPassword", "newpass123"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("/verify-otp?email=*"));
+
+        User replaced = userRepository.findByEmail(email).orElseThrow();
+        assertThat(replaced.getUsername()).isEqualTo("second" + uid);
+        assertThat(replaced.getEmailVerified()).isFalse();
+
+        OtpToken freshOtp = otpTokenRepository
+                .findTopByEmailAndOtpTypeAndUsedFalseOrderByCreatedAtDesc(email, OtpType.REGISTER)
+                .orElseThrow();
+        assertThat(accountIdentityService.verifyRegistrationOtp(email, freshOtp.getOtpCode())).isTrue();
+        assertThat(userRepository.findByEmail(email).orElseThrow().getEmailVerified()).isTrue();
+    }
+
+    @Test
+    @DisplayName("FEAT-T05: UnverifiedAccountScheduler deletes expired unverified accounts and keeps verified accounts")
+    void expiredUnverifiedAccountsArePurged() {
+        String uid = UUID.randomUUID().toString().substring(0, 8);
+        String expiredEmail = "expired-" + uid + "@gmail.com";
+
+        RegisterRequest req = new RegisterRequest();
+        req.setUsername("exp" + uid);
+        req.setFullName("Tài Khoản Hết Hạn");
+        req.setEmail(expiredEmail);
+        req.setPhone("0905556667");
+        req.setPassword("secret123");
+        req.setConfirmPassword("secret123");
+
+        User unverified = userService.register(req);
+        jdbcTemplate.update(
+                "UPDATE users SET created_at = ? WHERE id = ?",
+                Timestamp.valueOf(LocalDateTime.now().minusHours(2)),
+                unverified.getId()
+        );
+
+        int purged = unverifiedAccountScheduler.purgeExpiredUnverifiedAccounts();
+        assertThat(purged).isGreaterThanOrEqualTo(1);
+        assertThat(userRepository.findByEmail(expiredEmail)).isEmpty();
+        assertThat(userRepository.findByEmail("admin@utecommerce.com")).isPresent();
+    }
+
+    @Test
+    @DisplayName("FEAT-T06: Static JS for password toggle & product variant picker are served and product detail renders 200 OK")
+    void staticJsAndProductDetailRender() throws Exception {
+        mockMvc.perform(get("/js/main.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-toggle-password")));
+
+        mockMvc.perform(get("/js/catalog-detail.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("size-option-btn")))
+                .andExpect(content().string(containsString("qtyIncreaseBtn")));
+
+        mockMvc.perform(get("/products/ao-thun-nam-cotton-oversize-ute"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/js/catalog-detail.js")))
+                .andExpect(content().string(containsString("selectedVariantId")));
     }
 }
