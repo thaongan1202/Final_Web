@@ -1,14 +1,23 @@
 package com.utecommerce.config;
 
+import com.utecommerce.entity.User;
+import com.utecommerce.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Optional;
 
 @Configuration
 @EnableWebSecurity
@@ -17,6 +26,7 @@ import org.springframework.security.web.SecurityFilterChain;
 public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
+    private final UserRepository userRepository;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -70,7 +80,7 @@ public class SecurityConfig {
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
                 .defaultSuccessUrl("/", false)
-                .failureUrl("/login?error=true")
+                .failureHandler(authenticationFailureHandler())
                 .permitAll()
             )
             .rememberMe(remember -> remember
@@ -86,5 +96,27 @@ public class SecurityConfig {
             );
 
         return http.build();
+    }
+
+    @Bean
+    public AuthenticationFailureHandler authenticationFailureHandler() {
+        return (request, response, exception) -> {
+            if (exception instanceof DisabledException) {
+                String login = request.getParameter("username");
+                String identity = login == null ? "" : login.trim();
+                Optional<User> userOpt = identity.contains("@")
+                        ? userRepository.findByEmail(identity.toLowerCase(Locale.ROOT))
+                        : userRepository.findByUsernameIgnoreCase(identity);
+                if (userOpt.isPresent() && Boolean.TRUE.equals(userOpt.get().getActive())
+                        && Boolean.FALSE.equals(userOpt.get().getEmailVerified())) {
+                    String encodedEmail = URLEncoder.encode(userOpt.get().getEmail(), StandardCharsets.UTF_8);
+                    response.sendRedirect("/login?unverified=true&email=" + encodedEmail);
+                    return;
+                }
+                response.sendRedirect("/login?locked=true");
+                return;
+            }
+            response.sendRedirect("/login?error=true");
+        };
     }
 }

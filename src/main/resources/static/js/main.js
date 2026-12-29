@@ -240,34 +240,8 @@ function showToast(title, message, linkUrl) {
     }
 }
 
-// ===== Password Visibility Toggle & Brief Character Peek =====
+// ===== Password Brief Character Peek (Eye toggle is already wired at top) =====
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('[data-toggle-password]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const targetId = btn.getAttribute('data-toggle-password');
-            const input = targetId ? document.getElementById(targetId) : null;
-            if (!input) return;
-
-            const icon = btn.querySelector('i');
-            if (input.type === 'password') {
-                input.type = 'text';
-                if (icon) {
-                    icon.classList.remove('bi-eye');
-                    icon.classList.add('bi-eye-slash');
-                }
-                btn.setAttribute('aria-label', 'Ẩn mật khẩu');
-            } else {
-                input.type = 'password';
-                if (icon) {
-                    icon.classList.remove('bi-eye-slash');
-                    icon.classList.add('bi-eye');
-                }
-                btn.setAttribute('aria-label', 'Hiện mật khẩu');
-            }
-        });
-    });
-
-    // Mobile-style brief character peek (750ms) when typing in masked password fields
     document.querySelectorAll('input[type="password"]').forEach(function (input) {
         const container = input.closest('.input-group') || input.parentElement;
         if (!container) return;

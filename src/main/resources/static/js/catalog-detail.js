@@ -1,0 +1,203 @@
+/**
+ * UTECommerce Product Detail - Interactive Variant Picker, Quantity Controls & Image Gallery
+ */
+document.addEventListener('DOMContentLoaded', function () {
+    const mainImage = document.getElementById('mainProductImage');
+    const thumbButtons = document.querySelectorAll('.gallery-thumb-btn');
+
+    thumbButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const url = btn.getAttribute('data-image-url');
+            const alt = btn.getAttribute('data-alt');
+            if (mainImage && url) {
+                mainImage.src = url;
+                if (alt) mainImage.alt = alt;
+            }
+            thumbButtons.forEach(function (other) {
+                other.classList.remove('border-primary', 'border-2');
+            });
+            btn.classList.add('border-primary', 'border-2');
+        });
+    });
+
+    const variantItems = Array.from(document.querySelectorAll('.variant-data-item')).map(function (el) {
+        return {
+            id: el.getAttribute('data-id') || '',
+            sku: el.getAttribute('data-sku') || '',
+            size: el.getAttribute('data-size') || '',
+            color: el.getAttribute('data-color') || '',
+            price: Number(el.getAttribute('data-price') || 0),
+            stock: Number(el.getAttribute('data-stock') || 0)
+        };
+    });
+
+    const sizeButtons = Array.from(document.querySelectorAll('.size-option-btn'));
+    const colorButtons = Array.from(document.querySelectorAll('.color-option-btn'));
+    const variantIdInput = document.getElementById('selectedVariantId');
+    const skuBadge = document.getElementById('variantSkuBadge');
+    const stockBadge = document.getElementById('variantStockBadge');
+    const stockText = document.getElementById('variantStockText');
+    const priceDisplay = document.getElementById('variantPriceDisplay');
+    const variantAlert = document.getElementById('variantAlert');
+    const qtyInput = document.getElementById('quantityInput');
+    const qtyDecBtn = document.getElementById('qtyDecreaseBtn');
+    const qtyIncBtn = document.getElementById('qtyIncreaseBtn');
+    const addToCartBtn = document.getElementById('addToCartBtn');
+
+    if (variantItems.length === 0) {
+        wireQuantityControls(function () { return 99; });
+        return;
+    }
+
+    const vndFormatter = new Intl.NumberFormat('vi-VN');
+    const initialVariant = variantItems.find(function (v) { return v.stock > 0; }) || variantItems[0];
+    let selectedSize = initialVariant.size;
+    let selectedColor = initialVariant.color;
+    let currentVariant = initialVariant;
+
+    function findVariant(size, color) {
+        return variantItems.find(function (v) {
+            return (!size || v.size === size) && (!color || v.color === color);
+        });
+    }
+
+    function updateVariantUI() {
+        currentVariant = findVariant(selectedSize, selectedColor) || null;
+
+        sizeButtons.forEach(function (btn) {
+            const sz = btn.getAttribute('data-size');
+            const isSelected = sz === selectedSize;
+            btn.classList.toggle('btn-primary', isSelected);
+            btn.classList.toggle('text-white', isSelected);
+            btn.classList.toggle('btn-outline-secondary', !isSelected);
+
+            const hasAnyInStock = variantItems.some(function (v) {
+                return v.size === sz && v.stock > 0;
+            });
+            btn.classList.toggle('opacity-50', !hasAnyInStock);
+        });
+
+        colorButtons.forEach(function (btn) {
+            const col = btn.getAttribute('data-color');
+            const isSelected = col === selectedColor;
+            btn.classList.toggle('btn-primary', isSelected);
+            btn.classList.toggle('text-white', isSelected);
+            btn.classList.toggle('btn-outline-secondary', !isSelected);
+
+            const hasMatchInSize = variantItems.some(function (v) {
+                return (!selectedSize || v.size === selectedSize) && v.color === col && v.stock > 0;
+            });
+            btn.classList.toggle('opacity-50', !hasMatchInSize);
+        });
+
+        if (!currentVariant) {
+            if (variantIdInput) variantIdInput.value = '';
+            if (variantAlert) {
+                variantAlert.textContent = 'Phân loại Size/Màu bạn chọn hiện không khả dụng. Vui lòng chọn phân loại khác.';
+                variantAlert.classList.remove('d-none');
+            }
+            if (addToCartBtn) addToCartBtn.disabled = true;
+            return;
+        }
+
+        if (variantAlert) {
+            if (currentVariant.stock <= 0) {
+                variantAlert.textContent = 'Phân loại "' + currentVariant.size + ' / ' + currentVariant.color + '" hiện tạm hết hàng.';
+                variantAlert.classList.remove('d-none');
+            } else {
+                variantAlert.classList.add('d-none');
+            }
+        }
+
+        if (variantIdInput) variantIdInput.value = currentVariant.id;
+        if (skuBadge) skuBadge.textContent = 'SKU: ' + currentVariant.sku;
+        if (priceDisplay && !Number.isNaN(currentVariant.price)) {
+            priceDisplay.textContent = vndFormatter.format(currentVariant.price) + ' đ';
+        }
+
+        const inStock = currentVariant.stock > 0;
+        if (stockBadge) {
+            stockBadge.className = inStock ? 'text-success fw-semibold' : 'text-danger fw-semibold';
+            const icon = stockBadge.querySelector('i');
+            if (icon) icon.className = inStock ? 'bi bi-check-circle me-1' : 'bi bi-x-circle me-1';
+        }
+        if (stockText) {
+            stockText.textContent = inStock
+                ? 'Còn hàng (' + currentVariant.stock + ' sản phẩm)'
+                : 'Tạm hết hàng';
+        }
+
+        if (addToCartBtn) {
+            addToCartBtn.disabled = !inStock;
+            const span = addToCartBtn.querySelector('span');
+            if (span) span.textContent = inStock ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng';
+        }
+
+        if (qtyInput) {
+            const maxAllowed = Math.max(1, currentVariant.stock);
+            qtyInput.max = String(maxAllowed);
+            const currentVal = parseInt(qtyInput.value, 10) || 1;
+            qtyInput.value = String(Math.min(Math.max(1, currentVal), maxAllowed));
+        }
+    }
+
+    sizeButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const clickedSize = btn.getAttribute('data-size');
+            selectedSize = clickedSize;
+            if (!findVariant(selectedSize, selectedColor)) {
+                const fallback = variantItems.find(function (v) { return v.size === selectedSize && v.stock > 0; })
+                    || variantItems.find(function (v) { return v.size === selectedSize; });
+                if (fallback) selectedColor = fallback.color;
+            }
+            updateVariantUI();
+        });
+    });
+
+    colorButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const clickedColor = btn.getAttribute('data-color');
+            selectedColor = clickedColor;
+            if (!findVariant(selectedSize, selectedColor)) {
+                const fallback = variantItems.find(function (v) { return v.color === selectedColor && v.stock > 0; })
+                    || variantItems.find(function (v) { return v.color === selectedColor; });
+                if (fallback) selectedSize = fallback.size;
+            }
+            updateVariantUI();
+        });
+    });
+
+    function wireQuantityControls(getMaxStock) {
+        if (!qtyInput) return;
+
+        function clampQuantity(nextVal) {
+            const maxStock = Math.max(1, getMaxStock());
+            let parsed = parseInt(nextVal, 10);
+            if (Number.isNaN(parsed) || parsed < 1) parsed = 1;
+            if (parsed > maxStock) parsed = maxStock;
+            qtyInput.value = String(parsed);
+        }
+
+        if (qtyDecBtn) {
+            qtyDecBtn.addEventListener('click', function () {
+                const current = parseInt(qtyInput.value, 10) || 1;
+                clampQuantity(current - 1);
+            });
+        }
+        if (qtyIncBtn) {
+            qtyIncBtn.addEventListener('click', function () {
+                const current = parseInt(qtyInput.value, 10) || 1;
+                clampQuantity(current + 1);
+            });
+        }
+        qtyInput.addEventListener('change', function () {
+            clampQuantity(qtyInput.value);
+        });
+    }
+
+    wireQuantityControls(function () {
+        return currentVariant ? Math.max(1, currentVariant.stock) : 99;
+    });
+
+    updateVariantUI();
+});
