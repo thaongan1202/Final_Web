@@ -23,7 +23,7 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/admin/media")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 @RequiredArgsConstructor
 public class AdminMediaController {
 

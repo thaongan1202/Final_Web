@@ -33,7 +33,7 @@ import java.util.List;
 
 @Controller
 @RequestMapping("/admin/catalog-products")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 @RequiredArgsConstructor
 public class AdminProductController {
 
