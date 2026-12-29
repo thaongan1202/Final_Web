@@ -77,7 +77,7 @@ public class DataInitializer implements CommandLineRunner {
                     .name("Áo Thun & Polo")
                     .slug("ao-thun-polo")
                     .description("Các mẫu áo thun thời trang nam nữ thoáng mát")
-                    .imageUrl("https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200")
+                    .imageUrl("https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400")
                     .active(true)
                     .build());
 
@@ -120,7 +120,7 @@ public class DataInitializer implements CommandLineRunner {
 
             ProductImage img1 = ProductImage.builder()
                     .product(p1)
-                    .secureUrl("https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600")
+                    .secureUrl("https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700")
                     .isPrimary(true)
                     .altText("Áo thun UTE")
                     .sortOrder(1)
