@@ -116,26 +116,82 @@
                 </form>
             </section>
 
+            <section class="ute-detail-shell p-4 mb-4">
+                <h5 class="fw-bold mb-2"><i class="bi bi-shield-lock me-2 text-primary"></i>Đổi mật khẩu tài khoản</h5>
+                <p class="text-muted small mb-3">Nên sử dụng mật khẩu tối thiểu 6 ký tự kết hợp chữ và số để bảo vệ tài khoản.</p>
+                <form th:action="@{/profile/change-password}" method="post" class="row g-3">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold" for="currentPassword">Mật khẩu hiện tại</label>
+                        <div class="input-group">
+                            <input id="currentPassword" type="password" name="currentPassword" class="form-control" required>
+                            <button class="btn btn-outline-secondary password-toggle-btn" type="button" data-target="#currentPassword" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold" for="newPassword">Mật khẩu mới</label>
+                        <div class="input-group">
+                            <input id="newPassword" type="password" name="newPassword" class="form-control" minlength="6" required>
+                            <button class="btn btn-outline-secondary password-toggle-btn" type="button" data-target="#newPassword" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold" for="confirmPassword">Xác nhận mật khẩu mới</label>
+                        <div class="input-group">
+                            <input id="confirmPassword" type="password" name="confirmPassword" class="form-control" minlength="6" required>
+                            <button class="btn btn-outline-secondary password-toggle-btn" type="button" data-target="#confirmPassword" aria-label="Hiện/ẩn mật khẩu">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-ute-navy px-4 py-2" type="submit">Cập nhật mật khẩu</button>
+                    </div>
+                </form>
+            </section>
+
             <section class="ute-detail-shell p-4">
                 <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Sổ địa chỉ nhận hàng (<span th:text="${addresses != null ? addresses.size() : 0}">0</span>)</h5>
 
                 <div th:if="${addresses != null and !addresses.isEmpty()}" class="vstack gap-2 mb-4">
-                    <div th:each="addr : ${addresses}" class="p-3 rounded-3 border d-flex flex-wrap justify-content-between align-items-center gap-2 bg-light">
-                        <div>
-                            <div class="fw-bold">
-                                <span th:text="${addr.recipientName}"></span> · <span class="text-muted fw-normal" th:text="${addr.phone}"></span>
-                                <span th:if="${addr.isDefault}" class="badge bg-dark text-white rounded-pill ms-2">Mặc định</span>
+                    <div th:each="addr : ${addresses}" class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <div class="fw-bold">
+                                    <span th:text="${addr.recipientName}"></span> · <span class="text-muted fw-normal" th:text="${addr.phone}"></span>
+                                    <span th:if="${addr.isDefault}" class="badge bg-dark text-white rounded-pill ms-2">Mặc định</span>
+                                </div>
+                                <div class="small text-secondary mt-1"
+                                     th:text="${addr.street} + ', ' + ${addr.ward} + ', ' + ${addr.district} + ', ' + ${addr.province}"></div>
                             </div>
-                            <div class="small text-secondary mt-1"
-                                 th:text="${addr.street} + ', ' + ${addr.ward} + ', ' + ${addr.district} + ', ' + ${addr.province}"></div>
+                            <div class="d-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill"
+                                        data-bs-toggle="collapse" th:attr="data-bs-target=${'#editAddr-' + addr.id}">
+                                    <i class="bi bi-pencil me-1"></i>Sửa
+                                </button>
+                                <form th:if="${!addr.isDefault}" th:action="@{'/profile/addresses/' + ${addr.id} + '/default'}" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Đặt mặc định</button>
+                                </form>
+                                <form th:action="@{'/profile/addresses/' + ${addr.id} + '/delete'}" method="post" class="d-inline"
+                                      onsubmit="return confirm('Xóa địa chỉ nhận hàng này?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Xóa</button>
+                                </form>
+                            </div>
                         </div>
-                        <div class="d-flex gap-1">
-                            <form th:if="${!addr.isDefault}" th:action="@{'/profile/addresses/' + ${addr.id} + '/default'}" method="post" class="d-inline">
-                                <button type="submit" class="btn btn-sm btn-outline-primary rounded-pill">Đặt mặc định</button>
-                            </form>
-                            <form th:action="@{'/profile/addresses/' + ${addr.id} + '/delete'}" method="post" class="d-inline"
-                                  onsubmit="return confirm('Xóa địa chỉ nhận hàng này?');">
-                                <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill">Xóa</button>
+                        <div th:id="${'editAddr-' + addr.id}" class="collapse mt-3 pt-3 border-top">
+                            <form th:action="@{'/profile/addresses/' + ${addr.id} + '/edit'}" method="post" class="row g-2">
+                                <div class="col-md-6"><input class="form-control form-control-sm" name="recipientName" th:value="${addr.recipientName}" placeholder="Người nhận" required></div>
+                                <div class="col-md-6"><input class="form-control form-control-sm" name="phone" th:value="${addr.phone}" placeholder="Số điện thoại" required></div>
+                                <div class="col-md-4"><input class="form-control form-control-sm" name="province" th:value="${addr.province}" placeholder="Tỉnh/TP" required></div>
+                                <div class="col-md-4"><input class="form-control form-control-sm" name="district" th:value="${addr.district}" placeholder="Quận/Huyện" required></div>
+                                <div class="col-md-4"><input class="form-control form-control-sm" name="ward" th:value="${addr.ward}" placeholder="Phường/Xã" required></div>
+                                <div class="col-12"><input class="form-control form-control-sm" name="street" th:value="${addr.street}" placeholder="Số nhà, đường" required></div>
+                                <div class="col-12 text-end">
+                                    <button type="submit" class="btn btn-sm btn-ute-navy px-3">Lưu thay đổi địa chỉ</button>
+                                </div>
                             </form>
                         </div>
                     </div>

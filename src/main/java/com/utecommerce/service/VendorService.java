@@ -34,6 +34,8 @@ public interface VendorService {
 
     Page<Product> getMyStoreProducts(Long userId, Pageable pageable);
 
+    Product getMyStoreProductById(Long userId, Long productId);
+
     Product saveMyProduct(Long userId, Long productId, VendorProductRequest request, MultipartFile imageFile);
 
     Product toggleMyProductStatus(Long userId, Long productId);

@@ -81,6 +81,9 @@ payment:
 
 # Cloud Sentiment Analysis Integration (Final_Cloud_Sentiment_Analysis - AWS Serverless API Gateway)
 utecommerce:
+  jwt:
+    secret: ${JWT_SECRET:utecommerce-hcmute-nhom11-jwt-hs256-signing-secret-key-2026-secure}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   mail:
     brevo-api-key: ${BREVO_API_KEY:}
     from-email: ${MAIL_FROM:${MAIL_USERNAME:}}

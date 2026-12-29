@@ -5,7 +5,9 @@ import com.utecommerce.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.DisabledException;
+import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -13,6 +15,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -27,6 +32,8 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
     private final UserRepository userRepository;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -34,21 +41,30 @@ public class SecurityConfig {
     }
 
     @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
+        return configuration.getAuthenticationManager();
+    }
+
+    @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
             .userDetailsService(userDetailsService)
-            .csrf(csrf -> csrf.ignoringRequestMatchers("/ws-utecommerce/**", "/ws/**", "/api/v1/payments/**"))
+            .csrf(csrf -> csrf.ignoringRequestMatchers(
+                    "/ws-utecommerce/**", "/ws/**", "/api/v1/payments/**", "/api/v1/auth/**"))
             .authorizeHttpRequests(auth -> auth
                 // Tài nguyên tĩnh và các trang công khai
                 .requestMatchers(
                     "/",
                     "/home",
+                    "/health",
                     "/products/**",
                     "/stores/**",
                     "/login",
                     "/register",
                     "/verify-otp/**",
                     "/forgot-password/**",
+                    "/api/v1/auth/login",
+                    "/api/v1/auth/logout",
                     "/css/**",
                     "/js/**",
                     "/images/**",
@@ -76,10 +92,11 @@ public class SecurityConfig {
                 ).authenticated()
                 .anyRequest().permitAll()
             )
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)
             .formLogin(form -> form
                 .loginPage("/login")
                 .loginProcessingUrl("/login")
-                .defaultSuccessUrl("/", false)
+                .successHandler(authenticationSuccessHandler())
                 .failureHandler(authenticationFailureHandler())
                 .permitAll()
             )
@@ -91,11 +108,30 @@ public class SecurityConfig {
                 .logoutUrl("/logout")
                 .logoutSuccessUrl("/login?logout=true")
                 .invalidateHttpSession(true)
-                .deleteCookies("JSESSIONID", "remember-me")
+                .deleteCookies("JSESSIONID", "remember-me", JwtTokenProvider.JWT_COOKIE_NAME)
                 .permitAll()
             );
 
         return http.build();
+    }
+
+    @Bean
+    public AuthenticationSuccessHandler authenticationSuccessHandler() {
+        SavedRequestAwareAuthenticationSuccessHandler delegate = new SavedRequestAwareAuthenticationSuccessHandler();
+        delegate.setDefaultTargetUrl("/");
+        return (request, response, authentication) -> {
+            if (authentication != null && authentication.getName() != null) {
+                String name = authentication.getName();
+                Optional<User> userOpt = name.contains("@")
+                        ? userRepository.findByEmail(name.toLowerCase(Locale.ROOT))
+                        : userRepository.findByUsernameIgnoreCase(name);
+                userOpt.ifPresent(u -> {
+                    String token = jwtTokenProvider.generateToken(u);
+                    response.addCookie(jwtTokenProvider.createJwtCookie(token, request.isSecure()));
+                });
+            }
+            delegate.onAuthenticationSuccess(request, response, authentication);
+        };
     }
 
     @Bean

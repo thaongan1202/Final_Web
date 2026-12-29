@@ -165,6 +165,18 @@ public class VendorServiceImpl implements VendorService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Product getMyStoreProductById(Long userId, Long productId) {
+        Store store = requireOwnedStore(userId);
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy sản phẩm."));
+        if (product.getStore() == null || !product.getStore().getId().equals(store.getId())) {
+            throw BusinessException.forbidden("Bạn không có quyền xem hoặc chỉnh sửa sản phẩm của Shop khác.");
+        }
+        return product;
+    }
+
+    @Override
     @Transactional
     public Product saveMyProduct(Long userId, Long productId, VendorProductRequest request, MultipartFile imageFile) {
         Store store = requireOwnedStore(userId);
@@ -213,6 +225,19 @@ public class VendorServiceImpl implements VendorService {
             product.setCategory(category);
             product.setShortDescription(request.getShortDescription());
             product.setDescription(request.getDescription());
+            if (product.getVariants() != null && !product.getVariants().isEmpty()) {
+                ProductVariant primary = product.getVariants().get(0);
+                if (request.getDefaultSize() != null && !request.getDefaultSize().isBlank()) {
+                    primary.setSize(request.getDefaultSize().trim());
+                }
+                if (request.getDefaultColor() != null && !request.getDefaultColor().isBlank()) {
+                    primary.setColor(request.getDefaultColor().trim());
+                }
+                if (request.getInitialStock() != null && request.getInitialStock() >= 0) {
+                    primary.setStockQuantity(request.getInitialStock());
+                }
+                primary.setPrice(request.getBasePrice());
+            }
         }
 
         if (imageFile != null && !imageFile.isEmpty()) {

@@ -134,7 +134,10 @@ public class VendorController {
 
     @GetMapping("/products")
     @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
-    public String manageProducts(@RequestParam(defaultValue = "0") int page, Model model) {
+    public String manageProducts(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) Long editId,
+            Model model) {
         Long userId = currentUserHelper.requireCurrentUserId();
         var storeOpt = vendorService.findStoreByOwner(userId);
         if (storeOpt.isEmpty()) {
@@ -143,6 +146,25 @@ public class VendorController {
         model.addAttribute("store", storeOpt.get());
         model.addAttribute("productPage", vendorService.getMyStoreProducts(userId, PageRequest.of(Math.max(0, page), 12)));
         model.addAttribute("categories", categoryRepository.findAllByOrderByNameAsc());
+        if (editId != null) {
+            try {
+                var p = vendorService.getMyStoreProductById(userId, editId);
+                var firstVariant = (p.getVariants() != null && !p.getVariants().isEmpty()) ? p.getVariants().get(0) : null;
+                model.addAttribute("editingProductId", p.getId());
+                model.addAttribute("productForm", VendorProductRequest.builder()
+                        .name(p.getName())
+                        .categoryId(p.getCategory() != null ? p.getCategory().getId() : null)
+                        .basePrice(p.getBasePrice())
+                        .defaultSize(firstVariant != null ? firstVariant.getSize() : "M")
+                        .defaultColor(firstVariant != null ? firstVariant.getColor() : "Đen")
+                        .initialStock(firstVariant != null ? firstVariant.getStockQuantity() : 20)
+                        .shortDescription(p.getShortDescription())
+                        .description(p.getDescription())
+                        .build());
+            } catch (BusinessException ex) {
+                model.addAttribute("errorMessage", ex.getMessage());
+            }
+        }
         if (!model.containsAttribute("productForm")) {
             model.addAttribute("productForm", new VendorProductRequest());
         }

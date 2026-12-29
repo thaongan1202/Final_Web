@@ -14,6 +14,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -41,6 +42,7 @@ public class ProfileController {
     private final WalletTransactionRepository walletTransactionRepository;
     private final AccountIdentityService accountIdentityService;
     private final CloudinaryService cloudinaryService;
+    private final PasswordEncoder passwordEncoder;
 
     @GetMapping("/profile")
     public String profile(Model model) {
@@ -169,6 +171,72 @@ public class ProfileController {
                 .build();
         addressRepository.save(created);
         redirectAttributes.addFlashAttribute("successMessage", "Đã thêm địa chỉ nhận hàng mới.");
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/profile/addresses/{addressId}/edit")
+    @Transactional
+    public String editAddress(
+            @PathVariable Long addressId,
+            @RequestParam String recipientName,
+            @RequestParam String phone,
+            @RequestParam String province,
+            @RequestParam String district,
+            @RequestParam String ward,
+            @RequestParam String street,
+            RedirectAttributes redirectAttributes) {
+        User user = currentUserHelper.requireCurrentUser();
+        List<String> values = List.of(recipientName, phone, province, district, ward, street);
+        if (values.stream().anyMatch(value -> value == null || value.isBlank())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Vui lòng nhập đầy đủ thông tin địa chỉ khi chỉnh sửa.");
+            return "redirect:/profile";
+        }
+        Address target = addressRepository.findByUserId(user.getId()).stream()
+                .filter(a -> a.getId().equals(addressId))
+                .findFirst()
+                .orElse(null);
+        if (target == null) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Không tìm thấy địa chỉ cần chỉnh sửa.");
+            return "redirect:/profile";
+        }
+        target.setRecipientName(recipientName.trim());
+        target.setPhone(phone.trim());
+        target.setProvince(province.trim());
+        target.setDistrict(district.trim());
+        target.setWard(ward.trim());
+        target.setStreet(street.trim());
+        addressRepository.save(target);
+        redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật địa chỉ nhận hàng.");
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/profile/change-password")
+    @Transactional
+    public String changePassword(
+            @RequestParam String currentPassword,
+            @RequestParam String newPassword,
+            @RequestParam String confirmPassword,
+            RedirectAttributes redirectAttributes) {
+        User user = currentUserHelper.requireCurrentUser();
+        if (currentPassword == null || !passwordEncoder.matches(currentPassword, user.getPassword())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu hiện tại không chính xác.");
+            return "redirect:/profile";
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu mới phải có ít nhất 6 ký tự.");
+            return "redirect:/profile";
+        }
+        if (!newPassword.equals(confirmPassword)) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Xác nhận mật khẩu mới không khớp.");
+            return "redirect:/profile";
+        }
+        if (passwordEncoder.matches(newPassword, user.getPassword())) {
+            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu mới phải khác mật khẩu hiện tại.");
+            return "redirect:/profile";
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
+        redirectAttributes.addFlashAttribute("successMessage", "Đã đổi mật khẩu thành công!");
         return "redirect:/profile";
     }
 
