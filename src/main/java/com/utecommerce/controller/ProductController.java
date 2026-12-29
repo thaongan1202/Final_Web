@@ -167,8 +167,16 @@ public class ProductController {
         }
 
         Product productEntity = productRepository.findById(product.getId()).orElse(null);
+        var productStore = productEntity != null ? productEntity.getStore() : null;
         model.addAttribute("product", product);
-        model.addAttribute("productStore", productEntity != null ? productEntity.getStore() : null);
+        model.addAttribute("productStore", productStore);
+        model.addAttribute("storeFollowerCount", productStore != null ? engagementService.countStoreFollowers(productStore.getId()) : 0L);
+        model.addAttribute("isFollowingStore", productStore != null && currentUserId != null
+                && engagementService.isFollowingStore(currentUserId, productStore.getId()));
+        model.addAttribute("storeProductCount", productStore != null
+                ? productRepository.findByStoreIdAndStatusAndApprovedTrueAndDeletedAtIsNullOrderBySoldCountDesc(
+                        productStore.getId(), Product.ProductStatus.ACTIVE).size()
+                : 0);
         model.addAttribute("isWishlisted", engagementService.isWishlisted(currentUserId, product.getId()));
         model.addAttribute("wishlistCount", engagementService.countProductWishlists(product.getId()));
         model.addAttribute("relatedProducts", relatedProducts);

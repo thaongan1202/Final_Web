@@ -6,30 +6,66 @@
 </head>
 <body>
 <div id="main-content" class="container py-4">
-    <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Giỏ hàng của bạn</li>
-        </ol>
-    </nav>
 
-    <h3 class="fw-bold mb-4"><i class="bi bi-cart3 me-2 text-primary"></i>Giỏ Hàng Của Bạn</h3>
+    <!-- 3-Step Purchase Stepper -->
+    <div class="ute-stepper" aria-label="Tiến trình mua hàng">
+        <div class="ute-step-item active">
+            <span class="ute-step-circle">1</span>
+            <span>Giỏ hàng</span>
+        </div>
+        <div class="ute-step-line"></div>
+        <div class="ute-step-item">
+            <span class="ute-step-circle">2</span>
+            <span>Giao hàng &amp; Thanh toán</span>
+        </div>
+        <div class="ute-step-line"></div>
+        <div class="ute-step-item">
+            <span class="ute-step-circle">3</span>
+            <span>Hoàn tất</span>
+        </div>
+    </div>
+
+    <h3 class="fw-bold mb-3"><i class="bi bi-bag me-2"></i>Giỏ Hàng Của Bạn</h3>
     <div th:replace="~{fragments/order :: alerts}"></div>
 
-    <div th:if="${cart.empty}" class="text-center py-5 bg-white rounded-3 shadow-sm border">
-        <i class="bi bi-cart-x fs-1 text-muted"></i>
+    <div th:if="${cart.empty}" class="text-center py-5 ute-detail-shell">
+        <i class="bi bi-bag-x fs-1 text-muted"></i>
         <h5 class="fw-bold mt-3">Giỏ hàng đang trống</h5>
-        <a th:href="@{/products}" class="btn btn-primary btn-sm mt-2">Xem sản phẩm</a>
+        <p class="text-muted small mb-3">Khám phá hàng loạt sản phẩm mới nhất từ các cửa hàng UTE Mall.</p>
+        <a th:href="@{/products}" class="btn btn-ute-cta px-4 py-2">Khám phá sản phẩm ngay</a>
     </div>
 
     <div class="row g-4" th:unless="${cart.empty}">
         <div class="col-lg-8">
+            <!-- Freeship Progress Bar (Threshold 150.000đ) -->
+            <div class="ute-detail-shell p-3 mb-3"
+                 th:with="totalVal=${cart.totalAmount != null ? cart.totalAmount.doubleValue() : 0.0},
+                          pct=${totalVal >= 150000.0 ? 100 : T(java.lang.Math).round((totalVal * 100.0) / 150000.0)}">
+                <div class="d-flex justify-content-between align-items-center small mb-2">
+                    <span th:if="${totalVal >= 150000}" class="fw-bold text-success">
+                        <i class="bi bi-check-circle-fill me-1"></i>Tuyệt vời! Đơn hàng đã đủ điều kiện dùng mã <strong>UTE2026 (-20%)</strong> &amp; <strong>FREESHIPUTE</strong>!
+                    </span>
+                    <span th:unless="${totalVal >= 150000}" class="fw-semibold text-dark">
+                        <i class="bi bi-truck me-1 text-danger"></i>Mua thêm
+                        <strong class="text-danger" th:text="${#numbers.formatDecimal(150000 - totalVal, 0, 'POINT', 0, 'POINT')} + ' đ'"></strong>
+                        để đủ điều kiện áp mã giảm 20% <strong>UTE2026</strong>!
+                    </span>
+                    <span class="fw-bold text-muted" th:text="${pct} + '%'"></span>
+                </div>
+                <div class="progress ute-sold-progress" style="height: 6px;">
+                    <div class="progress-bar" role="progressbar" th:style="'width:' + ${pct} + '%'"></div>
+                </div>
+            </div>
+
             <!-- Mỗi Shop một khung -->
-            <div class="bg-white p-4 rounded-3 shadow-sm border mb-3" th:each="group : ${cart.groups}">
-                <h6 class="fw-bold mb-3"><i class="bi bi-shop me-2 text-primary"></i><span th:text="${group.storeName}"></span></h6>
+            <div class="ute-detail-shell p-3 p-md-4 mb-3" th:each="group : ${cart.groups}">
+                <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3">
+                    <h6 class="fw-bold mb-0"><i class="bi bi-shop me-2 text-danger"></i><span th:text="${group.storeName}"></span></h6>
+                    <span class="badge bg-light text-dark border rounded-pill">Đơn riêng theo Shop</span>
+                </div>
                 <div class="table-responsive">
                     <table class="table align-middle mb-0">
-                        <thead class="table-light">
+                        <thead class="table-light small">
                         <tr>
                             <th>Sản phẩm</th>
                             <th>Đơn giá</th>
@@ -42,13 +78,16 @@
                         <tr th:each="item : ${group.items}">
                             <td>
                                 <div class="d-flex align-items-center gap-3">
-                                    <img th:src="${item.imageUrl != null ? item.imageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=100'}"
-                                         class="rounded" style="width: 60px; height: 60px; object-fit: cover;" th:alt="${item.productName}">
+                                    <img th:src="${item.imageUrl != null ? item.imageUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=120'}"
+                                         class="rounded-3 border" style="width: 68px; height: 82px; object-fit: cover;" th:alt="${item.productName}">
                                     <div>
                                         <a th:href="@{'/products/' + ${item.productSlug}}" class="fw-bold text-dark text-decoration-none"
                                            th:text="${item.productName}"></a>
-                                        <div><small class="text-muted" th:text="${'Size: ' + item.size + ' | Màu: ' + item.color}"></small></div>
-                                        <small class="text-danger" th:if="${item.problem != null}">
+                                        <div class="mt-1">
+                                            <span class="badge bg-light text-dark border fw-normal"
+                                                  th:text="${'Size: ' + item.size + ' · Màu: ' + item.color}"></span>
+                                        </div>
+                                        <small class="text-danger d-block mt-1" th:if="${item.problem != null}">
                                             <i class="bi bi-exclamation-circle me-1"></i><span th:text="${item.problem}"></span>
                                         </small>
                                     </div>
@@ -57,14 +96,14 @@
                             <td class="fw-semibold text-nowrap" th:text="${@orderUi.money(item.unitPrice)}"></td>
                             <td>
                                 <form th:action="@{'/cart/items/' + ${item.id} + '/quantity'}" method="post"
-                                      class="input-group input-group-sm js-quantity-form" style="width: 120px;">
-                                    <button class="btn btn-outline-secondary" type="button" data-step="-1" aria-label="Giảm">-</button>
-                                    <input type="number" name="quantity" class="form-control text-center" min="1" max="99" required
+                                      class="input-group input-group-sm js-quantity-form rounded-pill overflow-hidden border" style="width: 118px;">
+                                    <button class="btn btn-light border-0 fw-bold" type="button" data-step="-1" aria-label="Giảm">-</button>
+                                    <input type="number" name="quantity" class="form-control border-0 text-center fw-bold bg-white" min="1" max="99" required
                                            th:value="${item.quantity}" aria-label="Số lượng">
-                                    <button class="btn btn-outline-secondary" type="button" data-step="1" aria-label="Tăng">+</button>
+                                    <button class="btn btn-light border-0 fw-bold" type="button" data-step="1" aria-label="Tăng">+</button>
                                 </form>
                             </td>
-                            <td class="text-danger fw-bold text-nowrap" th:text="${@orderUi.money(item.subtotal)}"></td>
+                            <td class="ute-price-text text-nowrap" th:text="${@orderUi.money(item.subtotal)}"></td>
                             <td>
                                 <form th:action="@{'/cart/items/' + ${item.id} + '/remove'}" method="post">
                                     <button class="btn btn-link text-danger p-0" title="Xóa" aria-label="Xóa"><i class="bi bi-trash"></i></button>
@@ -77,28 +116,32 @@
             </div>
 
             <div class="d-flex justify-content-between align-items-center">
-                <a th:href="@{/products}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-arrow-left me-1"></i>Tiếp tục mua hàng
+                <a th:href="@{/products}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-left me-1"></i>Tiếp tục mua sắm
                 </a>
                 <form th:action="@{/cart/clear}" method="post" onsubmit="return confirm('Xóa toàn bộ giỏ hàng?');">
-                    <button class="btn btn-outline-danger btn-sm"><i class="bi bi-trash me-1"></i>Xóa toàn bộ giỏ</button>
+                    <button class="btn btn-outline-danger btn-sm rounded-pill px-3"><i class="bi bi-trash me-1"></i>Xóa toàn bộ giỏ</button>
                 </form>
             </div>
         </div>
 
         <div class="col-lg-4">
-            <div class="bg-white p-4 rounded-3 shadow-sm border">
+            <div class="ute-detail-shell p-4 position-sticky" style="top: 90px;">
                 <h5 class="fw-bold mb-3">Tóm Tắt Đơn Hàng</h5>
                 <div class="d-flex justify-content-between align-items-baseline mb-2">
-                    <span>Tạm tính (<span th:text="${cart.totalQuantity}"></span> sản phẩm)</span>
-                    <span class="fs-4 fw-bold text-danger" th:text="${@orderUi.money(cart.totalAmount)}"></span>
+                    <span class="text-secondary">Tạm tính (<span th:text="${cart.totalQuantity}"></span> sản phẩm)</span>
+                    <span class="fs-4 ute-price-text" th:text="${@orderUi.money(cart.totalAmount)}"></span>
                 </div>
-                <p class="text-muted small">Phí vận chuyển và voucher được tính ở bước đặt hàng.</p>
-                <a th:if="${cart.checkoutReady}" th:href="@{/checkout}" class="btn btn-primary w-100 fw-semibold py-2">
+                <p class="text-muted small mb-4">Phí vận chuyển, mã giảm giá Sàn &amp; Shop sẽ được tính ngay ở bước tiếp theo.</p>
+                <a th:if="${cart.checkoutReady}" th:href="@{/checkout}" class="btn btn-ute-cta w-100 py-3">
                     Tiến Hành Đặt Hàng <i class="bi bi-arrow-right ms-1"></i>
                 </a>
-                <div th:unless="${cart.checkoutReady}" class="alert alert-warning small mb-0">
+                <div th:unless="${cart.checkoutReady}" class="alert alert-warning rounded-3 small mb-0">
                     Vui lòng sửa số lượng hoặc xóa các sản phẩm không thể đặt mua để tiếp tục.
+                </div>
+                <div class="d-flex justify-content-center gap-3 mt-3 pt-3 border-top small text-muted">
+                    <span><i class="bi bi-shield-check me-1 text-success"></i>Thanh toán bảo mật</span>
+                    <span><i class="bi bi-arrow-repeat me-1 text-dark"></i>Đổi trả 7 ngày</span>
                 </div>
             </div>
         </div>

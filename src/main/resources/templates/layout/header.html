@@ -2,157 +2,303 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head></head>
 <body>
-<nav th:fragment="header" class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top shadow-sm">
-    <div class="container">
-        <!-- Logo -->
-        <a class="navbar-brand fw-bold fs-4" th:href="@{/}">
-            <i class="bi bi-bag-check-fill me-2"></i>UTECommerce
-        </a>
+<th:block th:fragment="header">
+    <!-- Sticky UNIQLO Floating-to-Solid Navbar + Full-Width Mega-Menu -->
+    <nav class="navbar navbar-expand-lg ute-navbar sticky-top py-2" id="uteMainNavbar">
+        <div class="container-fluid px-3 px-lg-5 gap-2">
+            <!-- Brand Logo (Crisp Red Square UNIQLO-Inspired Mark) -->
+            <a class="navbar-brand fw-bold fs-5 d-flex align-items-center text-nowrap me-2" th:href="@{/}">
+                <span class="ute-brand-mark me-2">UTE</span>
+                <span>Commerce</span>
+            </a>
 
-        <!-- Mobile toggler -->
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
-            <span class="navbar-toggler-icon"></span>
-        </button>
+            <!-- Mobile right quick icons + toggler -->
+            <div class="d-flex align-items-center gap-2 d-lg-none">
+                <a class="ute-icon-btn position-relative text-decoration-none" th:href="@{/cart}" title="Giỏ hàng">
+                    <i class="bi bi-bag"></i>
+                    <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill"
+                          style="background-color: var(--ute-red); font-size: 0.68rem;"
+                          th:text="${cartItemCount} ?: 0">0</span>
+                </a>
+                <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarContent">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+            </div>
 
-        <div class="collapse navbar-collapse" id="navbarContent">
-            <!-- Search bar -->
-            <form class="d-flex mx-auto my-2 my-lg-0 col-12 col-lg-5" th:action="@{/products}" method="get">
-                <div class="input-group">
-                    <input class="form-control" type="search" name="keyword" placeholder="Tìm kiếm sản phẩm, cửa hàng..." aria-label="Search">
-                    <button class="btn btn-warning text-dark fw-semibold" type="submit">
-                        <i class="bi bi-search"></i>
-                    </button>
-                </div>
-            </form>
+            <div class="collapse navbar-collapse" id="navbarContent">
+                <!-- Primary Navigation Links (Always 1 Crisp Line + Mega-Menu Trigger) -->
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0 align-items-lg-center gap-1">
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" th:href="@{/}">Trang chủ</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" href="#" id="uteMegaTrigger" role="button" aria-expanded="false">
+                            Danh mục <i class="bi bi-chevron-down ms-1" style="font-size: 0.72rem;"></i>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" th:href="@{/products}">Sản phẩm</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" th:href="@{/products/top}">Top 20</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-nowrap" th:href="@{/stores}">Cửa hàng</a>
+                    </li>
+                </ul>
 
-            <!-- Navigation Links -->
-            <ul class="navbar-nav ms-auto mb-2 mb-lg-0 align-items-center">
-                <li class="nav-item">
-                    <a class="nav-link text-white fw-medium" th:href="@{/}">Trang chủ</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link text-white fw-medium" th:href="@{/products}">Sản phẩm</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link text-white fw-medium" th:href="@{/products/top}">Top 20</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link text-white fw-medium" th:href="@{/stores}">Cửa hàng</a>
-                </li>
-
-                <!-- Giỏ hàng -->
-                <li class="nav-item me-2">
-                    <a class="nav-link text-white position-relative" th:href="@{/cart}" title="Giỏ hàng">
-                        <i class="bi bi-cart3 fs-5"></i>
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger" id="cartBadge"
-                              th:text="${cartItemCount} ?: 0">
-                            0
-                        </span>
-                    </a>
-                </li>
-
-                <!-- Chuông thông báo Realtime (khi đã đăng nhập) -->
-                <li class="nav-item dropdown me-2" sec:authorize="isAuthenticated()">
-                    <a class="nav-link text-white position-relative" href="#" id="notifDropdownToggle"
-                       role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
-                        <i class="bi bi-bell fs-5"></i>
-                        <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark d-none"
-                              id="notifBadge">0</span>
-                    </a>
-                    <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0 notification-dropdown"
-                         aria-labelledby="notifDropdownToggle">
-                        <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
-                            <span class="fw-bold small text-dark">
-                                <i class="bi bi-bell-fill text-primary me-1"></i>Thông báo
-                            </span>
-                            <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small"
-                                    id="markAllNotifReadBtn">Đọc tất cả</button>
+                <!-- Compact Pill Search Bar with Smart Suggestions Popover -->
+                <form id="headerSearchForm" class="d-flex my-2 my-lg-0 me-lg-3 flex-grow-1 ute-search-wrap" style="max-width: 340px;" th:action="@{/products}" method="get" autocomplete="off">
+                    <div class="input-group ute-search-group w-100">
+                        <input id="headerSearchInput" class="form-control" type="search" name="keyword" th:value="${keyword}"
+                               placeholder="Bạn đang tìm gì? (Hoodie, Polo, Jeans...)" aria-label="Tìm kiếm">
+                        <button class="btn btn-link text-dark px-3 text-decoration-none" type="submit" aria-label="Tìm kiếm">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                    <div id="headerSearchPopover" class="ute-search-popover text-start">
+                        <div id="recentSearchesWrap" class="mb-3 d-none">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="small fw-bold text-muted text-uppercase" style="font-size: 0.72rem;">Tìm gần đây</span>
+                                <button type="button" id="clearRecentSearches" class="btn btn-link btn-sm p-0 text-decoration-none text-muted" style="font-size: 0.72rem;">Xóa</button>
+                            </div>
+                            <div id="recentSearchesList" class="d-flex flex-wrap gap-1"></div>
                         </div>
-                        <div id="notifDropdownList" class="notification-list">
-                            <div class="text-center text-muted small py-3">Đang tải thông báo...</div>
-                        </div>
-                        <div class="border-top text-center py-2 bg-light">
-                            <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:href="@{/admin/notifications}"
-                               class="text-decoration-none small fw-semibold me-3">Thông báo quản trị</a>
-                            <a th:href="@{/account/notifications}" class="text-decoration-none small fw-semibold">Xem tất cả</a>
+                        <div>
+                            <div class="small fw-bold text-muted text-uppercase mb-2" style="font-size: 0.72rem;">
+                                <i class="bi bi-fire text-danger me-1"></i>Xu hướng tìm kiếm
+                            </div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <button type="button" class="ute-search-chip" data-search-suggest="Hoodie">Áo Hoodie Boxy</button>
+                                <button type="button" class="ute-search-chip" data-search-suggest="Polo">Áo Polo Pique</button>
+                                <button type="button" class="ute-search-chip" data-search-suggest="Sơ Mi">Sơ Mi Oxford</button>
+                                <button type="button" class="ute-search-chip" data-search-suggest="Jeans">Quần Jeans</button>
+                                <button type="button" class="ute-search-chip" data-search-suggest="Balo">Balo Laptop</button>
+                                <button type="button" class="ute-search-chip" data-search-suggest="Đầm">Đầm Midi</button>
+                            </div>
                         </div>
                     </div>
-                </li>
+                </form>
 
-                <!-- Khi chưa đăng nhập -->
-                <li class="nav-item" sec:authorize="isAnonymous()">
-                    <a class="btn btn-outline-light btn-sm me-2" th:href="@{/login}">Đăng nhập</a>
-                </li>
-                <li class="nav-item" sec:authorize="isAnonymous()">
-                    <a class="btn btn-warning btn-sm text-dark fw-semibold" th:href="@{/register}">Đăng ký</a>
-                </li>
+                <!-- Utility Icons & Account Actions -->
+                <ul class="navbar-nav align-items-lg-center gap-2 flex-shrink-0">
+                    <li class="nav-item d-none d-lg-block" sec:authorize="isAuthenticated()">
+                        <a class="ute-icon-btn text-decoration-none" th:href="@{/wishlist}" title="Sản phẩm yêu thích">
+                            <i class="bi bi-heart"></i>
+                        </a>
+                    </li>
 
-                <!-- Khi đã đăng nhập -->
-                <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
-                    <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
-                        <i class="bi bi-person-circle fs-5 me-1"></i>
-                        <span sec:authentication="name">Tài khoản</span>
-                    </a>
-                    <ul class="dropdown-menu dropdown-menu-end shadow">
-                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                            <a class="dropdown-item text-danger fw-semibold" th:href="@{/admin/dashboard}">
-                                <i class="bi bi-speedometer2 me-2"></i>Quản trị Sàn (Admin/Manager)
-                            </a>
-                        </li>
-                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                            <a class="dropdown-item" th:href="@{/admin/stores}">
-                                <i class="bi bi-shop-window me-2 text-primary"></i>Quản lý Shop & Chiết khấu
-                            </a>
-                        </li>
-                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                            <a class="dropdown-item" th:href="@{/admin/carriers}">
-                                <i class="bi bi-truck me-2 text-success"></i>Nhà vận chuyển & Khuyến mãi
-                            </a>
-                        </li>
-                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
-                            <a class="dropdown-item" th:href="@{/admin/reviews}">
-                                <i class="bi bi-star-half me-2 text-warning"></i>Đánh giá & Đổi trả
-                            </a>
-                        </li>
-                        <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"><hr class="dropdown-divider"></li>
+                    <!-- Giỏ hàng (Desktop) -->
+                    <li class="nav-item d-none d-lg-block">
+                        <a class="ute-icon-btn position-relative text-decoration-none" th:href="@{/cart}" title="Giỏ hàng">
+                            <i class="bi bi-bag"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill"
+                                  style="background-color: var(--ute-red); font-size: 0.68rem;"
+                                  id="cartBadge"
+                                  th:text="${cartItemCount} ?: 0">0</span>
+                        </a>
+                    </li>
 
-                        <li sec:authorize="hasAnyRole('VENDOR', 'ADMIN')">
-                            <a class="dropdown-item text-primary fw-semibold" th:href="@{/vendor/dashboard}">
-                                <i class="bi bi-shop me-2"></i>Kênh Người Bán (Vendor)
-                            </a>
-                        </li>
-                        <li sec:authorize="hasRole('USER')">
-                            <a class="dropdown-item text-primary" th:href="@{/vendor/register-store}">
-                                <i class="bi bi-shop-window me-2"></i>Đăng ký mở Shop
-                            </a>
-                        </li>
-                        <li sec:authorize="hasAnyRole('SHIPPER', 'ADMIN')">
-                            <a class="dropdown-item text-success fw-semibold" th:href="@{/shipper/orders}">
-                                <i class="bi bi-bicycle me-2"></i>Kênh Giao Hàng (Shipper)
-                            </a>
-                        </li>
-                        <li sec:authorize="hasAnyRole('VENDOR', 'SHIPPER', 'USER')"><hr class="dropdown-divider"></li>
+                    <!-- Chuông thông báo Realtime -->
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="ute-icon-btn position-relative text-decoration-none" href="#" id="notifDropdownToggle"
+                           role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Thông báo">
+                            <i class="bi bi-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-warning text-dark d-none"
+                                  style="font-size: 0.68rem;"
+                                  id="notifBadge">0</span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end shadow-lg p-0 notification-dropdown"
+                             aria-labelledby="notifDropdownToggle">
+                            <div class="d-flex justify-content-between align-items-center px-3 py-2 border-bottom bg-light">
+                                <span class="fw-bold small text-dark">
+                                    <i class="bi bi-bell-fill text-warning me-1"></i>Thông báo
+                                </span>
+                                <button type="button" class="btn btn-link btn-sm text-decoration-none p-0 small fw-semibold"
+                                        id="markAllNotifReadBtn">Đọc tất cả</button>
+                            </div>
+                            <div id="notifDropdownList" class="notification-list">
+                                <div class="text-center text-muted small py-3">Đang tải thông báo...</div>
+                            </div>
+                            <div class="border-top text-center py-2 bg-light">
+                                <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:href="@{/admin/notifications}"
+                                   class="text-decoration-none small fw-semibold me-3">Quản trị</a>
+                                <a th:href="@{/account/notifications}" class="text-decoration-none small fw-semibold">Xem tất cả</a>
+                            </div>
+                        </div>
+                    </li>
 
-                        <li><a class="dropdown-item" th:href="@{/profile}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân & Địa chỉ</a></li>
-                        <li><a class="dropdown-item" th:href="@{/orders}"><i class="bi bi-box-seam me-2"></i>Đơn mua của tôi</a></li>
-                        <li><a class="dropdown-item" th:href="@{/wishlist}"><i class="bi bi-heart me-2 text-danger"></i>Sản phẩm yêu thích</a></li>
-                        <li><a class="dropdown-item" th:href="@{/account/viewed}"><i class="bi bi-clock-history me-2"></i>Sản phẩm đã xem</a></li>
-                        <li><a class="dropdown-item" th:href="@{/account/reviews}"><i class="bi bi-chat-square-heart me-2"></i>Đánh giá của tôi</a></li>
-                        <li><a class="dropdown-item" th:href="@{/account/returns}"><i class="bi bi-arrow-counterclockwise me-2"></i>Yêu cầu đổi trả</a></li>
-                        <li><a class="dropdown-item" th:href="@{/account/notifications}"><i class="bi bi-bell me-2"></i>Thông báo của tôi</a></li>
-                        <li><hr class="dropdown-divider"></li>
-                        <li>
-                            <form th:action="@{/logout}" method="post" class="d-inline">
-                                <button type="submit" class="dropdown-item text-danger">
-                                    <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
-                                </button>
-                            </form>
-                        </li>
-                    </ul>
-                </li>
-            </ul>
+                    <!-- Khi chưa đăng nhập -->
+                    <li class="nav-item" sec:authorize="isAnonymous()">
+                        <a class="btn btn-ute-navy btn-sm px-3 py-2 text-nowrap" th:href="@{/login}">Đăng nhập</a>
+                    </li>
+                    <li class="nav-item" sec:authorize="isAnonymous()">
+                        <a class="btn btn-outline-primary btn-sm rounded-pill px-3 py-2 fw-semibold text-nowrap" th:href="@{/register}">Đăng ký</a>
+                    </li>
+
+                    <!-- Khi đã đăng nhập -->
+                    <li class="nav-item dropdown" sec:authorize="isAuthenticated()">
+                        <a class="nav-link dropdown-toggle d-flex align-items-center px-2 text-nowrap text-transform-none"
+                           style="text-transform: none; letter-spacing: 0;"
+                           href="#" role="button" data-bs-toggle="dropdown">
+                            <i class="bi bi-person-circle fs-5 me-1"></i>
+                            <span sec:authentication="name" class="text-truncate" style="max-width: 115px;">Tài khoản</span>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-4 p-2">
+                            <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                                <a class="dropdown-item rounded-2 text-danger fw-semibold" th:href="@{/admin/dashboard}">
+                                    <i class="bi bi-speedometer2 me-2"></i>Quản trị Sàn (Admin/Manager)
+                                </a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                                <a class="dropdown-item rounded-2" th:href="@{/admin/stores}">
+                                    <i class="bi bi-shop-window me-2 text-primary"></i>Quản lý Shop &amp; Chiết khấu
+                                </a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                                <a class="dropdown-item rounded-2" th:href="@{/admin/carriers}">
+                                    <i class="bi bi-truck me-2 text-success"></i>Nhà vận chuyển &amp; Khuyến mãi
+                                </a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')">
+                                <a class="dropdown-item rounded-2" th:href="@{/admin/reviews}">
+                                    <i class="bi bi-star-half me-2 text-warning"></i>Đánh giá &amp; Đổi trả
+                                </a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('ADMIN', 'MANAGER')"><hr class="dropdown-divider"></li>
+
+                            <li sec:authorize="hasAnyRole('VENDOR', 'ADMIN')">
+                                <a class="dropdown-item rounded-2 text-primary fw-semibold" th:href="@{/vendor/dashboard}">
+                                    <i class="bi bi-shop me-2"></i>Kênh Người Bán (Vendor)
+                                </a>
+                            </li>
+                            <li sec:authorize="hasRole('USER')">
+                                <a class="dropdown-item rounded-2 text-primary" th:href="@{/vendor/register-store}">
+                                    <i class="bi bi-shop-window me-2"></i>Đăng ký mở Shop
+                                </a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('SHIPPER', 'ADMIN')">
+                                <a class="dropdown-item rounded-2 text-success fw-semibold" th:href="@{/shipper/orders}">
+                                    <i class="bi bi-bicycle me-2"></i>Kênh Giao Hàng (Shipper)
+                                </a>
+                            </li>
+                            <li sec:authorize="hasAnyRole('VENDOR', 'SHIPPER', 'USER')"><hr class="dropdown-divider"></li>
+
+                            <li><a class="dropdown-item rounded-2" th:href="@{/profile}"><i class="bi bi-person me-2"></i>Hồ sơ cá nhân &amp; Địa chỉ</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/account/wallet}"><i class="bi bi-wallet2 me-2 text-success"></i>Ví UTECommerce (Tiền hoàn)</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/orders}"><i class="bi bi-box-seam me-2"></i>Đơn mua của tôi</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/wishlist}"><i class="bi bi-heart me-2 text-danger"></i>Sản phẩm yêu thích</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/account/viewed}"><i class="bi bi-clock-history me-2"></i>Sản phẩm đã xem</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/account/reviews}"><i class="bi bi-chat-square-heart me-2"></i>Đánh giá của tôi</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/account/returns}"><i class="bi bi-arrow-counterclockwise me-2"></i>Yêu cầu đổi trả</a></li>
+                            <li><a class="dropdown-item rounded-2" th:href="@{/account/notifications}"><i class="bi bi-bell me-2"></i>Thông báo của tôi</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <form th:action="@{/logout}" method="post" class="d-inline">
+                                    <button type="submit" class="dropdown-item rounded-2 text-danger fw-semibold">
+                                        <i class="bi bi-box-arrow-right me-2"></i>Đăng xuất
+                                    </button>
+                                </form>
+                            </li>
+                        </ul>
+                    </li>
+                </ul>
+            </div>
         </div>
-    </div>
-</nav>
+
+        <!-- UNIQLO-Style Full-Width Category Mega-Menu Drawer -->
+        <div id="uteMegaMenu" class="uq-mega-menu d-none d-lg-block">
+            <div class="container py-4">
+                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom">
+                    <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.08em;">
+                        Khám phá danh mục sản phẩm &amp; hệ thống nhiều cửa hàng
+                    </span>
+                    <button type="button" class="btn-close btn-sm" id="uteMegaClose" aria-label="Đóng"></button>
+                </div>
+
+                <div class="row g-3 align-items-start">
+                    <!-- Left 8 cols: Category Photo Tiles (Matches 00:04-00:08) -->
+                    <div class="col-lg-8">
+                        <div class="row g-2" th:if="${categories != null and !categories.isEmpty()}">
+                            <div class="col-4 col-xl-2" th:each="cat : ${categories}">
+                                <a th:href="@{/products(categoryId=${cat.id})}" class="uq-mega-tile">
+                                    <img th:src="${cat.imageUrl != null ? cat.imageUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300'}"
+                                         th:alt="${cat.name}">
+                                    <span class="small fw-bold" th:text="${cat.name}">Danh mục</span>
+                                </a>
+                            </div>
+                        </div>
+                        <div class="row g-2" th:if="${categories == null or categories.isEmpty()}">
+                            <div class="col-4 col-xl-2">
+                                <a th:href="@{/products(keyword='Áo Thun')}" class="uq-mega-tile">
+                                    <img src="https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=300" alt="Áo Thun">
+                                    <span class="small fw-bold">Áo Thun &amp; Polo</span>
+                                </a>
+                            </div>
+                            <div class="col-4 col-xl-2">
+                                <a th:href="@{/products(keyword='Sơ Mi')}" class="uq-mega-tile">
+                                    <img src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=300" alt="Áo Sơ Mi">
+                                    <span class="small fw-bold">Áo Sơ Mi</span>
+                                </a>
+                            </div>
+                            <div class="col-4 col-xl-2">
+                                <a th:href="@{/products(keyword='Quần')}" class="uq-mega-tile">
+                                    <img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=300" alt="Quần Jeans">
+                                    <span class="small fw-bold">Quần Jeans &amp; Kaki</span>
+                                </a>
+                            </div>
+                            <div class="col-4 col-xl-2">
+                                <a th:href="@{/products(keyword='Hoodie')}" class="uq-mega-tile">
+                                    <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=300" alt="Hoodie">
+                                    <span class="small fw-bold">Áo Khoác &amp; Hoodie</span>
+                                </a>
+                            </div>
+                            <div class="col-4 col-xl-2">
+                                <a th:href="@{/products(keyword='Đầm')}" class="uq-mega-tile">
+                                    <img src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=300" alt="Váy Đầm">
+                                    <span class="small fw-bold">Váy Đầm Nữ</span>
+                                </a>
+                            </div>
+                            <div class="col-4 col-xl-2">
+                                <a th:href="@{/products(keyword='Balo')}" class="uq-mega-tile">
+                                    <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=300" alt="Phụ kiện">
+                                    <span class="small fw-bold">Phụ Kiện &amp; Balo</span>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right 4 cols: Curated Highlights & Multi-Store Portal -->
+                    <div class="col-lg-4 border-start ps-lg-4">
+                        <div class="small fw-bold text-uppercase text-muted mb-2">Bộ sưu tập &amp; Sàn Đa Gian Hàng</div>
+                        <div class="d-grid gap-2 small">
+                            <a th:href="@{/products/top(tab='bestselling')}" class="d-flex justify-content-between text-decoration-none text-dark fw-semibold py-1">
+                                <span><i class="bi bi-fire text-danger me-2"></i>Top 20 Bán chạy nhất</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <a th:href="@{/products/top(tab='newest')}" class="d-flex justify-content-between text-decoration-none text-dark fw-semibold py-1">
+                                <span><i class="bi bi-stars text-warning me-2"></i>Top 20 Hàng mới về</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <a th:href="@{/stores}" class="d-flex justify-content-between text-decoration-none text-dark fw-semibold py-1">
+                                <span><i class="bi bi-shop-window text-primary me-2"></i>Hệ thống Cửa hàng UTE Mall</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                            <a th:href="@{/vendor/register-store}" class="d-flex justify-content-between text-decoration-none text-danger fw-bold py-1">
+                                <span><i class="bi bi-plus-circle me-2"></i>Đăng ký mở Shop bán hàng</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scroll Progress Bar -->
+        <div class="ute-scroll-progress-track">
+            <div id="uteScrollProgress" class="ute-scroll-progress-bar"></div>
+        </div>
+    </nav>
+</th:block>
 </body>
 </html>

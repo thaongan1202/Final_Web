@@ -1,5 +1,5 @@
 /**
- * UTECommerce Main JavaScript - Realtime STOMP Notifications & UI Utilities
+ * UTECommerce Main JavaScript - UI Interactions, Countdown, Notifications & Password Toggle
  */
 document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll("[data-toggle-password]").forEach(function (button) {
@@ -13,6 +13,100 @@ document.addEventListener("DOMContentLoaded", function () {
             if (icon) icon.className = reveal ? "bi bi-eye-slash" : "bi bi-eye";
         });
     });
+
+    // Detect Full-Screen Hero on Homepage -> Enable Floating Transparent-to-Solid Navbar
+    if (document.querySelector(".uq-fullscreen-hero")) {
+        document.body.classList.add("has-fullscreen-hero");
+    }
+
+    // UNIQLO Full-Width Category Mega-Menu Drawer
+    const megaTrigger = document.getElementById("uteMegaTrigger");
+    const megaMenu = document.getElementById("uteMegaMenu");
+    const megaClose = document.getElementById("uteMegaClose");
+    const mainNav = document.getElementById("uteMainNavbar");
+    if (megaTrigger && megaMenu && mainNav) {
+        let closeTimer = null;
+        const openMega = function () {
+            clearTimeout(closeTimer);
+            megaMenu.classList.add("show");
+            mainNav.classList.add("mega-open");
+            megaTrigger.setAttribute("aria-expanded", "true");
+        };
+        const closeMega = function () {
+            megaMenu.classList.remove("show");
+            mainNav.classList.remove("mega-open");
+            megaTrigger.setAttribute("aria-expanded", "false");
+        };
+        megaTrigger.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (megaMenu.classList.contains("show")) closeMega(); else openMega();
+        });
+        megaTrigger.addEventListener("mouseenter", openMega);
+        megaMenu.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+        mainNav.addEventListener("mouseleave", function () {
+            closeTimer = setTimeout(closeMega, 180);
+        });
+        if (megaClose) megaClose.addEventListener("click", closeMega);
+        document.addEventListener("keydown", function (e) {
+            if (e.key === "Escape") closeMega();
+        });
+    }
+
+    // Navbar scroll elevation, reading progress bar & Back-to-Top button
+    const navbar = document.querySelector(".ute-navbar");
+    const backToTopBtn = document.getElementById("uteBackToTop");
+    const progressBar = document.getElementById("uteScrollProgress");
+    const handleScroll = function () {
+        const y = window.scrollY || window.pageYOffset || 0;
+        if (navbar) navbar.classList.toggle("navbar-scrolled", y > 40);
+        if (backToTopBtn) backToTopBtn.classList.toggle("show", y > 420);
+        if (progressBar) {
+            const docHeight = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+            const pct = Math.min(100, Math.max(0, (y / docHeight) * 100));
+            progressBar.style.width = pct.toFixed(1) + "%";
+        }
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+
+    if (backToTopBtn) {
+        backToTopBtn.addEventListener("click", function () {
+            window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+    }
+
+    // Copy promo code chips cleanly with toast feedback
+    document.querySelectorAll("[data-copy-promo]").forEach(function (chip) {
+        chip.addEventListener("click", function () {
+            const code = chip.getAttribute("data-copy-promo");
+            if (!code) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(code).catch(function () {});
+            }
+            showToast("Đã sao chép mã ưu đãi!", "Nhập mã " + code + " ở bước Thanh toán để nhận giảm giá.", null);
+        });
+    });
+
+    // Live Flash Sale countdown (ends at end of day)
+    initFlashSaleCountdown();
+
+    // Paint real fabric color swatches & interactive hover/click labels
+    initColorSwatches();
+
+    // Quick-Look Modal (UNIQLO style preview without leaving page)
+    initQuickViewModal();
+
+    // Smart Search Suggestions Popover & Local Recent Searches
+    initSearchPopover();
+
+    // Image Zoom Lightbox Modal (for Product Detail & Review photos)
+    initImageLightbox();
+
+    // Instant Avatar Preview on Profile page
+    initAvatarPreview();
+
+    // Progressive Staggered Scroll-Reveal Animation ("Lướt xuống hiện dần từng sản phẩm")
+    initScrollReveal();
 
     // Initialize Bootstrap tooltips
     const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
@@ -28,6 +122,332 @@ document.addEventListener("DOMContentLoaded", function () {
         connectWebSocket(isAdmin);
     }
 });
+
+function initFlashSaleCountdown() {
+    const containers = Array.from(document.querySelectorAll("[data-countdown-end]"));
+    if (!containers.length) return;
+
+    function tickContainer(box) {
+        const iso = box.getAttribute("data-countdown-end");
+        const target = iso ? new Date(iso) : null;
+        if (!target || Number.isNaN(target.getTime())) return;
+
+        const now = new Date();
+        const diffSec = Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));
+        const d = Math.floor(diffSec / 86400);
+        const h = Math.floor((diffSec % 86400) / 3600);
+        const m = Math.floor((diffSec % 3600) / 60);
+        const s = diffSec % 60;
+
+        const dEl = box.querySelector("[data-countdown-days]");
+        const hEl = box.querySelector("[data-countdown-hours]");
+        const mEl = box.querySelector("[data-countdown-minutes]");
+        const sEl = box.querySelector("[data-countdown-seconds]");
+        if (dEl) dEl.textContent = String(d).padStart(2, "0");
+        if (hEl) hEl.textContent = String(h).padStart(2, "0");
+        if (mEl) mEl.textContent = String(m).padStart(2, "0");
+        if (sEl) sEl.textContent = String(s).padStart(2, "0");
+    }
+
+    function tickAll() {
+        containers.forEach(tickContainer);
+    }
+    tickAll();
+    setInterval(tickAll, 1000);
+}
+
+function mapVietnameseColorToHex(colorName) {
+    if (!colorName) return "#9CA3AF";
+    const key = colorName.toLowerCase();
+    if (key.includes("đen") && key.includes("xanh")) return "#1E293B";
+    if (key.includes("đen")) return "#18181B";
+    if (key.includes("trắng") && key.includes("kem")) return "#F5F0E6";
+    if (key.includes("trắng")) return "#FFFFFF";
+    if (key.includes("navy") || key.includes("xanh đậm")) return "#1E3A5F";
+    if (key.includes("xanh dương")) return "#2563EB";
+    if (key.includes("xanh nhạt")) return "#93C5FD";
+    if (key.includes("rêu")) return "#4D5D3B";
+    if (key.includes("bơ")) return "#A3B86C";
+    if (key.includes("xanh")) return "#3B82F6";
+    if (key.includes("xám đậm")) return "#4B5563";
+    if (key.includes("xám")) return "#9CA3AF";
+    if (key.includes("kem") || key.includes("be")) return "#E5DCCB";
+    if (key.includes("nâu")) return "#78350F";
+    if (key.includes("hồng")) return "#F4B6C2";
+    if (key.includes("đỏ")) return "#DC2626";
+    if (key.includes("vàng")) return "#F59E0B";
+    return "#CBD5E1";
+}
+
+function initColorSwatches() {
+    document.querySelectorAll(".uq-swatch-row").forEach(function (row) {
+        const seen = new Set();
+        let firstDot = null;
+        row.querySelectorAll("[data-swatch-color]").forEach(function (dot) {
+            const colorName = (dot.getAttribute("data-swatch-color") || "").trim();
+            const key = colorName.toLowerCase();
+            if (!colorName || seen.has(key)) {
+                dot.remove();
+                return;
+            }
+            seen.add(key);
+            dot.style.backgroundColor = mapVietnameseColorToHex(colorName);
+            if (!firstDot) {
+                firstDot = dot;
+                dot.classList.add("active");
+            }
+            const activateSwatch = function () {
+                row.querySelectorAll(".uq-swatch-dot").forEach(function (d) {
+                    d.classList.remove("active");
+                });
+                dot.classList.add("active");
+                const label = row.querySelector(".uq-swatch-label");
+                if (label) label.textContent = colorName;
+            };
+            dot.addEventListener("mouseenter", activateSwatch);
+            dot.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                activateSwatch();
+            });
+        });
+    });
+
+    // Also tint small swatch dots inside product-detail color buttons
+    document.querySelectorAll("[data-color-dot]").forEach(function (el) {
+        el.style.backgroundColor = mapVietnameseColorToHex(el.getAttribute("data-color-dot") || "");
+    });
+}
+
+function initQuickViewModal() {
+    const modalEl = document.getElementById("uteQuickViewModal");
+    if (!modalEl || typeof bootstrap === "undefined") return;
+    const modal = new bootstrap.Modal(modalEl);
+
+    document.addEventListener("click", function (e) {
+        const trigger = e.target.closest("[data-quick-view]");
+        if (!trigger) return;
+        e.preventDefault();
+        e.stopPropagation();
+
+        const title = trigger.getAttribute("data-qv-title") || "Sản phẩm";
+        const image = trigger.getAttribute("data-qv-image") || "";
+        const price = trigger.getAttribute("data-qv-price") || "";
+        const originalPrice = trigger.getAttribute("data-qv-original-price") || "";
+        const store = trigger.getAttribute("data-qv-store") || "UTE Mall";
+        const rating = trigger.getAttribute("data-qv-rating") || "";
+        const desc = trigger.getAttribute("data-qv-desc") || "Thiết kế trẻ trung, chất liệu thoáng mát chuẩn gu sinh viên UTE.";
+        const url = trigger.getAttribute("data-qv-url") || "/products";
+        const colorsRaw = trigger.getAttribute("data-qv-colors") || "";
+        const sizesRaw = trigger.getAttribute("data-qv-sizes") || "";
+
+        document.getElementById("qvImage").src = image;
+        document.getElementById("qvTitle").textContent = title;
+        document.getElementById("qvStore").textContent = store;
+        document.getElementById("qvPrice").textContent = price;
+        document.getElementById("qvDesc").textContent = desc;
+        document.getElementById("qvDetailLink").href = url;
+
+        const ratingEl = document.getElementById("qvRating");
+        ratingEl.textContent = rating ? "★ " + rating : "";
+
+        const origEl = document.getElementById("qvOriginalPrice");
+        if (originalPrice) {
+            origEl.textContent = originalPrice;
+            origEl.classList.remove("d-none");
+        } else {
+            origEl.classList.add("d-none");
+        }
+
+        const colorsWrap = document.getElementById("qvColorsWrap");
+        const colorsBox = document.getElementById("qvColors");
+        colorsBox.innerHTML = "";
+        const uniqueColors = Array.from(new Set(colorsRaw.split("|").map(function (c) { return c.trim(); }).filter(Boolean)));
+        if (uniqueColors.length > 0) {
+            colorsWrap.classList.remove("d-none");
+            uniqueColors.forEach(function (c) {
+                const chip = document.createElement("span");
+                chip.className = "badge bg-light text-dark border rounded-pill d-inline-flex align-items-center gap-1 px-2 py-1";
+                const dot = document.createElement("span");
+                dot.style.cssText = "width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,0.2);display:inline-block;background:" + mapVietnameseColorToHex(c);
+                chip.appendChild(dot);
+                chip.appendChild(document.createTextNode(" " + c));
+                colorsBox.appendChild(chip);
+            });
+        } else {
+            colorsWrap.classList.add("d-none");
+        }
+
+        const sizesWrap = document.getElementById("qvSizesWrap");
+        const sizesBox = document.getElementById("qvSizes");
+        sizesBox.innerHTML = "";
+        const uniqueSizes = Array.from(new Set(sizesRaw.split("|").map(function (s) { return s.trim(); }).filter(Boolean)));
+        if (uniqueSizes.length > 0) {
+            sizesWrap.classList.remove("d-none");
+            uniqueSizes.forEach(function (s) {
+                const badge = document.createElement("span");
+                badge.className = "badge bg-white text-dark border px-2 py-1";
+                badge.textContent = s;
+                sizesBox.appendChild(badge);
+            });
+        } else {
+            sizesWrap.classList.add("d-none");
+        }
+
+        modal.show();
+    });
+}
+
+function initScrollReveal() {
+    const targets = Array.from(document.querySelectorAll(".reveal-up, .reveal-stagger"));
+    if (!targets.length || typeof IntersectionObserver === "undefined") return;
+
+    document.documentElement.classList.add("js-reveal-ready");
+
+    const observer = new IntersectionObserver(function (entries) {
+        let batchIdx = 0;
+        entries.forEach(function (entry) {
+            if (entry.isIntersecting) {
+                const el = entry.target;
+                const delayMs = el.classList.contains("reveal-stagger") ? (batchIdx % 4) * 85 : 0;
+                batchIdx++;
+                el.style.transitionDelay = delayMs + "ms";
+                el.classList.add("is-visible");
+                observer.unobserve(el);
+            }
+        });
+    }, { threshold: 0.08, rootMargin: "0px 0px -45px 0px" });
+
+    targets.forEach(function (el) {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.85) {
+            el.classList.add("is-visible");
+        } else {
+            observer.observe(el);
+        }
+    });
+}
+
+function initSearchPopover() {
+    const input = document.getElementById("headerSearchInput");
+    const popover = document.getElementById("headerSearchPopover");
+    const form = document.getElementById("headerSearchForm");
+    const recentWrap = document.getElementById("recentSearchesWrap");
+    const recentList = document.getElementById("recentSearchesList");
+    const clearBtn = document.getElementById("clearRecentSearches");
+    if (!input || !popover || !form) return;
+
+    const STORAGE_KEY = "ute_recent_searches";
+    const loadRecent = function () {
+        try {
+            const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+            return Array.isArray(parsed) ? parsed.slice(0, 6) : [];
+        } catch (e) {
+            return [];
+        }
+    };
+    const saveRecent = function (term) {
+        const clean = (term || "").trim();
+        if (!clean) return;
+        const existing = loadRecent().filter(function (t) { return t.toLowerCase() !== clean.toLowerCase(); });
+        existing.unshift(clean);
+        try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(existing.slice(0, 6)));
+        } catch (e) {}
+    };
+    const renderRecent = function () {
+        if (!recentWrap || !recentList) return;
+        const items = loadRecent();
+        recentList.innerHTML = "";
+        if (!items.length) {
+            recentWrap.classList.add("d-none");
+            return;
+        }
+        recentWrap.classList.remove("d-none");
+        items.forEach(function (term) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "ute-search-chip";
+            btn.innerHTML = '<i class="bi bi-clock-history"></i> ';
+            btn.appendChild(document.createTextNode(term));
+            btn.addEventListener("mousedown", function (e) {
+                e.preventDefault();
+                input.value = term;
+                form.submit();
+            });
+            recentList.appendChild(btn);
+        });
+    };
+
+    input.addEventListener("focus", function () {
+        renderRecent();
+        popover.classList.add("show");
+    });
+
+    document.addEventListener("click", function (e) {
+        if (!form.contains(e.target)) {
+            popover.classList.remove("show");
+        }
+    });
+
+    form.addEventListener("submit", function () {
+        saveRecent(input.value);
+    });
+
+    popover.querySelectorAll("[data-search-suggest]").forEach(function (chip) {
+        chip.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+            const kw = chip.getAttribute("data-search-suggest");
+            if (kw) {
+                input.value = kw;
+                saveRecent(kw);
+                form.submit();
+            }
+        });
+    });
+
+    if (clearBtn) {
+        clearBtn.addEventListener("mousedown", function (e) {
+            e.preventDefault();
+            try { localStorage.removeItem(STORAGE_KEY); } catch (err) {}
+            renderRecent();
+        });
+    }
+}
+
+function initImageLightbox() {
+    const modalEl = document.getElementById("uteImageLightboxModal");
+    const imgEl = document.getElementById("uteLightboxImg");
+    const captionEl = document.getElementById("uteLightboxCaption");
+    if (!modalEl || !imgEl || typeof bootstrap === "undefined") return;
+    const modal = new bootstrap.Modal(modalEl);
+
+    document.addEventListener("click", function (e) {
+        const trigger = e.target.closest("[data-lightbox-src], #mainProductImage");
+        if (!trigger) return;
+        const src = trigger.getAttribute("data-lightbox-src") || trigger.getAttribute("src");
+        if (!src) return;
+        imgEl.src = src;
+        if (captionEl) captionEl.textContent = trigger.getAttribute("alt") || "";
+        modal.show();
+    });
+}
+
+function initAvatarPreview() {
+    const fileInput = document.getElementById("profileAvatarInput");
+    const previewImg = document.getElementById("profileAvatarPreview");
+    const placeholderIcon = document.getElementById("profileAvatarPlaceholder");
+    if (!fileInput || !previewImg) return;
+
+    fileInput.addEventListener("change", function () {
+        const file = fileInput.files && fileInput.files[0];
+        if (!file || !file.type.startsWith("image/")) return;
+        const objectUrl = URL.createObjectURL(file);
+        previewImg.src = objectUrl;
+        previewImg.classList.remove("d-none");
+        if (placeholderIcon) placeholderIcon.classList.add("d-none");
+    });
+}
 
 function getCsrfHeaders() {
     const token = document.querySelector('meta[name="_csrf"]')?.getAttribute('content');
@@ -271,5 +691,87 @@ document.addEventListener('DOMContentLoaded', function () {
             clearTimeout(peekTimer);
             badge.classList.add('d-none');
         });
+    });
+
+    // Reason Dropdown Picker with "Lý do khác" custom input (Cancel Order & Return Request)
+    document.querySelectorAll('[data-reason-picker]').forEach(function (picker) {
+        const select = picker.querySelector('[data-reason-select]');
+        const customWrap = picker.querySelector('[data-reason-custom-wrap]');
+        const customInput = picker.querySelector('[data-reason-custom]');
+        const hiddenInput = picker.querySelector('[data-reason-value]');
+        if (!select || !customWrap || !customInput || !hiddenInput) return;
+
+        const minLen = parseInt(customInput.getAttribute('data-minlength') || '0', 10);
+
+        const syncState = function (shouldFocus) {
+            const isOther = select.value === '__OTHER__';
+            if (isOther) {
+                customWrap.classList.remove('d-none');
+                customInput.required = true;
+                if (minLen > 0) {
+                    customInput.setAttribute('minlength', String(minLen));
+                }
+                hiddenInput.value = customInput.value.trim();
+                if (shouldFocus) {
+                    customInput.focus();
+                }
+            } else {
+                customWrap.classList.add('d-none');
+                customInput.required = false;
+                customInput.removeAttribute('minlength');
+                customInput.setCustomValidity('');
+                hiddenInput.value = select.value;
+            }
+        };
+
+        // Restore previous value if page reloaded after server validation error
+        const initialVal = (hiddenInput.value || '').trim();
+        if (initialVal) {
+            const matchedOption = Array.from(select.options).find(function (opt) {
+                return opt.value === initialVal && opt.value !== '__OTHER__';
+            });
+            if (matchedOption) {
+                select.value = initialVal;
+            } else {
+                select.value = '__OTHER__';
+                customInput.value = initialVal;
+            }
+        }
+        syncState(false);
+
+        select.addEventListener('change', function () {
+            syncState(true);
+        });
+
+        customInput.addEventListener('input', function () {
+            customInput.setCustomValidity('');
+            if (select.value === '__OTHER__') {
+                hiddenInput.value = customInput.value.trim();
+            }
+        });
+
+        const form = picker.closest('form');
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                if (select.value === '__OTHER__') {
+                    const trimmed = customInput.value.trim();
+                    if (!trimmed) {
+                        customInput.setCustomValidity('Vui lòng nhập lý do cụ thể của bạn.');
+                        customInput.reportValidity();
+                        e.preventDefault();
+                        return;
+                    }
+                    if (minLen > 0 && trimmed.length < minLen) {
+                        customInput.setCustomValidity('Vui lòng nhập lý do tối thiểu ' + minLen + ' ký tự.');
+                        customInput.reportValidity();
+                        e.preventDefault();
+                        return;
+                    }
+                    hiddenInput.value = trimmed;
+                } else {
+                    hiddenInput.value = select.value;
+                }
+            }, true);
+        }
     });
 });

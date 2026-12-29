@@ -8,20 +8,22 @@
 <div id="main-content" class="container py-5">
     <div class="row justify-content-center">
         <div class="col-md-7 col-lg-6">
-            <div class="card border-0 shadow-sm p-4">
+            <div class="card ute-auth-card p-3 p-md-4">
                 <div class="card-body">
                     <div class="text-center mb-4">
-                        <i class="bi bi-person-plus-fill fs-1 text-primary"></i>
-                        <h4 class="fw-bold mt-2">Tạo Tài Khoản Mới</h4>
-                        <p class="text-muted small">Đăng ký để nhận hàng ngàn ưu đãi từ UTECommerce</p>
+                        <span class="ute-brand-icon mx-auto mb-3" style="width: 52px; height: 52px; border-radius: 14px;">
+                            <i class="bi bi-person-plus-fill fs-3"></i>
+                        </span>
+                        <h4 class="fw-bold mb-1">Tạo Tài Khoản Mới</h4>
+                        <p class="text-muted small mb-0">Đăng ký để nhận mã giảm 20% <strong class="text-dark">UTE2026</strong> &amp; Freeship Thủ Đức</p>
                     </div>
 
-                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show small" role="alert">
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-3 small" role="alert">
                         <i class="bi bi-exclamation-triangle-fill me-2"></i>
                         <span th:text="${errorMessage}"></span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                     </div>
-                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show small" role="alert">
+                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-3 small" role="alert">
                         <i class="bi bi-check-circle-fill me-2"></i>
                         <span th:text="${successMessage}"></span>
                         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -89,7 +91,7 @@
                             </label>
                         </div>
 
-                        <button type="submit" class="btn btn-warning w-100 fw-semibold text-dark py-2">
+                        <button type="submit" class="btn btn-ute-cta w-100 py-2">
                             Đăng ký &amp; Nhận mã OTP
                         </button>
                         <div class="text-muted text-center mt-2" style="font-size: 0.78rem;">
@@ -99,7 +101,7 @@
 
                     <div class="text-center mt-4">
                         <span class="text-muted small">Đã có tài khoản? </span>
-                        <a th:href="@{/login}" class="fw-semibold text-primary small text-decoration-none">Đăng nhập ngay</a>
+                        <a th:href="@{/login}" class="fw-bold text-primary small text-decoration-none">Đăng nhập ngay</a>
                     </div>
                 </div>
             </div>
@@ -108,4 +110,3 @@
 </div>
 </body>
 </html>
-

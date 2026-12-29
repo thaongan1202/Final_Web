@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
 <head>
     <title>Danh sách sản phẩm - UTECommerce</title>
@@ -9,14 +10,14 @@
 
     <!-- Breadcrumb -->
     <nav aria-label="breadcrumb" class="mb-4">
-        <ol class="breadcrumb small">
-            <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none">Trang chủ</a></li>
-            <li class="breadcrumb-item active" aria-current="page">Sản phẩm thời trang</li>
+        <ol class="breadcrumb small mb-0">
+            <li class="breadcrumb-item"><a th:href="@{/}" class="text-decoration-none text-muted">Trang chủ</a></li>
+            <li class="breadcrumb-item active fw-semibold text-dark" aria-current="page">Sản phẩm thời trang</li>
         </ol>
     </nav>
 
     <!-- Validation / Filter Error Alert -->
-    <div th:if="${errorMessage}" class="alert alert-warning alert-dismissible fade show small" role="alert">
+    <div th:if="${errorMessage}" class="alert alert-warning alert-dismissible fade show rounded-3 small" role="alert">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>
         <span th:text="${errorMessage}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -31,24 +32,24 @@
         <!-- Main Product Grid (Right Column) -->
         <div class="col-lg-9">
             <!-- Filter Bar / Sort Header -->
-            <div class="bg-white p-3 rounded-3 shadow-sm border mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <div class="bg-white p-3 rounded-4 shadow-sm border mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                    <button class="btn btn-outline-primary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+                    <button class="btn btn-outline-primary btn-sm rounded-pill d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
                         <i class="bi bi-funnel me-1"></i>Bộ lọc
                     </button>
                     <span class="text-muted small">
-                        Hiển thị <strong th:text="${totalItems != null ? totalItems : 0}">0</strong> sản phẩm
+                        Hiển thị <strong class="text-dark" th:text="${totalItems != null ? totalItems : 0}">0</strong> sản phẩm
                     </span>
-                    <span class="badge bg-primary-subtle text-primary" th:if="${filter?.keyword != null and !filter.keyword.isEmpty()}">
+                    <span class="badge rounded-pill bg-primary-subtle text-primary" th:if="${filter?.keyword != null and !filter.keyword.isEmpty()}">
                         Từ khóa: <span th:text="${filter.keyword}"></span>
                     </span>
-                    <span class="badge bg-info-subtle text-info" th:if="${filter?.size != null and !filter.size.isEmpty()}">
+                    <span class="badge rounded-pill bg-info-subtle text-info-emphasis" th:if="${filter?.size != null and !filter.size.isEmpty()}">
                         Size: <span th:text="${filter.size}"></span>
                     </span>
-                    <span class="badge bg-secondary-subtle text-secondary" th:if="${filter?.color != null and !filter.color.isEmpty()}">
+                    <span class="badge rounded-pill bg-secondary-subtle text-secondary" th:if="${filter?.color != null and !filter.color.isEmpty()}">
                         Màu: <span th:text="${filter.color}"></span>
                     </span>
-                    <a th:href="@{/products}" class="badge bg-danger-subtle text-danger text-decoration-none"
+                    <a th:href="@{/products}" class="badge rounded-pill bg-danger-subtle text-danger text-decoration-none"
                        th:if="${filter != null and filter.hasActiveFilters()}">
                         <i class="bi bi-x-lg me-1"></i>Xóa lọc
                     </a>
@@ -56,7 +57,7 @@
 
                 <div class="d-flex align-items-center gap-2">
                     <label for="sortSelect" class="small text-muted text-nowrap">Sắp xếp:</label>
-                    <select id="sortSelect" class="form-select form-select-sm" onchange="location = this.value;">
+                    <select id="sortSelect" class="form-select form-select-sm rounded-pill" onchange="location = this.value;">
                         <option th:value="@{/products(keyword=${filter?.keyword}, categoryId=${filter?.categoryId}, brandId=${filter?.brandId}, minPrice=${filter?.minPrice}, maxPrice=${filter?.maxPrice}, size=${filter?.size}, color=${filter?.color}, inStockOnly=${filter?.inStockOnly}, sort='createdAt,desc')}"
                                 th:selected="${sort == 'createdAt,desc'}">Mới nhất</option>
                         <option th:value="@{/products(keyword=${filter?.keyword}, categoryId=${filter?.categoryId}, brandId=${filter?.brandId}, minPrice=${filter?.minPrice}, maxPrice=${filter?.maxPrice}, size=${filter?.size}, color=${filter?.color}, inStockOnly=${filter?.inStockOnly}, sort='basePrice,asc')}"
@@ -69,45 +70,90 @@
                 </div>
             </div>
 
-            <!-- Product Grid -->
-            <div class="row g-3" th:if="${products != null and !products.isEmpty()}">
-                <div class="col-md-4 col-sm-6" th:each="prod : ${products}">
-                    <div class="card product-card h-100 border-0 shadow-sm">
-                        <div class="position-relative">
-                            <a th:href="@{'/products/' + ${prod.slug}}">
-                                <img th:src="${prod.primaryImageUrl != null ? prod.primaryImageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600'}"
-                                     class="card-img-top product-img" th:alt="${prod.name}">
+            <!-- UNIQLO Product Grid with Staggered Reveal -->
+            <div class="row g-3 g-md-4" th:if="${products != null and !products.isEmpty()}">
+                <div class="col-6 col-md-4 reveal-stagger" th:each="prod : ${products}">
+                    <div class="card ute-product-card h-100 p-2">
+                        <div class="ute-card-media">
+                            <a th:href="@{'/products/' + ${prod.slug}}" class="d-block w-100 h-100">
+                                <img th:src="${prod.primaryImageUrl != null ? prod.primaryImageUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600'}"
+                                     loading="lazy"
+                                     class="uq-img-primary" th:alt="${prod.name}">
+                                <img th:if="${prod.images != null and prod.images.size() > 1}"
+                                     th:src="${prod.images[1].secureUrl}"
+                                     loading="lazy"
+                                     class="uq-img-secondary" th:alt="${prod.name} + ' góc 2'">
                             </a>
-                            <span class="badge bg-danger position-absolute top-0 start-0 m-2"
+                            <span class="ute-discount-badge position-absolute top-0 start-0 m-2"
                                   th:if="${prod.discountPercent != null and prod.discountPercent > 0}"
                                   th:text="'-' + ${prod.discountPercent} + '%'">-20%</span>
-                            <span class="badge bg-secondary position-absolute top-0 end-0 m-2"
+                            <span class="badge bg-dark position-absolute top-0 end-0 m-2"
                                   th:if="${prod.inStock == false}">Hết hàng</span>
+                            <span class="uq-corner-pill" th:if="${prod.storeName != null}">
+                                <i class="bi bi-shop me-1 text-danger"></i><span th:text="${prod.storeName}"></span>
+                            </span>
+
+                            <form sec:authorize="isAuthenticated()" th:if="${prod.inStock != false}"
+                                  th:action="@{'/wishlist/toggle/' + ${prod.id}}" method="post" class="d-inline">
+                                <input type="hidden" name="redirectUrl" value="/products">
+                                <button type="submit" class="ute-wishlist-float" title="Yêu thích">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+                            </form>
+                            <a sec:authorize="isAnonymous()" th:if="${prod.inStock != false}"
+                               th:href="@{/login}" class="ute-wishlist-float text-decoration-none" title="Yêu thích">
+                                <i class="bi bi-heart"></i>
+                            </a>
+
+                            <div class="ute-card-quickbar d-none d-md-flex">
+                                <button type="button"
+                                        class="btn btn-light btn-sm flex-grow-1 fw-semibold shadow-sm border"
+                                        data-quick-view="true"
+                                        th:attr="data-qv-title=${prod.name},
+                                                 data-qv-image=${prod.primaryImageUrl != null ? prod.primaryImageUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600'},
+                                                 data-qv-price=${#numbers.formatDecimal(prod.basePrice, 0, 'POINT', 0, 'POINT') + ' đ'},
+                                                 data-qv-original-price=${prod.originalPrice != null and prod.originalPrice > prod.basePrice ? #numbers.formatDecimal(prod.originalPrice, 0, 'POINT', 0, 'POINT') + ' đ' : ''},
+                                                 data-qv-store=${prod.storeName != null ? prod.storeName : (prod.brandName != null ? prod.brandName : 'UTECommerce')},
+                                                 data-qv-desc=${prod.shortDescription != null ? prod.shortDescription : ''},
+                                                 data-qv-url=@{'/products/' + ${prod.slug}},
+                                                 data-qv-colors=${#strings.listJoin(prod.availableColors, '|')},
+                                                 data-qv-sizes=${#strings.listJoin(prod.availableSizes, '|')}">
+                                    <i class="bi bi-eye me-1"></i>Xem nhanh
+                                </button>
+                                <a th:href="@{'/products/' + ${prod.slug}}" class="btn btn-ute-navy btn-sm px-3 shadow-sm" title="Chi tiết">
+                                    <i class="bi bi-bag-plus"></i>
+                                </a>
+                            </div>
                         </div>
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center small text-muted">
+
+                        <div class="card-body d-flex flex-column px-2 pt-3 pb-2">
+                            <div class="uq-swatch-row mb-2" th:if="${prod.availableColors != null and !prod.availableColors.isEmpty()}">
+                                <button type="button"
+                                        class="uq-swatch-dot"
+                                        th:each="col : ${prod.availableColors}"
+                                        th:attr="data-swatch-color=${col}, title=${col}, aria-label=${col}">
+                                </button>
+                                <span class="uq-swatch-label" th:text="${prod.availableColors[0]}"></span>
+                            </div>
+
+                            <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
                                 <span th:text="${prod.categoryName} ?: 'Thời trang'"></span>
                                 <span th:if="${prod.brandName != null}" th:text="${prod.brandName}"></span>
                             </div>
-                            <h6 class="card-title fw-bold text-truncate mt-1">
+                            <h6 class="uq-product-title mb-2">
                                 <a th:href="@{'/products/' + ${prod.slug}}" class="text-dark text-decoration-none" th:text="${prod.name}"></a>
                             </h6>
                             <div class="d-flex flex-wrap gap-1 mb-2" th:if="${prod.availableSizes != null and !prod.availableSizes.isEmpty()}">
-                                <span class="badge bg-light text-secondary border fw-normal"
+                                <span class="badge bg-light text-dark border fw-normal"
                                       th:each="sz : ${prod.availableSizes}" th:text="${sz}"></span>
                             </div>
-                            <div class="mt-auto pt-2">
-                                <div class="d-flex align-items-baseline gap-2 mb-2">
-                                    <span class="text-danger fw-bold fs-5"
+                            <div class="mt-auto pt-1">
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="ute-price-text fs-5"
                                           th:text="${#numbers.formatDecimal(prod.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
                                     <span class="text-muted text-decoration-line-through small"
                                           th:if="${prod.originalPrice != null and prod.originalPrice > prod.basePrice}"
                                           th:text="${#numbers.formatDecimal(prod.originalPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a th:href="@{'/products/' + ${prod.slug}}" class="btn btn-outline-primary btn-sm flex-grow-1">
-                                        <i class="bi bi-eye me-1"></i>Chọn size & mua
-                                    </a>
                                 </div>
                             </div>
                         </div>
@@ -116,14 +162,14 @@
             </div>
 
             <!-- Empty State -->
-            <div class="text-center py-5 bg-white rounded-3 shadow-sm border" th:if="${products == null or products.isEmpty()}">
+            <div class="text-center py-5 bg-white rounded-4 shadow-sm border" th:if="${products == null or products.isEmpty()}">
                 <i class="bi bi-inbox fs-1 text-muted"></i>
                 <h5 class="fw-bold mt-3">Không tìm thấy sản phẩm phù hợp</h5>
                 <p class="text-muted small">Hãy thử thay đổi bộ lọc, khoảng giá hoặc từ khóa tìm kiếm.</p>
-                <a th:href="@{/products}" class="btn btn-primary btn-sm">Xem tất cả sản phẩm</a>
+                <a th:href="@{/products}" class="btn btn-primary btn-sm rounded-pill px-4">Xem tất cả sản phẩm</a>
             </div>
 
-            <!-- Pagination (bảo toàn đầy đủ tham số lọc & sắp xếp) -->
+            <!-- Pagination -->
             <nav class="mt-4" th:if="${totalPages != null and totalPages > 1}" aria-label="Phân trang sản phẩm">
                 <ul class="pagination justify-content-center">
                     <li class="page-item" th:classappend="${currentPage == 0} ? 'disabled'">

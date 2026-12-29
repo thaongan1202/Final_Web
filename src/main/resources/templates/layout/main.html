@@ -7,33 +7,35 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="_csrf" th:if="${_csrf != null}" th:content="${_csrf.token}">
     <meta name="_csrf_header" th:if="${_csrf != null}" th:content="${_csrf.headerName}">
-    <title th:text="${pageTitle} ?: 'UTECommerce - Hệ thống Thương mại Điện tử Thời trang'">UTECommerce</title>
+    <title th:text="${pageTitle} ?: 'UTECommerce - Thời Trang LifeWear Hiện Đại'">UTECommerce</title>
 
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- Bootstrap Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Custom CSS -->
+    <!-- Google Fonts: Be Vietnam Pro (Crisp Vietnamese Typography) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- UTECommerce Uniqlo-Inspired Design System CSS -->
     <link th:href="@{/css/style.css}" rel="stylesheet">
 </head>
-<body class="d-flex flex-column min-vh-100 bg-light"
+<body class="d-flex flex-column min-vh-100"
       th:data-authenticated="${#authorization.expression('isAuthenticated()')}"
       th:data-is-admin="${#authorization.expression('hasAnyRole(''ADMIN'', ''MANAGER'')')}">
 
-    <!-- Header Fragment -->
-    <div th:replace="~{layout/header :: header}"></div>
+    <!-- Header & Sticky Frosted Navbar -->
+    <th:block th:replace="~{layout/header :: header}"></th:block>
 
-    <!-- Offcanvas Mobile Sidebar (cho màn hình nhỏ) -->
+    <!-- Offcanvas Mobile Sidebar -->
     <div class="offcanvas offcanvas-start" tabindex="-1" id="mobileSidebar" aria-labelledby="mobileSidebarLabel">
         <div class="offcanvas-header bg-primary text-white">
             <h5 class="offcanvas-title fw-bold" id="mobileSidebarLabel">
-                <i class="bi bi-funnel-fill me-2"></i>Bộ lọc & Danh mục
+                <i class="bi bi-funnel-fill me-2 text-warning"></i>Bộ lọc &amp; Danh mục
             </h5>
             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
         </div>
-        <div class="offcanvas-body p-0">
+        <div class="offcanvas-body p-3">
             <div th:replace="~{layout/sidebar :: sidebar}"></div>
         </div>
     </div>
@@ -43,10 +45,69 @@
         <div th:replace="${content}"></div>
     </main>
 
-    <!-- Realtime Toast Notification (WebSocket STOMP) -->
+    <!-- Global Quick-View Product Modal (UNIQLO Quick-Look Experience) -->
+    <div class="modal fade" id="uteQuickViewModal" tabindex="-1" aria-labelledby="qvTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-lg">
+            <div class="modal-content border-0 rounded-4 overflow-hidden shadow-lg">
+                <div class="modal-body p-0">
+                    <button type="button" class="btn-close position-absolute top-0 end-0 m-3 z-3 bg-white rounded-circle p-2 shadow-sm"
+                            data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    <div class="row g-0">
+                        <div class="col-md-6 bg-light">
+                            <img id="qvImage" src="" alt="Sản phẩm" class="w-100 h-100" style="min-height: 360px; max-height: 480px; object-fit: cover;">
+                        </div>
+                        <div class="col-md-6 p-4 d-flex flex-column">
+                            <div class="d-flex align-items-center gap-2 mb-2">
+                                <span id="qvStore" class="badge bg-light text-dark border rounded-pill px-3 py-1">UTE Official Store</span>
+                                <span id="qvRating" class="small fw-semibold text-dark"></span>
+                            </div>
+                            <h5 id="qvTitle" class="fw-bold text-dark mb-2">Tên sản phẩm</h5>
+                            <div class="d-flex align-items-baseline gap-2 mb-3">
+                                <span id="qvPrice" class="fs-4 fw-bold" style="color: var(--ute-red);">0 đ</span>
+                                <span id="qvOriginalPrice" class="text-muted text-decoration-line-through small d-none"></span>
+                            </div>
+                            <p id="qvDesc" class="text-secondary small mb-3 lh-base"></p>
+
+                            <div class="mb-3" id="qvColorsWrap">
+                                <div class="small fw-semibold text-dark mb-2">Màu sắc có sẵn:</div>
+                                <div id="qvColors" class="d-flex flex-wrap gap-2"></div>
+                            </div>
+
+                            <div class="mb-4" id="qvSizesWrap">
+                                <div class="small fw-semibold text-dark mb-2">Kích cỡ (Size):</div>
+                                <div id="qvSizes" class="d-flex flex-wrap gap-1"></div>
+                            </div>
+
+                            <div class="mt-auto d-grid gap-2">
+                                <a id="qvDetailLink" href="#" class="btn btn-ute-navy py-2">
+                                    Xem chi tiết &amp; Chọn phân loại <i class="bi bi-arrow-right ms-1"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Global Image Zoom Lightbox Modal -->
+    <div class="modal fade" id="uteImageLightboxModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-xl">
+            <div class="modal-content bg-transparent border-0">
+                <div class="modal-body p-0 text-center position-relative">
+                    <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0 m-3 z-3"
+                            data-bs-dismiss="modal" aria-label="Đóng"></button>
+                    <img id="uteLightboxImg" src="" alt="" class="img-fluid rounded-4 shadow-lg" style="max-height: 86vh; object-fit: contain;">
+                    <div id="uteLightboxCaption" class="text-white small fw-semibold mt-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Realtime Toast Notification -->
     <div class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100">
-        <div id="liveToast" class="toast border-0 shadow-lg" role="alert" aria-live="assertive" aria-atomic="true">
-            <div class="toast-header bg-primary text-white">
+        <div id="liveToast" class="toast border-0 shadow-lg rounded-4 overflow-hidden" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-primary text-white border-0">
                 <i class="bi bi-bell-fill me-2 text-warning"></i>
                 <strong class="me-auto" id="toastTitle">Thông báo UTECommerce</strong>
                 <small class="text-white-50">Vừa xong</small>
@@ -54,10 +115,15 @@
             </div>
             <div class="toast-body bg-white text-dark">
                 <p id="toastMessage" class="mb-2 small">Bạn có thông báo mới!</p>
-                <a id="toastLink" href="#" class="btn btn-sm btn-outline-primary d-none">Xem chi tiết</a>
+                <a id="toastLink" href="#" class="btn btn-sm btn-outline-primary rounded-pill d-none">Xem chi tiết</a>
             </div>
         </div>
     </div>
+
+    <!-- Back-to-Top Floating Button -->
+    <button type="button" id="uteBackToTop" class="ute-back-to-top" aria-label="Lên đầu trang" title="Lên đầu trang">
+        <i class="bi bi-arrow-up"></i>
+    </button>
 
     <!-- Footer Fragment -->
     <div th:replace="~{layout/footer :: footer}"></div>
@@ -68,6 +134,6 @@
     <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/stompjs@2.3.3/lib/stomp.min.js"></script>
     <!-- Custom Application JS -->
-    <script th:src="@{/js/main.js}"></script>
+    <script th:src="@{/js/main.js(v='20261229b')}"></script>
 </body>
 </html>
