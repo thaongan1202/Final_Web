@@ -10,6 +10,7 @@ import com.utecommerce.entity.Promotion;
 import com.utecommerce.entity.ReturnStatus;
 import com.utecommerce.entity.Store;
 import com.utecommerce.repository.CategoryRepository;
+import com.utecommerce.service.OrderService;
 import com.utecommerce.service.ReturnService;
 import com.utecommerce.service.VendorService;
 import jakarta.validation.Valid;
@@ -35,6 +36,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class VendorController {
 
     private final VendorService vendorService;
+    private final OrderService orderService;
     private final ReturnService returnService;
     private final CategoryRepository categoryRepository;
     private final CurrentUserHelper currentUserHelper;
@@ -221,6 +223,24 @@ public class VendorController {
         return "redirect:/vendor/orders";
     }
 
+    @PostMapping("/orders/{orderId}/cancel-request")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String resolveCancelRequest(
+            @PathVariable Long orderId,
+            @RequestParam boolean approve,
+            @RequestParam(required = false) String note,
+            RedirectAttributes redirectAttributes) {
+        try {
+            orderService.resolveCancelRequest(orderId, currentUserHelper.requireCurrentUserId(), approve, note);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    approve ? "Đã chấp nhận hủy đơn hàng theo yêu cầu của khách (đã hoàn kho & hoàn tiền nếu có)."
+                            : "Đã từ chối yêu cầu hủy đơn. Đơn hàng sẽ tiếp tục được xử lý/giao bình thường.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/orders";
+    }
+
     @GetMapping("/returns")
     @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
     public String manageReturns(
@@ -238,6 +258,38 @@ public class VendorController {
         model.addAttribute("statuses", ReturnStatus.values());
         model.addAttribute("pageTitle", "Yêu cầu Đổi trả của Shop - Vendor");
         return "vendor/returns";
+    }
+
+    @PostMapping("/returns/{returnId}/approve")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String approveReturn(
+            @PathVariable Long returnId,
+            @RequestParam(required = false) String note,
+            RedirectAttributes redirectAttributes) {
+        try {
+            returnService.approveByVendor(returnId, currentUserHelper.requireCurrentUserId(), note);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã chấp nhận yêu cầu đổi trả, hoàn tồn kho và hoàn tiền về ví khách hàng.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/returns";
+    }
+
+    @PostMapping("/returns/{returnId}/reject")
+    @PreAuthorize("hasAnyRole('VENDOR', 'ADMIN')")
+    public String rejectReturn(
+            @PathVariable Long returnId,
+            @RequestParam String note,
+            RedirectAttributes redirectAttributes) {
+        try {
+            returnService.rejectByVendor(returnId, currentUserHelper.requireCurrentUserId(), note);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã từ chối yêu cầu đổi trả và hoàn lại trạng thái Đã giao cho đơn hàng.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/vendor/returns";
     }
 
     @GetMapping("/promotions")

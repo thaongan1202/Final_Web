@@ -11,5 +11,11 @@ import java.math.BigDecimal;
  */
 public interface OrderReturnFulfillmentContract {
 
+    default void onReturnRequested(Long orderId, Long returnRequestId, Long userId) {
+    }
+
     void onReturnApproved(Long orderId, Long returnRequestId, BigDecimal refundAmount, Long adminUserId);
+
+    default void onReturnRejected(Long orderId, Long returnRequestId, Long actorUserId, String decisionNote) {
+    }
 }
