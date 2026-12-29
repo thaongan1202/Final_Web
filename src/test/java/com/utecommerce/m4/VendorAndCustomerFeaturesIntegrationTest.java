@@ -7,6 +7,7 @@ import com.utecommerce.dto.order.CheckoutRequest;
 import com.utecommerce.dto.vendor.StoreRegisterRequest;
 import com.utecommerce.dto.vendor.VendorProductRequest;
 import com.utecommerce.dto.vendor.VendorRevenueSummaryDTO;
+import com.utecommerce.entity.Address;
 import com.utecommerce.entity.Order;
 import com.utecommerce.entity.OrderStatus;
 import com.utecommerce.entity.OtpToken;
@@ -20,6 +21,7 @@ import com.utecommerce.entity.ShippingCarrier;
 import com.utecommerce.entity.Store;
 import com.utecommerce.entity.StoreStatus;
 import com.utecommerce.entity.User;
+import com.utecommerce.repository.AddressRepository;
 import com.utecommerce.repository.OtpTokenRepository;
 import com.utecommerce.repository.ProductVariantRepository;
 import com.utecommerce.repository.ShippingCarrierRepository;
@@ -38,12 +40,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+import tools.jackson.databind.ObjectMapper;
 
 import java.math.BigDecimal;
 import java.sql.Timestamp;
@@ -96,6 +102,12 @@ class VendorAndCustomerFeaturesIntegrationTest {
     private OrderService orderService;
     @Autowired
     private ShippingCarrierRepository shippingCarrierRepository;
+    @Autowired
+    private AddressRepository addressRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+    @Autowired
+    private ObjectMapper objectMapper;
     @Autowired
     private JdbcTemplate jdbcTemplate;
 
@@ -714,5 +726,131 @@ class VendorAndCustomerFeaturesIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Ví UTECommerce")))
                 .andExpect(content().string(containsString("Lịch sử biến động số dư")));
+    }
+
+    @Test
+    @DisplayName("FEAT-T11: HS256 JWT API login/me, ROLE_MANAGER admin access, Profile password & address edit, and Vendor product edit")
+    void jwtAuthManagerPermissionsProfileAndVendorEdit() throws Exception {
+        String uid = UUID.randomUUID().toString().substring(0, 6);
+        User testUser = userRepository.save(User.builder()
+                .username("jwtuser" + uid)
+                .email("jwtuser-" + uid + "@test.com")
+                .password(passwordEncoder.encode("oldPass123"))
+                .fullName("JWT Test User")
+                .phone("0901234567")
+                .role(Role.ROLE_USER)
+                .active(true)
+                .emailVerified(true)
+                .build());
+
+        // 1. JWT Login & Bearer verification (/api/v1/auth/login & /api/v1/auth/me)
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized());
+
+        MvcResult loginResult = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + testUser.getEmail() + "\",\"password\":\"oldPass123\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        var loginJson = objectMapper.readTree(loginResult.getResponse().getContentAsString());
+        String accessToken = loginJson.get("accessToken").asText();
+        assertThat(accessToken.split("\\.")).hasSize(3);
+        assertThat(loginJson.get("tokenType").asText()).isEqualTo("Bearer");
+        assertThat(loginResult.getResponse().getCookie("UTE_JWT")).isNotNull();
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + accessToken))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(testUser.getEmail())));
+
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer " + accessToken + "tampered"))
+                .andExpect(status().isUnauthorized());
+
+        // 2. Profile Change Password (UC_008) & login with new password via JWT
+        mockMvc.perform(post("/profile/change-password")
+                        .with(csrf())
+                        .with(user(testUser.getEmail()).roles("USER"))
+                        .param("currentPassword", "oldPass123")
+                        .param("newPassword", "newPass456")
+                        .param("confirmPassword", "newPass456"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"));
+
+        mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"" + testUser.getEmail() + "\",\"password\":\"newPass456\"}"))
+                .andExpect(status().isOk());
+
+        // 3. Profile Edit Address (UC_010)
+        Address addr = addressRepository.save(Address.builder()
+                .user(testUser)
+                .recipientName("Cu")
+                .phone("0901111111")
+                .province("TP.HCM")
+                .district("Thu Duc")
+                .ward("Linh Chieu")
+                .street("1 Vo Van Ngan")
+                .isDefault(true)
+                .build());
+
+        mockMvc.perform(post("/profile/addresses/" + addr.getId() + "/edit")
+                        .with(csrf())
+                        .with(user(testUser.getEmail()).roles("USER"))
+                        .param("recipientName", "Moi Cap Nhat")
+                        .param("phone", "0909888777")
+                        .param("province", "TP.HCM")
+                        .param("district", "Quan 1")
+                        .param("ward", "Ben Nghe")
+                        .param("street", "99 Le Loi"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/profile"));
+
+        Address updatedAddr = addressRepository.findById(addr.getId()).orElseThrow();
+        assertThat(updatedAddr.getRecipientName()).isEqualTo("Moi Cap Nhat");
+        assertThat(updatedAddr.getStreet()).isEqualTo("99 Le Loi");
+
+        // 4. ROLE_MANAGER can access Admin Products, Brands, and Inventory without 403
+        for (String managerPath : List.of("/admin/products", "/admin/brands", "/admin/inventory")) {
+            mockMvc.perform(get(managerPath).with(user("manager-check@test.com").roles("MANAGER")))
+                    .andExpect(status().isOk());
+        }
+
+        // 5. Vendor Edit Product (UC_021)
+        Store store = vendorService.registerStore(testUser.getId(), StoreRegisterRequest.builder()
+                .name("Shop Edit Test " + uid)
+                .description("Test vendor product edit")
+                .build());
+        adminMarketplaceService.approveStore(store.getId(), null, "Duyệt mở shop test");
+
+        Product created = vendorService.saveMyProduct(testUser.getId(), null, VendorProductRequest.builder()
+                .name("Áo Sơ Mi Ban Đầu " + uid)
+                .basePrice(new BigDecimal("250000"))
+                .defaultSize("M")
+                .defaultColor("Trắng")
+                .initialStock(15)
+                .build(), null);
+
+        mockMvc.perform(get("/vendor/products").param("editId", String.valueOf(created.getId()))
+                        .with(user(testUser.getEmail()).roles("VENDOR")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Chỉnh sửa sản phẩm Shop")));
+
+        mockMvc.perform(post("/vendor/products")
+                        .with(csrf())
+                        .with(user(testUser.getEmail()).roles("VENDOR"))
+                        .param("id", String.valueOf(created.getId()))
+                        .param("name", "Áo Sơ Mi Đã Chỉnh Sửa " + uid)
+                        .param("basePrice", "280000")
+                        .param("defaultSize", "L")
+                        .param("defaultColor", "Xanh Navy")
+                        .param("initialStock", "30"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/vendor/products"));
+
+        Product editedProduct = vendorService.getMyStoreProductById(testUser.getId(), created.getId());
+        assertThat(editedProduct.getName()).isEqualTo("Áo Sơ Mi Đã Chỉnh Sửa " + uid);
+        assertThat(editedProduct.getBasePrice()).isEqualByComparingTo("280000");
     }
 }
