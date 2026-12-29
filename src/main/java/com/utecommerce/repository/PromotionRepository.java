@@ -16,10 +16,19 @@ import java.util.Optional;
 @Repository
 public interface PromotionRepository extends JpaRepository<Promotion, Long> {
     Optional<Promotion> findByCodeAndActiveTrue(String code);
+    Optional<Promotion> findByCodeIgnoreCase(String code);
     boolean existsByCode(String code);
     boolean existsByCodeIgnoreCase(String code);
     Page<Promotion> findByScopeOrderByCreatedAtDesc(Promotion.PromotionScope scope, Pageable pageable);
     Page<Promotion> findByStoreIdOrderByCreatedAtDesc(Long storeId, Pageable pageable);
+
+    /** Các chiến dịch ưu đãi toàn sàn đang chạy & được Admin ghim lên Hero Trang chủ. */
+    @Query("SELECT p FROM Promotion p WHERE p.scope = com.utecommerce.entity.Promotion.PromotionScope.PLATFORM " +
+           "AND p.active = true AND p.featuredOnHome = true " +
+           "AND p.startsAt <= :now AND p.endsAt >= :now " +
+           "AND (p.usageLimit IS NULL OR p.usageCount < p.usageLimit) " +
+           "ORDER BY p.endsAt ASC, p.id DESC")
+    List<Promotion> findActiveHomeBannerCampaigns(@Param("now") LocalDateTime now);
 
     /** Voucher đang hiệu lực: của sàn và của các Shop có trong giỏ. */
     @Query("SELECT p FROM Promotion p LEFT JOIN FETCH p.store s WHERE p.active = true " +

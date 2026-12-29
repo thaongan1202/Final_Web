@@ -76,6 +76,18 @@ public class Promotion extends BaseEntity {
     @Builder.Default
     private Boolean active = true;
 
+    @Column(name = "featured_on_home", nullable = false)
+    @Builder.Default
+    private Boolean featuredOnHome = false;
+
+    @Column(name = "banner_subtitle", length = 300)
+    private String bannerSubtitle;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "banner_theme", length = 20)
+    @Builder.Default
+    private BannerTheme bannerTheme = BannerTheme.RED;
+
     public enum DiscountType {
         PERCENTAGE,
         FIXED_AMOUNT,
@@ -85,5 +97,22 @@ public class Promotion extends BaseEntity {
     public enum PromotionScope {
         PLATFORM,
         SHOP
+    }
+
+    public enum BannerTheme {
+        RED("Đỏ Lễ Hội (Year-End / Tết)"),
+        NAVY("Xanh Navy (Sinh viên / Back to School)"),
+        EMERALD("Xanh Ngọc (Siêu hội Freeship)"),
+        DARK_GOLD("Đen Ánh Vàng (Flash Sale VIP)");
+
+        private final String displayName;
+
+        BannerTheme(String displayName) {
+            this.displayName = displayName;
+        }
+
+        public String getDisplayName() {
+            return displayName;
+        }
     }
 }
