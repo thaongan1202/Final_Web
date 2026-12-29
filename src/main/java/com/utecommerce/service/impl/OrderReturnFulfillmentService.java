@@ -18,7 +18,17 @@ public class OrderReturnFulfillmentService implements OrderReturnFulfillmentCont
     private final OrderService orderService;
 
     @Override
+    public void onReturnRequested(Long orderId, Long returnRequestId, Long userId) {
+        orderService.markReturnRequested(orderId, userId);
+    }
+
+    @Override
     public void onReturnApproved(Long orderId, Long returnRequestId, BigDecimal refundAmount, Long adminUserId) {
         orderService.completeReturn(orderId, adminUserId);
+    }
+
+    @Override
+    public void onReturnRejected(Long orderId, Long returnRequestId, Long actorUserId, String decisionNote) {
+        orderService.revertReturnRequested(orderId, actorUserId, decisionNote);
     }
 }

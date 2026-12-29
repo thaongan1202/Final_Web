@@ -14,7 +14,10 @@ import com.utecommerce.entity.PaymentMethod;
 import com.utecommerce.entity.Role;
 import com.utecommerce.entity.Store;
 import com.utecommerce.entity.User;
+import com.utecommerce.event.OrderCancelRequestRejectedEvent;
+import com.utecommerce.event.OrderCancelRequestedEvent;
 import com.utecommerce.event.OrderCreatedEvent;
+import com.utecommerce.event.OrderShipperAssignedEvent;
 import com.utecommerce.event.OrderStatusChangedEvent;
 import com.utecommerce.exception.ResourceNotFoundException;
 import com.utecommerce.repository.CartItemRepository;
@@ -25,6 +28,7 @@ import com.utecommerce.repository.ProductVariantRepository;
 import com.utecommerce.repository.ShippingCarrierRepository;
 import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.repository.UserRepository;
+import com.utecommerce.service.CartService;
 import com.utecommerce.service.CheckoutPricingService;
 import com.utecommerce.service.OrderService;
 import com.utecommerce.service.PaymentService;
@@ -89,6 +93,7 @@ public class OrderServiceImpl implements OrderService {
     private final ShippingCarrierRepository carrierRepository;
     private final ProductVariantRepository variantRepository;
     private final ProductVariantService variantService;
+    private final CartService cartService;
     private final CheckoutPricingService pricingService;
     private final PromotionService promotionService;
     private final PaymentService paymentService;
@@ -315,6 +320,236 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
+    public CancelOutcome requestOrderCancel(Long orderId, Long userId, String reason) {
+        Order order = lockOrder(orderId);
+        if (!order.getUser().getId().equals(userId)) {
+            throw BusinessException.forbidden("Bạn không có quyền thao tác với đơn hàng này.");
+        }
+        OrderStatus current = order.getStatus();
+        if (current == OrderStatus.DELIVERED || current == OrderStatus.CANCELLED
+                || current == OrderStatus.RETURN_REQUESTED || current == OrderStatus.RETURNED) {
+            throw BusinessException.badRequest("Đơn hàng ở trạng thái hiện tại không thể hủy.");
+        }
+
+        Order.CancelRequestStatus reqStatus = order.getCancelRequestStatus() != null
+                ? order.getCancelRequestStatus() : Order.CancelRequestStatus.NONE;
+        if (reqStatus == Order.CancelRequestStatus.PENDING) {
+            throw BusinessException.conflict("Bạn đã gửi yêu cầu hủy đơn này và đang chờ phản hồi trong 48 giờ.");
+        }
+        if (reqStatus == Order.CancelRequestStatus.REJECTED) {
+            throw BusinessException.badRequest(
+                    "Yêu cầu hủy trước đó đã bị từ chối. Mỗi đơn hàng chỉ được gửi yêu cầu hủy tối đa 1 lần.");
+        }
+
+        String note = trimToNull(reason);
+        String displayReason = note != null ? note : "Khách thay đổi nhu cầu mua hàng";
+
+        // 1. Đơn mới chờ xác nhận -> Hủy ngay lập tức
+        if (current == OrderStatus.PENDING_CONFIRMATION) {
+            transition(order, OrderStatus.CANCELLED, order.getUser(), displayReason);
+            return CancelOutcome.CANCELLED_IMMEDIATELY;
+        }
+
+        // 2. Shop đã xác nhận (CONFIRMED, chưa bàn giao ĐVVC): hủy nhanh tự động nếu KHÔNG phải đơn Hỏa tốc & không dùng Voucher đặc thù
+        boolean isExpressCarrier = order.getShippingCarrier() != null
+                && ((order.getShippingCarrier().getEstimatedDays() != null && order.getShippingCarrier().getEstimatedDays() <= 2)
+                || (order.getShippingCarrier().getName() != null
+                && order.getShippingCarrier().getName().toLowerCase().contains("nhanh")));
+        boolean hasSpecialVoucher = trimToNull(order.getShopVoucherCode()) != null
+                || trimToNull(order.getPlatformVoucherCode()) != null;
+
+        if (current == OrderStatus.CONFIRMED && !isExpressCarrier && !hasSpecialVoucher) {
+            order.setCancelRequestStatus(Order.CancelRequestStatus.APPROVED);
+            order.setCancelRequestReason(displayReason);
+            order.setCancelRequestResponse("Hệ thống duyệt hủy nhanh tự động trước khi bàn giao đơn vị vận chuyển.");
+            order.setCancelRequestedAt(LocalDateTime.now(clock));
+            transition(order, OrderStatus.CANCELLED, order.getUser(),
+                    "Hủy nhanh tự động trước khi bàn giao ĐVVC: " + displayReason);
+            return CancelOutcome.CANCELLED_IMMEDIATELY;
+        }
+
+        // 3. Đơn Hỏa tốc / có Voucher / Đang đóng gói / Đã bàn giao hoặc Đang giao hàng:
+        //    Cho phép gửi tối đa 1 lần Yêu cầu hủy chờ Shop/Admin phản hồi trong 48 giờ
+        if (note == null) {
+            throw BusinessException.badRequest("Vui lòng nhập lý do gửi yêu cầu hủy đơn hàng.");
+        }
+        LocalDateTime now = LocalDateTime.now(clock);
+        order.setCancelRequestStatus(Order.CancelRequestStatus.PENDING);
+        order.setCancelRequestReason(note);
+        order.setCancelRequestResponse(null);
+        order.setCancelRequestedAt(now);
+        addHistory(order, current, current, order.getUser(),
+                "Khách gửi yêu cầu hủy đơn (tối đa 1 lần, phản hồi trong 48h): " + note);
+        orderRepository.saveAndFlush(order);
+        Long storeOwnerId = order.getStore() != null && order.getStore().getOwner() != null
+                ? order.getStore().getOwner().getId() : null;
+        Long shipperId = order.getShipper() != null ? order.getShipper().getId() : null;
+        eventPublisher.publishEvent(new OrderCancelRequestedEvent(
+                order.getId(), order.getOrderCode(), order.getUser().getId(), storeOwnerId, shipperId, note, now));
+        return CancelOutcome.REQUEST_SUBMITTED;
+    }
+
+    @Override
+    @Transactional
+    public Order resolveCancelRequest(Long orderId, Long actorUserId, boolean approve, String responseNote) {
+        Order order = lockOrder(orderId);
+        User actor = requireUser(actorUserId);
+        boolean authorized = isPlatformStaff(actor) || isStoreOwner(order, actor) || isAssignedShipper(order, actor);
+        if (!authorized) {
+            throw BusinessException.forbidden("Bạn không có quyền xử lý yêu cầu hủy của đơn hàng này.");
+        }
+        if (order.getCancelRequestStatus() != Order.CancelRequestStatus.PENDING) {
+            throw BusinessException.conflict("Đơn hàng hiện không có yêu cầu hủy nào đang chờ xử lý.");
+        }
+        if (order.getStatus() == OrderStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED) {
+            throw BusinessException.conflict("Đơn hàng đã hoàn tất hoặc đã hủy, không thể xử lý yêu cầu hủy.");
+        }
+
+        String note = trimToNull(responseNote);
+        if (approve) {
+            String msg = note != null ? note : "Shop/Hệ thống chấp nhận yêu cầu hủy đơn của khách hàng";
+            order.setCancelRequestStatus(Order.CancelRequestStatus.APPROVED);
+            order.setCancelRequestResponse(msg);
+            return transition(order, OrderStatus.CANCELLED, actor, "Chấp nhận yêu cầu hủy đơn: " + msg);
+        }
+
+        if (note == null) {
+            throw BusinessException.badRequest("Vui lòng nhập lý do từ chối yêu cầu hủy đơn.");
+        }
+        order.setCancelRequestStatus(Order.CancelRequestStatus.REJECTED);
+        order.setCancelRequestResponse(note);
+        addHistory(order, order.getStatus(), order.getStatus(), actor,
+                "Từ chối yêu cầu hủy đơn (đơn tiếp tục giao): " + note);
+        Order saved = orderRepository.saveAndFlush(order);
+        eventPublisher.publishEvent(new OrderCancelRequestRejectedEvent(
+                saved.getId(), saved.getOrderCode(), saved.getUser().getId(), note, LocalDateTime.now(clock)));
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public void autoApproveOverdueCancelRequest(Long orderId) {
+        Order order = lockOrder(orderId);
+        if (order.getCancelRequestStatus() != Order.CancelRequestStatus.PENDING) {
+            return;
+        }
+        if (order.getStatus() == OrderStatus.DELIVERED || order.getStatus() == OrderStatus.CANCELLED
+                || order.getStatus() == OrderStatus.RETURN_REQUESTED || order.getStatus() == OrderStatus.RETURNED) {
+            return;
+        }
+        String msg = "Hệ thống tự động duyệt hủy do Shop/Sàn không phản hồi quá thời hạn 48 giờ.";
+        order.setCancelRequestStatus(Order.CancelRequestStatus.APPROVED);
+        order.setCancelRequestResponse(msg);
+        transition(order, OrderStatus.CANCELLED, null, msg);
+    }
+
+    @Override
+    @Transactional
+    public void markReturnRequested(Long orderId, Long userId) {
+        Order order = lockOrder(orderId);
+        if (order.getStatus() != OrderStatus.DELIVERED) {
+            return;
+        }
+        User actor = userId == null ? null : userRepository.findById(userId).orElse(null);
+        order.setStatus(OrderStatus.RETURN_REQUESTED);
+        addHistory(order, OrderStatus.DELIVERED, OrderStatus.RETURN_REQUESTED, actor,
+                "Khách gửi yêu cầu đổi trả / hoàn tiền");
+        orderRepository.saveAndFlush(order);
+    }
+
+    @Override
+    @Transactional
+    public void revertReturnRequested(Long orderId, Long actorUserId, String reason) {
+        Order order = lockOrder(orderId);
+        if (order.getStatus() != OrderStatus.RETURN_REQUESTED) {
+            return;
+        }
+        User actor = actorUserId == null ? null : userRepository.findById(actorUserId).orElse(null);
+        String note = trimToNull(reason);
+        order.setStatus(OrderStatus.DELIVERED);
+        addHistory(order, OrderStatus.RETURN_REQUESTED, OrderStatus.DELIVERED, actor,
+                note != null ? "Từ chối yêu cầu đổi trả: " + note : "Từ chối yêu cầu đổi trả");
+        orderRepository.saveAndFlush(order);
+    }
+
+    @Override
+    @Transactional
+    public Order confirmDeliveryByCustomer(Long orderId, Long userId) {
+        Order order = lockOrder(orderId);
+        if (!order.getUser().getId().equals(userId)) {
+            throw BusinessException.forbidden("Bạn không có quyền xác nhận đơn hàng này.");
+        }
+        if (order.getStatus() != OrderStatus.SHIPPED) {
+            throw BusinessException.badRequest("Chỉ có thể xác nhận đã nhận hàng khi đơn đang trên đường giao.");
+        }
+        return transition(order, OrderStatus.DELIVERED, order.getUser(), "Khách hàng xác nhận đã nhận được hàng");
+    }
+
+    @Override
+    @Transactional
+    public Order updateShippingAddress(Long orderId, Long userId,
+                                       String recipientName, String recipientPhone, String shippingAddress) {
+        Order order = lockOrder(orderId);
+        if (!order.getUser().getId().equals(userId)) {
+            throw BusinessException.forbidden("Bạn không có quyền sửa địa chỉ của đơn hàng này.");
+        }
+        if (order.getStatus() != OrderStatus.PENDING_CONFIRMATION) {
+            throw BusinessException.badRequest("Chỉ được sửa địa chỉ nhận hàng khi đơn đang chờ xác nhận.");
+        }
+        if (Boolean.TRUE.equals(order.getAddressEdited())) {
+            throw BusinessException.badRequest("Mỗi đơn hàng chỉ được thay đổi địa chỉ nhận hàng tối đa 1 lần.");
+        }
+        String cleanName = trimToNull(recipientName);
+        String cleanPhone = trimToNull(recipientPhone);
+        String cleanAddr = trimToNull(shippingAddress);
+        if (cleanName == null || cleanName.length() > 100) {
+            throw BusinessException.badRequest("Tên người nhận không hợp lệ (1-100 ký tự).");
+        }
+        if (cleanPhone == null || !cleanPhone.matches("^(0|\\+84)\\d{9}$")) {
+            throw BusinessException.badRequest("Số điện thoại không hợp lệ (VD: 0912345678).");
+        }
+        if (cleanAddr == null || cleanAddr.length() > 500) {
+            throw BusinessException.badRequest("Địa chỉ giao hàng không hợp lệ (1-500 ký tự).");
+        }
+        order.setRecipientName(cleanName);
+        order.setRecipientPhone(cleanPhone);
+        order.setShippingAddress(cleanAddr);
+        order.setAddressEdited(true);
+        addHistory(order, order.getStatus(), order.getStatus(), order.getUser(),
+                "Khách cập nhật thông tin giao hàng (1 lần duy nhất): " + cleanName + " · " + cleanPhone);
+        return orderRepository.saveAndFlush(order);
+    }
+
+    @Override
+    @Transactional
+    public ReorderResult reorderToCart(Long orderId, Long userId) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy đơn hàng."));
+        if (!order.getUser().getId().equals(userId)) {
+            throw BusinessException.forbidden("Bạn không có quyền thao tác với đơn hàng này.");
+        }
+        int added = 0;
+        int skipped = 0;
+        for (OrderItem item : order.getItems()) {
+            if (item.getVariant() == null) {
+                skipped++;
+                continue;
+            }
+            try {
+                cartService.addToCart(userId, item.getVariant().getId(), item.getQuantity());
+                added++;
+            } catch (BusinessException ex) {
+                skipped++;
+            }
+        }
+        if (added == 0) {
+            throw BusinessException.badRequest("Các sản phẩm trong đơn cũ hiện đã hết hàng hoặc ngừng kinh doanh.");
+        }
+        return new ReorderResult(added, skipped);
+    }
+
+    @Override
+    @Transactional
     public void cancelIfStillUnpaid(Long orderId) {
         Order order = lockOrder(orderId);
         if (order.getStatus() == OrderStatus.PENDING_CONFIRMATION && isOnline(order)
@@ -356,6 +591,8 @@ public class OrderServiceImpl implements OrderService {
         order.setShipper(shipper);
         addHistory(order, order.getStatus(), order.getStatus(), actor, "Phân công shipper " + shipper.getFullName());
         orderRepository.saveAndFlush(order);
+        eventPublisher.publishEvent(new OrderShipperAssignedEvent(
+                order.getId(), order.getOrderCode(), shipper.getId(), LocalDateTime.now(clock)));
     }
 
     @Override
@@ -371,6 +608,10 @@ public class OrderServiceImpl implements OrderService {
 
         switch (to) {
             case DELIVERED -> {
+                if (order.getCancelRequestStatus() == Order.CancelRequestStatus.PENDING) {
+                    order.setCancelRequestStatus(Order.CancelRequestStatus.REJECTED);
+                    order.setCancelRequestResponse("Đơn hàng đã được giao thành công trước khi xử lý yêu cầu hủy.");
+                }
                 paymentService.onOrderDelivered(order);
                 walletService.settleToStore(order);
                 order.getItems().stream().filter(item -> item.getVariant() != null).forEach(item ->
@@ -378,6 +619,10 @@ public class OrderServiceImpl implements OrderService {
                                 item.getVariant().getProduct().getId(), item.getQuantity()));
             }
             case CANCELLED -> {
+                if (order.getCancelRequestStatus() == Order.CancelRequestStatus.PENDING) {
+                    order.setCancelRequestStatus(Order.CancelRequestStatus.APPROVED);
+                    order.setCancelRequestResponse(trimToNull(note) != null ? trimToNull(note) : "Đơn hàng đã được hủy.");
+                }
                 paymentService.onOrderCancelled(order);
                 releaseVouchers(order);
                 if (from != OrderStatus.SHIPPED) {

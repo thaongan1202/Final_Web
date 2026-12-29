@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
 <head>
     <title>Top 20 Sản phẩm - UTECommerce</title>
@@ -7,59 +8,84 @@
 <body>
 <div id="main-content" class="container py-4">
     <div class="mb-4">
-        <h3 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 20 Sản phẩm Nổi bật</h3>
-        <p class="text-muted small mb-0">Khám phá Top 20 sản phẩm mới nhất, bán chạy nhất, đánh giá cao nhất và được yêu thích nhất (có phân trang).</p>
+        <h3 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Top 20 Sản Phẩm Nổi Bật</h3>
+        <p class="text-muted small mb-0">Khám phá Top 20 sản phẩm mới nhất, bán chạy nhất, đánh giá cao nhất và được yêu thích nhất trên sàn UTECommerce.</p>
     </div>
 
-    <ul class="nav nav-pills mb-4 gap-2">
-        <li class="nav-item">
-            <a class="nav-link" th:classappend="${activeTab == 'newest'} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/products/top(tab='newest')}">
-                <i class="bi bi-sparkles me-1"></i>20 Mới nhất
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" th:classappend="${activeTab == 'bestselling'} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/products/top(tab='bestselling')}">
-                <i class="bi bi-fire me-1"></i>20 Bán chạy nhất
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" th:classappend="${activeTab == 'toprated'} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/products/top(tab='toprated')}">
-                <i class="bi bi-star-fill me-1"></i>20 Đánh giá cao nhất
-            </a>
-        </li>
-        <li class="nav-item">
-            <a class="nav-link" th:classappend="${activeTab == 'mostwishlisted'} ? 'active' : 'bg-white border text-dark'"
-               th:href="@{/products/top(tab='mostwishlisted')}">
-                <i class="bi bi-heart-fill me-1"></i>20 Yêu thích nhất
-            </a>
-        </li>
-    </ul>
+    <div class="ute-cat-strip mb-4">
+        <a class="ute-cat-pill" th:classappend="${activeTab == 'newest'} ? 'active' : ''"
+           th:href="@{/products/top(tab='newest')}">
+            <i class="bi bi-stars me-1"></i>20 Mới nhất
+        </a>
+        <a class="ute-cat-pill" th:classappend="${activeTab == 'bestselling'} ? 'active' : ''"
+           th:href="@{/products/top(tab='bestselling')}">
+            <i class="bi bi-fire me-1"></i>20 Bán chạy nhất
+        </a>
+        <a class="ute-cat-pill" th:classappend="${activeTab == 'toprated'} ? 'active' : ''"
+           th:href="@{/products/top(tab='toprated')}">
+            <i class="bi bi-star-fill me-1"></i>20 Đánh giá cao nhất
+        </a>
+        <a class="ute-cat-pill" th:classappend="${activeTab == 'mostwishlisted'} ? 'active' : ''"
+           th:href="@{/products/top(tab='mostwishlisted')}">
+            <i class="bi bi-heart-fill me-1"></i>20 Yêu thích nhất
+        </a>
+    </div>
 
-    <div th:if="${#lists.isEmpty(products)}" class="card border-0 shadow-sm p-5 text-center text-muted">
+    <div th:if="${#lists.isEmpty(products)}" class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
         Chưa có sản phẩm nào trong danh sách này.
     </div>
 
-    <div th:unless="${#lists.isEmpty(products)}" class="row g-3 mb-4">
-        <div class="col-6 col-md-4 col-lg-3" th:each="p : ${products}">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body d-flex flex-column">
-                    <div class="d-flex justify-content-between align-items-center mb-2">
-                        <span th:if="${p.store != null}" class="badge bg-info-subtle text-info-emphasis" th:text="${p.store.name}"></span>
-                        <span class="badge bg-light text-secondary border" th:text="'Đã bán ' + ${p.soldCount != null ? p.soldCount : 0}"></span>
+    <div th:unless="${#lists.isEmpty(products)}" class="row g-3 g-md-4 mb-4">
+        <div class="col-6 col-md-4 col-lg-3 reveal-stagger" th:each="p, stat : ${products}">
+            <div class="card ute-product-card h-100 p-2">
+                <div class="ute-card-media">
+                    <a th:href="@{'/products/' + ${p.slug}}" class="d-block w-100 h-100">
+                        <img th:src="${p.images != null and !p.images.isEmpty() ? p.images[0].secureUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600'}"
+                             loading="lazy"
+                             class="uq-img-primary" th:alt="${p.name}">
+                        <img th:if="${p.images != null and p.images.size() > 1}"
+                             th:src="${p.images[1].secureUrl}"
+                             loading="lazy"
+                             class="uq-img-secondary" th:alt="${p.name} + ' góc 2'">
+                    </a>
+                    <span class="badge bg-dark position-absolute top-0 start-0 m-2 rounded-pill px-2 py-1"
+                          th:text="'TOP ' + (${currentPage} * 8 + ${stat.index} + 1)">TOP 1</span>
+                    <form sec:authorize="isAuthenticated()" th:action="@{'/wishlist/toggle/' + ${p.id}}" method="post" class="d-inline">
+                        <input type="hidden" name="redirectUrl" th:value="'/products/top?tab=' + ${activeTab}">
+                        <button type="submit" class="ute-wishlist-float" title="Yêu thích">
+                            <i class="bi bi-heart"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="card-body d-flex flex-column px-2 pt-3 pb-2">
+                    <div class="uq-swatch-row mb-2" th:if="${p.variants != null and !p.variants.isEmpty()}">
+                        <button type="button"
+                                class="uq-swatch-dot"
+                                th:each="v : ${p.variants}"
+                                th:if="${v.color != null}"
+                                th:attr="data-swatch-color=${v.color}, title=${v.color}, aria-label=${v.color}">
+                        </button>
+                        <span class="uq-swatch-label" th:text="${p.variants[0].color}"></span>
                     </div>
-                    <h6 class="fw-bold mb-1">
+                    <div class="d-flex justify-content-between align-items-center mb-1 gap-1">
+                        <small class="text-muted text-truncate" th:text="${p.store != null ? p.store.name : 'UTE Mall'}"></small>
+                        <span class="small fw-semibold text-dark text-nowrap">
+                            <i class="bi bi-star-fill text-warning me-1"></i>
+                            <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}">0.0</span>
+                        </span>
+                    </div>
+                    <h6 class="uq-product-title mb-2">
                         <a th:href="@{'/products/' + ${p.slug}}" class="text-dark text-decoration-none" th:text="${p.name}"></a>
                     </h6>
-                    <div class="text-danger fw-bold mb-2"
-                         th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
-                    <div class="small text-muted mb-3">
-                        <i class="bi bi-star-fill text-warning me-1"></i>
-                        <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span> / 5
+                    <div class="mt-auto">
+                        <div class="ute-price-text fs-5 mb-2"
+                             th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
+                        <div class="d-flex justify-content-between align-items-center text-muted small mb-2">
+                            <span th:text="'Đã bán ' + ${p.soldCount != null ? p.soldCount : 0}"></span>
+                        </div>
+                        <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-ute-navy btn-sm w-100">Xem chi tiết</a>
                     </div>
-                    <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-sm btn-primary mt-auto">Xem chi tiết</a>
                 </div>
             </div>
         </div>

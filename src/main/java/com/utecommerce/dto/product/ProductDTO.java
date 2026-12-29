@@ -25,6 +25,9 @@ public class ProductDTO {
     private Long categoryId;
     private Long brandId;
     private String brandName;
+    private Long storeId;
+    private String storeName;
+    private String storeSlug;
     private String primaryImageUrl;
     private Boolean isFeatured;
     private String status;

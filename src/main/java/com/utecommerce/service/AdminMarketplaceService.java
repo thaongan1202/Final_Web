@@ -55,6 +55,8 @@ public interface AdminMarketplaceService {
 
     // Platform Promotions (% product discount, fixed amount, shipping discount)
     Page<Promotion> getPlatformPromotions(Pageable pageable);
+    Promotion getPlatformPromotionById(Long promotionId);
     Promotion savePlatformPromotion(Long promotionId, PlatformPromotionRequest request);
     Promotion togglePlatformPromotion(Long promotionId);
+    Promotion togglePromotionHomeBanner(Long promotionId);
 }

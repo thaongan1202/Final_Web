@@ -385,6 +385,17 @@ public class AdminMarketplaceServiceImpl implements AdminMarketplaceService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Promotion getPlatformPromotionById(Long promotionId) {
+        Promotion promotion = promotionRepository.findById(promotionId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy chương trình khuyến mãi."));
+        if (promotion.getScope() != Promotion.PromotionScope.PLATFORM) {
+            throw BusinessException.badRequest("Chỉ được chỉnh sửa khuyến mãi toàn sàn tại đây.");
+        }
+        return promotion;
+    }
+
+    @Override
     @Transactional
     public Promotion savePlatformPromotion(Long promotionId, PlatformPromotionRequest request) {
         if (!request.getEndsAt().isAfter(request.getStartsAt())) {
@@ -433,6 +444,11 @@ public class AdminMarketplaceServiceImpl implements AdminMarketplaceService {
         promotion.setEndsAt(request.getEndsAt());
         promotion.setUsageLimit(request.getUsageLimit());
         promotion.setActive(request.getActive() == null || request.getActive());
+        promotion.setFeaturedOnHome(Boolean.TRUE.equals(request.getFeaturedOnHome()));
+        promotion.setBannerSubtitle(request.getBannerSubtitle() != null && !request.getBannerSubtitle().isBlank()
+                ? request.getBannerSubtitle().trim() : null);
+        promotion.setBannerTheme(request.getBannerTheme() != null
+                ? request.getBannerTheme() : Promotion.BannerTheme.RED);
         return promotionRepository.saveAndFlush(promotion);
     }
 
@@ -442,6 +458,21 @@ public class AdminMarketplaceServiceImpl implements AdminMarketplaceService {
         Promotion promotion = promotionRepository.findById(promotionId)
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy chương trình khuyến mãi."));
         promotion.setActive(!Boolean.TRUE.equals(promotion.getActive()));
+        return promotionRepository.saveAndFlush(promotion);
+    }
+
+    @Override
+    @Transactional
+    public Promotion togglePromotionHomeBanner(Long promotionId) {
+        Promotion promotion = promotionRepository.findById(promotionId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy chương trình khuyến mãi."));
+        if (promotion.getScope() != Promotion.PromotionScope.PLATFORM) {
+            throw BusinessException.badRequest("Chỉ khuyến mãi toàn sàn mới được ghim lên Banner Trang chủ.");
+        }
+        promotion.setFeaturedOnHome(!Boolean.TRUE.equals(promotion.getFeaturedOnHome()));
+        if (promotion.getBannerTheme() == null) {
+            promotion.setBannerTheme(Promotion.BannerTheme.RED);
+        }
         return promotionRepository.saveAndFlush(promotion);
     }
 

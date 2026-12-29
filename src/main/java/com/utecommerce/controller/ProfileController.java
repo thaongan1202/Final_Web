@@ -3,8 +3,10 @@ package com.utecommerce.controller;
 import com.utecommerce.common.CurrentUserHelper;
 import com.utecommerce.entity.Address;
 import com.utecommerce.entity.User;
+import com.utecommerce.entity.WalletTransaction;
 import com.utecommerce.repository.AddressRepository;
 import com.utecommerce.repository.UserRepository;
+import com.utecommerce.repository.WalletTransactionRepository;
 import com.utecommerce.service.AccountIdentityService;
 import com.utecommerce.service.CloudinaryService;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ import org.springframework.transaction.annotation.Transactional;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.util.Collections;
 import java.util.List;
 
@@ -35,6 +38,7 @@ public class ProfileController {
     private final CurrentUserHelper currentUserHelper;
     private final UserRepository userRepository;
     private final AddressRepository addressRepository;
+    private final WalletTransactionRepository walletTransactionRepository;
     private final AccountIdentityService accountIdentityService;
     private final CloudinaryService cloudinaryService;
 
@@ -51,6 +55,24 @@ public class ProfileController {
         model.addAttribute("addresses", addresses);
         model.addAttribute("defaultAddress", defaultAddr);
         return "account/profile";
+    }
+
+    @GetMapping("/account/wallet")
+    public String wallet(Model model) {
+        User user = currentUserHelper.requireCurrentUser();
+        List<WalletTransaction> transactions = walletTransactionRepository.findByUserIdOrderByCreatedAtDesc(user.getId());
+        BigDecimal balance = user.getWalletBalance() != null ? user.getWalletBalance() : BigDecimal.ZERO;
+        BigDecimal totalRefunded = transactions.stream()
+                .map(WalletTransaction::getAmount)
+                .filter(a -> a != null && a.signum() > 0)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        model.addAttribute("pageTitle", "Ví UTECommerce - Lịch sử hoàn tiền");
+        model.addAttribute("profileUser", user);
+        model.addAttribute("walletBalance", balance);
+        model.addAttribute("totalRefunded", totalRefunded);
+        model.addAttribute("transactions", transactions);
+        return "account/wallet";
     }
 
     @PostMapping("/profile")

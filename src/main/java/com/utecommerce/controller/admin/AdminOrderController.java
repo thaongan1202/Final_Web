@@ -82,4 +82,21 @@ public class AdminOrderController {
         }
         return "redirect:/admin/orders/" + orderId;
     }
+
+    @PostMapping("/{orderId}/cancel-request")
+    public String resolveCancelRequest(
+            @PathVariable Long orderId,
+            @RequestParam boolean approve,
+            @RequestParam(required = false) String note,
+            RedirectAttributes redirectAttributes) {
+        try {
+            orderService.resolveCancelRequest(orderId, currentUserHelper.requireCurrentUserId(), approve, note);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    approve ? "Đã chấp nhận hủy đơn (đã hoàn kho, voucher và hoàn tiền nếu có)."
+                            : "Đã từ chối yêu cầu hủy đơn. Đơn hàng tiếp tục giao bình thường.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/orders/" + orderId;
+    }
 }

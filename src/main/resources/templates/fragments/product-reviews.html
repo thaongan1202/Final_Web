@@ -2,17 +2,17 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <section th:fragment="section" id="reviews" class="mt-5">
-    <div class="bg-white p-4 rounded-3 shadow-sm border">
+    <div class="ute-detail-shell p-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
             <div>
                 <h4 class="fw-bold mb-1">
-                    <i class="bi bi-star-fill text-warning me-2"></i>Đánh giá & Bình luận sản phẩm đã mua
+                    <i class="bi bi-star-fill text-warning me-2"></i>Đánh giá &amp; Phân tích cảm xúc AI
                 </h4>
                 <p class="text-muted small mb-0">
-                    Chỉ khách hàng đã nhận hàng thành công (DELIVERED) mới được gửi đánh giá (bình luận tối thiểu 50 ký tự, hỗ trợ ảnh & video).
+                    Chỉ khách hàng đã nhận hàng thành công (DELIVERED) mới được gửi đánh giá (bình luận tối thiểu 50 ký tự, hỗ trợ ảnh &amp; video).
                 </p>
             </div>
-            <a sec:authorize="isAuthenticated()" th:href="@{/account/reviews}" class="btn btn-outline-primary btn-sm">
+            <a sec:authorize="isAuthenticated()" th:href="@{/account/reviews}" class="btn btn-outline-primary btn-sm rounded-pill px-3">
                 <i class="bi bi-person-lines-fill me-1"></i>Đánh giá của tôi
             </a>
         </div>
@@ -28,7 +28,7 @@
         </div>
 
         <!-- Rating Overview -->
-        <div class="row g-4 align-items-center mb-4 p-3 bg-light rounded-3" th:if="${reviewData != null}">
+        <div class="row g-4 align-items-center mb-4 p-3 p-md-4 ute-price-box" th:if="${reviewData != null}">
             <div class="col-md-4 text-center border-end">
                 <div class="display-5 fw-bold text-primary"
                      th:text="${#numbers.formatDecimal(reviewData.averageRating, 1, 1)}">0.0</div>

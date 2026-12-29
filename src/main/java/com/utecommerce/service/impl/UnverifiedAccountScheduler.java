@@ -1,5 +1,6 @@
 package com.utecommerce.service.impl;
 
+import com.utecommerce.entity.Role;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.OrderRepository;
 import com.utecommerce.repository.OtpTokenRepository;
@@ -45,7 +46,9 @@ public class UnverifiedAccountScheduler {
         List<User> expired = userRepository.findByEmailVerifiedFalseAndCreatedAtBefore(cutoff);
         int deletedCount = 0;
         for (User user : expired) {
-            if (!orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).isEmpty()
+            if (user.getRole() != Role.ROLE_USER
+                    || (user.getEmail() != null && user.getEmail().toLowerCase().endsWith("@utecommerce.com"))
+                    || !orderRepository.findByUserIdOrderByCreatedAtDesc(user.getId()).isEmpty()
                     || !storeRepository.findByOwnerId(user.getId()).isEmpty()) {
                 continue;
             }

@@ -71,6 +71,8 @@ public class M4DemoDataInitializer {
     @Transactional
     public void seedDemoData() {
         try {
+            ensureRoleUser("admin@utecommerce.com", "admin123", "Quản trị viên UTE", Role.ROLE_ADMIN);
+            ensureRoleUser("user@utecommerce.com", "user123", "Nguyễn Văn Sinh Viên", Role.ROLE_USER);
             User manager = ensureRoleUser("manager@utecommerce.com", "manager123", "Quản lý Sàn UTE", Role.ROLE_MANAGER);
             User vendor = ensureRoleUser("vendor@utecommerce.com", "vendor123", "Chủ Shop UTE Official", Role.ROLE_VENDOR);
             User pendingOwner = ensureRoleUser("seller2@utecommerce.com", "seller123", "Nguyễn Thời Trang Trẻ", Role.ROLE_USER);
@@ -220,7 +222,14 @@ public class M4DemoDataInitializer {
     }
 
     private User ensureRoleUser(String email, String rawPass, String fullName, Role role) {
-        return userRepository.findByEmail(email).orElseGet(() -> userRepository.save(User.builder()
+        return userRepository.findByEmail(email).map(existing -> {
+            if (!Boolean.TRUE.equals(existing.getEmailVerified()) || !Boolean.TRUE.equals(existing.getActive())) {
+                existing.setEmailVerified(true);
+                existing.setActive(true);
+                return userRepository.save(existing);
+            }
+            return existing;
+        }).orElseGet(() -> userRepository.save(User.builder()
                 .email(email)
                 .password(passwordEncoder.encode(rawPass))
                 .fullName(fullName)
@@ -254,25 +263,40 @@ public class M4DemoDataInitializer {
 
     private void ensurePlatformPromotions() {
         LocalDateTime now = LocalDateTime.now();
-        if (!promotionRepository.existsByCodeIgnoreCase("UTE2026")) {
+        Promotion utePromo = promotionRepository.findByCodeIgnoreCase("UTE2026").orElse(null);
+        if (utePromo == null) {
             promotionRepository.save(Promotion.builder()
                     .code("UTE2026")
-                    .title("Ưu đãi 20% Tân Sinh Viên HCMUTE")
+                    .title("YEAR-END DEALS · GIẢM 20%")
+                    .bannerSubtitle("Ưu đãi lớn nhất cuối năm từ hàng loạt cửa hàng chính hãng trên sàn UTECommerce!")
+                    .bannerTheme(Promotion.BannerTheme.RED)
+                    .featuredOnHome(true)
                     .scope(Promotion.PromotionScope.PLATFORM)
                     .discountType(Promotion.DiscountType.PERCENTAGE)
                     .percentValue(20)
                     .maxDiscount(new BigDecimal("100000"))
                     .minOrderAmount(new BigDecimal("150000"))
-                    .startsAt(now.minusDays(5))
-                    .endsAt(now.plusMonths(3))
+                    .startsAt(now.minusDays(4))
+                    .endsAt(now.plusDays(14))
                     .usageLimit(500)
                     .active(true)
                     .build());
+        } else if (utePromo.getBannerSubtitle() == null) {
+            utePromo.setTitle("YEAR-END DEALS · GIẢM 20%");
+            utePromo.setBannerSubtitle("Ưu đãi lớn nhất cuối năm từ hàng loạt cửa hàng chính hãng trên sàn UTECommerce!");
+            utePromo.setBannerTheme(Promotion.BannerTheme.RED);
+            utePromo.setFeaturedOnHome(true);
+            promotionRepository.save(utePromo);
         }
-        if (!promotionRepository.existsByCodeIgnoreCase("FREESHIPUTE")) {
+
+        Promotion freeshipPromo = promotionRepository.findByCodeIgnoreCase("FREESHIPUTE").orElse(null);
+        if (freeshipPromo == null) {
             promotionRepository.save(Promotion.builder()
                     .code("FREESHIPUTE")
-                    .title("Miễn giảm 25.000đ phí vận chuyển toàn sàn")
+                    .title("SIÊU HỘI FREESHIP 25K TOÀN SÀN")
+                    .bannerSubtitle("Miễn giảm ngay 25.000đ phí vận chuyển cho mọi đơn từ 100.000đ trên toàn hệ thống Shop UTE.")
+                    .bannerTheme(Promotion.BannerTheme.EMERALD)
+                    .featuredOnHome(false)
                     .scope(Promotion.PromotionScope.PLATFORM)
                     .discountType(Promotion.DiscountType.SHIPPING_DISCOUNT)
                     .fixedAmount(new BigDecimal("25000"))
@@ -280,6 +304,29 @@ public class M4DemoDataInitializer {
                     .startsAt(now.minusDays(5))
                     .endsAt(now.plusMonths(3))
                     .usageLimit(1000)
+                    .active(true)
+                    .build());
+        } else if (freeshipPromo.getBannerSubtitle() == null) {
+            freeshipPromo.setBannerSubtitle("Miễn giảm ngay 25.000đ phí vận chuyển cho mọi đơn từ 100.000đ trên toàn hệ thống Shop UTE.");
+            freeshipPromo.setBannerTheme(Promotion.BannerTheme.EMERALD);
+            promotionRepository.save(freeshipPromo);
+        }
+
+        if (!promotionRepository.existsByCodeIgnoreCase("BACK2UTE")) {
+            promotionRepository.save(Promotion.builder()
+                    .code("BACK2UTE")
+                    .title("BACK TO CAMPUS · GIẢM 15%")
+                    .bannerSubtitle("Chiến dịch chào học kỳ mới cho sinh viên HCMUTE — bật ghim ở Admin để đổi banner bất cứ lúc nào!")
+                    .bannerTheme(Promotion.BannerTheme.NAVY)
+                    .featuredOnHome(false)
+                    .scope(Promotion.PromotionScope.PLATFORM)
+                    .discountType(Promotion.DiscountType.PERCENTAGE)
+                    .percentValue(15)
+                    .maxDiscount(new BigDecimal("80000"))
+                    .minOrderAmount(new BigDecimal("120000"))
+                    .startsAt(now.minusDays(1))
+                    .endsAt(now.plusMonths(2))
+                    .usageLimit(400)
                     .active(true)
                     .build());
         }
@@ -336,7 +383,13 @@ public class M4DemoDataInitializer {
     }
 
     private Category ensureCategory(String slug, String name, String desc, String imageUrl) {
-        return categoryRepository.findBySlug(slug).orElseGet(() -> categoryRepository.save(Category.builder()
+        return categoryRepository.findBySlug(slug).map(existing -> {
+            if (existing.getImageUrl() == null || existing.getImageUrl().contains("1521572267360-ee0c2909d518")) {
+                existing.setImageUrl(imageUrl);
+                return categoryRepository.save(existing);
+            }
+            return existing;
+        }).orElseGet(() -> categoryRepository.save(Category.builder()
                 .name(name)
                 .slug(slug)
                 .description(desc)
@@ -356,6 +409,28 @@ public class M4DemoDataInitializer {
     }
 
     private void ensureExtraVariantsForBaseProduct(Product baseProduct) {
+        if (baseProduct.getImages() != null) {
+            boolean updatedImg = false;
+            for (ProductImage img : baseProduct.getImages()) {
+                if (img.getSecureUrl() != null && img.getSecureUrl().contains("1521572267360-ee0c2909d518")) {
+                    img.setSecureUrl("https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700");
+                    updatedImg = true;
+                }
+            }
+            if (baseProduct.getImages().size() < 2) {
+                baseProduct.getImages().add(ProductImage.builder()
+                        .product(baseProduct)
+                        .secureUrl("https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=700")
+                        .altText(baseProduct.getName() + " - góc khác")
+                        .isPrimary(false)
+                        .sortOrder(2)
+                        .build());
+                updatedImg = true;
+            }
+            if (updatedImg) {
+                productRepository.save(baseProduct);
+            }
+        }
         BigDecimal basePrice = baseProduct.getBasePrice() != null ? baseProduct.getBasePrice() : new BigDecimal("189000");
         List<VariantSeed> extraVariants = List.of(
                 new VariantSeed("TSHIRT-UTE-BLK-M", "M", "Đen", basePrice, 24),
@@ -380,7 +455,7 @@ public class M4DemoDataInitializer {
     private void ensureCatalogRichProducts(Store officialStore, Store urbanStore) {
         Category catPolo = ensureCategory("ao-thun-polo", "Áo Thun & Polo",
                 "Áo thun unisex, baby tee và áo polo piqué thoáng mát",
-                "https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=400");
+                "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400");
         Category catShirt = ensureCategory("ao-so-mi", "Áo Sơ Mi",
                 "Sơ mi oxford, sơ mi linen đi học và công sở thanh lịch",
                 "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=400");

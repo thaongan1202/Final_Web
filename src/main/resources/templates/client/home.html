@@ -1,439 +1,528 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
 <head>
-    <title>Trang chủ - UTECommerce Thời Trang</title>
+    <title>Trang chủ - UTECommerce Sàn Thời Trang Đa Gian Hàng</title>
 </head>
 <body>
 <div id="main-content">
 
-    <!-- Hero Carousel Banner -->
-    <div id="heroCarousel" class="carousel slide" data-bs-ride="carousel">
-        <div class="carousel-indicators">
-            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button>
-            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button>
-            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2"></button>
-        </div>
-        <div class="carousel-inner">
-            <!-- Slide 1 -->
-            <div class="carousel-item active" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%); min-height: 420px;">
-                <div class="container h-100 py-5">
-                    <div class="row align-items-center py-4">
-                        <div class="col-lg-6 text-white text-center text-lg-start">
-                            <span class="badge bg-warning text-dark px-3 py-2 rounded-pill fw-semibold mb-3">
-                                <i class="bi bi-stars me-1"></i>BST THỜI TRANG 2026
-                            </span>
-                            <h1 class="display-4 fw-bold mb-3">Phong Cách Trẻ Trung Dành Cho Giới Trẻ UTE</h1>
-                            <p class="lead text-white-50 mb-4">Khám phá hàng trăm mẫu áo thun, sơ mi, quần jeans và phụ kiện thời thượng với chất liệu cao cấp.</p>
-                            <div class="d-flex gap-3 justify-content-center justify-content-lg-start">
-                                <a th:href="@{/products}" class="btn btn-warning btn-lg fw-semibold px-4 shadow">
-                                    <i class="bi bi-bag-check me-2"></i>Mua sắm ngay
+    <!-- 1. FULL-VIEWPORT (88vh) HERO CAROUSEL — Dynamic Admin-Pinned Campaigns + Evergreen Lookbooks -->
+    <section class="ute-hero-section uq-fullscreen-hero"
+             th:with="campCount=${heroCampaigns != null ? heroCampaigns.size() : 0}">
+        <div id="heroLookbook" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="6000">
+            <div class="carousel-indicators uq-hero-indicators">
+                <button th:each="i : ${#numbers.sequence(0, campCount + 1)}"
+                        type="button"
+                        data-bs-target="#heroLookbook"
+                        th:attr="data-bs-slide-to=${i}, aria-label='Slide ' + (${i} + 1)"
+                        th:classappend="${i == 0} ? 'active' : ''"></button>
+            </div>
+
+            <div class="carousel-inner">
+                <!-- Dynamic Admin/Manager-Managed Campaign Slides (Auto-hide when expired or unpinned!) -->
+                <div th:each="promo, stat : ${heroCampaigns}"
+                     class="carousel-item"
+                     th:classappend="${stat.index == 0} ? 'active' : ''">
+                    <div class="uq-hero-deals-slide"
+                         th:classappend="'uq-theme-' + ${promo.bannerTheme != null ? promo.bannerTheme.name() : 'RED'}"
+                         th:attr="data-countdown-end=${#temporals.format(promo.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')}">
+                        <div class="container text-center">
+                            <p class="fw-semibold mb-3 opacity-90" style="font-size: 1.05rem;"
+                               th:text="${promo.bannerSubtitle != null ? promo.bannerSubtitle : 'Chương trình ưu đãi đặc biệt toàn sàn từ các cửa hàng chính hãng UTECommerce!'}">
+                            </p>
+                            <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-4 mb-4">
+                                <div class="uq-deals-mark">
+                                    <span>UTE</span>
+                                    <span style="font-size: 1rem; letter-spacing: 0.14em;">MALL</span>
+                                </div>
+                                <div class="text-center text-md-start">
+                                    <div class="uq-deals-headline" th:text="${promo.title}">YEAR-END DEALS</div>
+                                    <div class="fs-3 fw-bold mt-2" style="letter-spacing: 0.08em;"
+                                         th:text="${#temporals.format(promo.startsAt, 'dd.MM')} + ' ▶ ' + ${#temporals.format(promo.endsAt, 'dd.MM')}">
+                                        25.12 ▶ 31.12
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="small fw-semibold mb-2 opacity-90">Ưu đãi kết thúc sau</div>
+                            <div class="d-flex justify-content-center gap-2 gap-sm-3 mb-4">
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-days>00</div>
+                                    <div class="uq-deals-timer-lbl">Ngày</div>
+                                </div>
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-hours>00</div>
+                                    <div class="uq-deals-timer-lbl">Giờ</div>
+                                </div>
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-minutes>00</div>
+                                    <div class="uq-deals-timer-lbl">Phút</div>
+                                </div>
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-seconds>00</div>
+                                    <div class="uq-deals-timer-lbl">Giây</div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-center gap-3">
+                                <a href="#bestsellers" class="btn btn-light btn-lg rounded-pill px-5 py-3 fw-bold text-dark shadow">
+                                    Săn Deal Ngay <i class="bi bi-arrow-down ms-2"></i>
                                 </a>
-                                <a href="#categories" class="btn btn-outline-light btn-lg px-4">
-                                    Xem danh mục
-                                </a>
+                                <button type="button"
+                                        class="btn btn-outline-light btn-lg rounded-pill px-4 py-3 fw-semibold"
+                                        th:attr="data-copy-promo=${promo.code}">
+                                    <i class="bi bi-copy me-2"></i>
+                                    <span th:text="'Lấy mã ' + ${promo.code} + (${promo.percentValue != null} ? ' (-' + ${promo.percentValue} + '%)' : (${promo.fixedAmount != null} ? ' (-' + ${#numbers.formatDecimal(promo.fixedAmount, 0, 'POINT', 0, 'POINT')} + 'đ)' : ''))">
+                                        Lấy mã ưu đãi
+                                    </span>
+                                </button>
                             </div>
                         </div>
-                        <div class="col-lg-6 text-center d-none d-lg-block">
-                            <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=650" class="img-fluid rounded-4 shadow-lg" alt="Fashion Banner" style="max-height: 360px; object-fit: cover;">
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Slide 2 -->
-            <div class="carousel-item" style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); min-height: 420px;">
-                <div class="container h-100 py-5">
-                    <div class="row align-items-center py-4">
-                        <div class="col-lg-6 text-white text-center text-lg-start">
-                            <span class="badge bg-danger px-3 py-2 rounded-pill fw-semibold mb-3">
-                                <i class="bi bi-fire me-1"></i>FLASH SALE ĐẶC BIỆT
-                            </span>
-                            <h1 class="display-4 fw-bold mb-3">Giảm Giá Lên Đến 50% Toàn Bộ Cửa Hàng</h1>
-                            <p class="lead text-white-50 mb-4">Nhập mã <strong class="text-warning">UTE2026</strong> giảm thêm 20% cho đơn hàng đầu tiên của bạn!</p>
-                            <div class="d-flex gap-3 justify-content-center justify-content-lg-start">
-                                <a th:href="@{/products}" class="btn btn-danger btn-lg fw-semibold px-4 shadow">
-                                    Săn Deal Ngay
-                                </a>
+                <!-- Evergreen Slide A: FULL-BLEED EDITORIAL LOOKBOOK (Auto-active if no pinned campaigns) -->
+                <div class="carousel-item" th:classappend="${campCount == 0} ? 'active' : ''">
+                    <div class="uq-story-panel" style="min-height: 88vh;">
+                        <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1800&q=85"
+                             class="uq-story-bg" alt="UTE Official Store Collection">
+                        <div class="uq-story-scrim"></div>
+                        <div class="container">
+                            <div class="uq-story-content">
+                                <span class="uq-story-tag uq-story-tag-red">UTE OFFICIAL STORE · GIAN HÀNG CHÍNH HÃNG</span>
+                                <h1 class="uq-story-title mb-3">LifeWear Collection 2026</h1>
+                                <p class="uq-story-sub mb-4">
+                                    Đơn giản, thoải mái, dễ phối mỗi ngày. Khám phá BST áo thun Cotton, Polo &amp; Hoodie Boxy chuẩn gu sinh viên.
+                                </p>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <a th:href="@{/products}" class="btn btn-light btn-lg rounded-pill px-4 py-3 fw-bold text-dark">
+                                        Mua sắm ngay <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                    <a th:href="@{/stores/ute-official-store}" class="btn btn-outline-light btn-lg rounded-pill px-4 py-3 fw-semibold">
+                                        Vào UTE Official Store
+                                    </a>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-lg-6 text-center d-none d-lg-block">
-                            <img src="https://images.unsplash.com/photo-1445205170230-053b83016050?w=650" class="img-fluid rounded-4 shadow-lg" alt="Sale Banner" style="max-height: 360px; object-fit: cover;">
-                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Slide 3 -->
-            <div class="carousel-item" style="background: linear-gradient(135deg, #047857 0%, #10b981 100%); min-height: 420px;">
-                <div class="container h-100 py-5">
-                    <div class="row align-items-center py-4">
-                        <div class="col-lg-6 text-white text-center text-lg-start">
-                            <span class="badge bg-light text-success px-3 py-2 rounded-pill fw-semibold mb-3">
-                                <i class="bi bi-truck me-1"></i>ƯU ĐÃI VẬN CHUYỂN
-                            </span>
-                            <h1 class="display-4 fw-bold mb-3">Freeship Mọi Đơn Hàng Tại HCMUTE</h1>
-                            <p class="lead text-white-50 mb-4">Giao nhanh trong 2 giờ tại khu vực Thủ Đức & cơ sở 1 Võ Văn Ngân.</p>
-                            <div class="d-flex gap-3 justify-content-center justify-content-lg-start">
-                                <a th:href="@{/products}" class="btn btn-light btn-lg fw-semibold text-success px-4 shadow">
-                                    Xem Sản Phẩm
-                                </a>
+                <!-- Evergreen Slide B: FULL-BLEED STREETWEAR & MINIMALISM (Urban Minimal Studio) -->
+                <div class="carousel-item">
+                    <div class="uq-story-panel" style="min-height: 88vh;">
+                        <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1800&q=85"
+                             class="uq-story-bg" alt="Urban Minimal Studio">
+                        <div class="uq-story-scrim"></div>
+                        <div class="container">
+                            <div class="uq-story-content">
+                                <span class="uq-story-tag">URBAN MINIMAL STUDIO · MULTI-STORE</span>
+                                <h1 class="uq-story-title mb-3">Minimalist Campus Style</h1>
+                                <p class="uq-story-sub mb-4">
+                                    Tinh tế trong từng đường cắt may — từ Sơ mi Linen, Đầm Midi đến Bomber 2 lớp chống nắng.
+                                </p>
+                                <div class="d-flex flex-wrap gap-3">
+                                    <a th:href="@{/stores/urban-minimal-studio}" class="btn btn-light btn-lg rounded-pill px-4 py-3 fw-bold text-dark">
+                                        Khám phá Shop <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                    <a th:href="@{/stores}" class="btn btn-outline-light btn-lg rounded-pill px-4 py-3 fw-semibold">
+                                        Xem tất cả Cửa hàng
+                                    </a>
+                                </div>
                             </div>
                         </div>
-                        <div class="col-lg-6 text-center d-none d-lg-block">
-                            <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=650" class="img-fluid rounded-4 shadow-lg" alt="Free Ship Banner" style="max-height: 360px; object-fit: cover;">
-                        </div>
                     </div>
                 </div>
             </div>
-        </div>
-        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
-            <span class="carousel-control-prev-icon"></span>
-        </button>
-        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
-            <span class="carousel-control-next-icon"></span>
-        </button>
-    </div>
 
-    <!-- Service Highlights -->
-    <div class="container my-5">
-        <!-- Guest Requirement: Sản phẩm bán trên 10 sản phẩm của các shop (giảm dần) -->
-        <div class="mb-5" th:if="${topSellingOver10 != null and !topSellingOver10.isEmpty()}">
-            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-                <div>
-                    <h4 class="fw-bold mb-1"><i class="bi bi-fire text-danger me-2"></i>Sản phẩm bán chạy trên 10 lượt của các Shop</h4>
-                    <p class="text-muted small mb-0">Sắp xếp theo số lượng đã bán từ lớn đến nhỏ trên toàn sàn UTECommerce.</p>
-                </div>
-                <div class="d-flex flex-wrap gap-1">
-                    <a th:href="@{/products/top(tab='newest')}" class="btn btn-sm btn-outline-primary">Top 20 Mới nhất</a>
-                    <a th:href="@{/products/top(tab='bestselling')}" class="btn btn-sm btn-outline-danger">Top 20 Bán chạy</a>
-                    <a th:href="@{/products/top(tab='toprated')}" class="btn btn-sm btn-outline-warning text-dark">Top 20 Đánh giá</a>
-                    <a th:href="@{/products/top(tab='mostwishlisted')}" class="btn btn-sm btn-outline-success">Top 20 Yêu thích</a>
-                </div>
-            </div>
-            <div class="row g-3">
-                <div class="col-6 col-md-4 col-lg-3" th:each="p : ${topSellingOver10}">
-                    <div class="card border-0 shadow-sm h-100">
-                        <div class="card-body d-flex flex-column">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <span th:if="${p.store != null}" class="badge bg-info-subtle text-info-emphasis" th:text="${p.store.name}"></span>
-                                <span class="badge bg-danger-subtle text-danger" th:text="'Đã bán ' + ${p.soldCount}"></span>
-                            </div>
-                            <h6 class="fw-bold mb-1">
-                                <a th:href="@{'/products/' + ${p.slug}}" class="text-dark text-decoration-none" th:text="${p.name}"></a>
-                            </h6>
-                            <div class="text-danger fw-bold mb-2"
-                                 th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
-                            <div class="small text-muted mb-3">
-                                <i class="bi bi-star-fill text-warning me-1"></i>
-                                <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span> / 5
-                            </div>
-                            <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-sm btn-outline-primary mt-auto">Xem sản phẩm</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <div class="row g-4 text-center">
-            <div class="col-md-3">
-                <div class="card h-100 border-0 shadow-sm p-3 rounded-3">
-                    <div class="card-body">
-                        <div class="d-inline-flex p-3 rounded-circle bg-primary-subtle text-primary mb-3">
-                            <i class="bi bi-truck fs-3"></i>
-                        </div>
-                        <h6 class="fw-bold">Giao hàng cực nhanh</h6>
-                        <p class="text-muted small mb-0">Miễn phí giao hàng trong khu vực HCMUTE và đơn từ 300k.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card h-100 border-0 shadow-sm p-3 rounded-3">
-                    <div class="card-body">
-                        <div class="d-inline-flex p-3 rounded-circle bg-success-subtle text-success mb-3">
-                            <i class="bi bi-shield-check fs-3"></i>
-                        </div>
-                        <h6 class="fw-bold">Chính hãng 100%</h6>
-                        <p class="text-muted small mb-0">Chất lượng vải tốt, độ bền cao, cam kết ảnh chụp thật.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card h-100 border-0 shadow-sm p-3 rounded-3">
-                    <div class="card-body">
-                        <div class="d-inline-flex p-3 rounded-circle bg-warning-subtle text-warning mb-3">
-                            <i class="bi bi-arrow-repeat fs-3"></i>
-                        </div>
-                        <h6 class="fw-bold">Đổi trả 7 ngày</h6>
-                        <p class="text-muted small mb-0">Đổi size hoặc đổi mẫu nhanh chóng nếu không vừa ý.</p>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-3">
-                <div class="card h-100 border-0 shadow-sm p-3 rounded-3">
-                    <div class="card-body">
-                        <div class="d-inline-flex p-3 rounded-circle bg-danger-subtle text-danger mb-3">
-                            <i class="bi bi-headset fs-3"></i>
-                        </div>
-                        <h6 class="fw-bold">Hỗ trợ 24/7</h6>
-                        <p class="text-muted small mb-0">Tư vấn viên nhiệt tình hỗ trợ qua hotline & chat STOMP.</p>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Categories Section -->
-    <div class="container my-5" id="categories">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h3 class="fw-bold mb-1"><i class="bi bi-tags-fill me-2 text-primary"></i>Danh mục nổi bật</h3>
-                <p class="text-muted mb-0">Chọn phong cách phù hợp với cá tính của bạn</p>
-            </div>
-            <a th:href="@{/products}" class="btn btn-outline-primary btn-sm">
-                Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
-            </a>
-        </div>
-
-        <div class="row g-3">
-            <div class="col-6 col-md-4 col-lg-2">
-                <a th:href="@{/products(categoryId=1)}" class="card text-decoration-none border-0 shadow-sm h-100 text-center p-3 category-card hover-lift">
-                    <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=200" class="rounded-circle mx-auto mb-2" style="width: 80px; height: 80px; object-fit: cover;" alt="Áo thun">
-                    <span class="fw-semibold text-dark small">Áo Thun & Polo</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-4 col-lg-2">
-                <a th:href="@{/products(categoryId=2)}" class="card text-decoration-none border-0 shadow-sm h-100 text-center p-3 category-card hover-lift">
-                    <img src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=200" class="rounded-circle mx-auto mb-2" style="width: 80px; height: 80px; object-fit: cover;" alt="Sơ mi">
-                    <span class="fw-semibold text-dark small">Áo Sơ Mi Nam</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-4 col-lg-2">
-                <a th:href="@{/products(categoryId=3)}" class="card text-decoration-none border-0 shadow-sm h-100 text-center p-3 category-card hover-lift">
-                    <img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=200" class="rounded-circle mx-auto mb-2" style="width: 80px; height: 80px; object-fit: cover;" alt="Quần jeans">
-                    <span class="fw-semibold text-dark small">Quần Jeans & Kaki</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-4 col-lg-2">
-                <a th:href="@{/products(categoryId=4)}" class="card text-decoration-none border-0 shadow-sm h-100 text-center p-3 category-card hover-lift">
-                    <img src="https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=200" class="rounded-circle mx-auto mb-2" style="width: 80px; height: 80px; object-fit: cover;" alt="Váy đầm">
-                    <span class="fw-semibold text-dark small">Váy & Đầm Nữ</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-4 col-lg-2">
-                <a th:href="@{/products(categoryId=5)}" class="card text-decoration-none border-0 shadow-sm h-100 text-center p-3 category-card hover-lift">
-                    <img src="https://images.unsplash.com/photo-1551028719-00167b16eac5?w=200" class="rounded-circle mx-auto mb-2" style="width: 80px; height: 80px; object-fit: cover;" alt="Áo khoác">
-                    <span class="fw-semibold text-dark small">Áo Khoác & Hoodie</span>
-                </a>
-            </div>
-            <div class="col-6 col-md-4 col-lg-2">
-                <a th:href="@{/products(categoryId=6)}" class="card text-decoration-none border-0 shadow-sm h-100 text-center p-3 category-card hover-lift">
-                    <img src="https://images.unsplash.com/photo-1549298916-b41d501d3772?w=200" class="rounded-circle mx-auto mb-2" style="width: 80px; height: 80px; object-fit: cover;" alt="Giày dép">
-                    <span class="fw-semibold text-dark small">Giày Sneaker</span>
-                </a>
-            </div>
-        </div>
-    </div>
-
-    <!-- Featured Products Section -->
-    <div class="container my-5" id="featured">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <div>
-                <h3 class="fw-bold mb-1"><i class="bi bi-fire me-2 text-danger"></i>Sản phẩm thịnh hành</h3>
-                <p class="text-muted mb-0">Các mẫu thời trang hot nhất được sinh viên săn đón</p>
-            </div>
-            <button class="btn btn-outline-secondary btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
-                <i class="bi bi-funnel me-1"></i>Bộ lọc
+            <button class="carousel-control-prev" type="button" data-bs-target="#heroLookbook" data-bs-slide="prev" style="width: 5%;">
+                <span class="carousel-control-prev-icon"></span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#heroLookbook" data-bs-slide="next" style="width: 5%;">
+                <span class="carousel-control-next-icon"></span>
             </button>
         </div>
+    </section>
 
-        <div class="row g-4">
-            <!-- Dynamic products if available from DB -->
-            <th:block th:if="${featuredProducts != null and !featuredProducts.isEmpty()}">
-                <div class="col-lg-3 col-md-4 col-sm-6" th:each="prod : ${featuredProducts}">
-                    <div class="card product-card h-100 border-0 shadow-sm">
-                        <div class="position-relative">
-                            <img th:src="${prod.primaryImageUrl != null ? prod.primaryImageUrl : 'https://images.unsplash.com/photo-1523381210434-271e8be1f52b?w=600'}"
-                                 class="card-img-top product-img" th:alt="${prod.name}">
-                            <span class="badge bg-danger position-absolute top-0 start-0 m-2" th:if="${prod.originalPrice != null}">Giảm giá</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <small class="text-muted" th:text="${prod.categoryName} ?: 'Thời trang'"></small>
-                            <h6 class="card-title fw-bold text-truncate mt-1">
-                                <a th:href="@{'/products/' + ${prod.slug}}" class="text-dark text-decoration-none" th:text="${prod.name}"></a>
-                            </h6>
-                            <div class="mt-auto pt-2">
-                                <div class="d-flex align-items-baseline gap-2 mb-2">
-                                    <span class="text-danger fw-bold fs-5" th:text="${#numbers.formatDecimal(prod.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
-                                    <span class="text-muted text-decoration-line-through small"
-                                          th:if="${prod.originalPrice != null}"
-                                          th:text="${#numbers.formatDecimal(prod.originalPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a th:href="@{'/products/' + ${prod.slug}}" class="btn btn-outline-primary btn-sm flex-grow-1">
-                                        Chi tiết
-                                    </a>
-                                    <button class="btn btn-primary btn-sm px-3" title="Thêm giỏ">
-                                        <i class="bi bi-cart-plus"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </th:block>
-
-            <!-- Fallback High Quality Sample Products (hiển thị khi DB mới khởi tạo) -->
-            <th:block th:if="${featuredProducts == null or featuredProducts.isEmpty()}">
-                <!-- Sample Product 1 -->
-                <div class="col-lg-3 col-md-4 col-sm-6">
-                    <div class="card product-card h-100 border-0 shadow-sm">
-                        <div class="position-relative">
-                            <img src="https://images.unsplash.com/photo-1521572267360-ee0c2909d518?w=600" class="card-img-top product-img" alt="Áo thun UTE">
-                            <span class="badge bg-danger position-absolute top-0 start-0 m-2">-25%</span>
-                            <span class="badge bg-primary position-absolute top-0 end-0 m-2">HOT</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <small class="text-muted">Áo thun</small>
-                            <h6 class="card-title fw-bold text-truncate mt-1">Áo Thun Nam Cotton Oversize UTE</h6>
-                            <div class="text-warning small mb-2">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-half"></i>
-                                <span class="text-muted ms-1">(4.8)</span>
-                            </div>
-                            <div class="mt-auto pt-2">
-                                <div class="d-flex align-items-baseline gap-2 mb-2">
-                                    <span class="text-danger fw-bold fs-5">189.000đ</span>
-                                    <span class="text-muted text-decoration-line-through small">250.000đ</span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a th:href="@{/products}" class="btn btn-outline-primary btn-sm flex-grow-1">Chi tiết</a>
-                                    <button class="btn btn-primary btn-sm px-3"><i class="bi bi-cart-plus"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sample Product 2 -->
-                <div class="col-lg-3 col-md-4 col-sm-6">
-                    <div class="card product-card h-100 border-0 shadow-sm">
-                        <div class="position-relative">
-                            <img src="https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=600" class="card-img-top product-img" alt="Áo sơ mi">
-                            <span class="badge bg-success position-absolute top-0 start-0 m-2">Mới</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <small class="text-muted">Sơ mi</small>
-                            <h6 class="card-title fw-bold text-truncate mt-1">Áo Sơ Mi Oxford Slimfit Trắng</h6>
-                            <div class="text-warning small mb-2">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <span class="text-muted ms-1">(5.0)</span>
-                            </div>
-                            <div class="mt-auto pt-2">
-                                <div class="d-flex align-items-baseline gap-2 mb-2">
-                                    <span class="text-danger fw-bold fs-5">290.000đ</span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a th:href="@{/products}" class="btn btn-outline-primary btn-sm flex-grow-1">Chi tiết</a>
-                                    <button class="btn btn-primary btn-sm px-3"><i class="bi bi-cart-plus"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sample Product 3 -->
-                <div class="col-lg-3 col-md-4 col-sm-6">
-                    <div class="card product-card h-100 border-0 shadow-sm">
-                        <div class="position-relative">
-                            <img src="https://images.unsplash.com/photo-1542272604-787c3835535d?w=600" class="card-img-top product-img" alt="Quần jeans">
-                            <span class="badge bg-danger position-absolute top-0 start-0 m-2">-15%</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <small class="text-muted">Quần jeans</small>
-                            <h6 class="card-title fw-bold text-truncate mt-1">Quần Jeans Xanh Rách Gối Unisex</h6>
-                            <div class="text-warning small mb-2">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star"></i>
-                                <span class="text-muted ms-1">(4.2)</span>
-                            </div>
-                            <div class="mt-auto pt-2">
-                                <div class="d-flex align-items-baseline gap-2 mb-2">
-                                    <span class="text-danger fw-bold fs-5">350.000đ</span>
-                                    <span class="text-muted text-decoration-line-through small">420.000đ</span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a th:href="@{/products}" class="btn btn-outline-primary btn-sm flex-grow-1">Chi tiết</a>
-                                    <button class="btn btn-primary btn-sm px-3"><i class="bi bi-cart-plus"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Sample Product 4 -->
-                <div class="col-lg-3 col-md-4 col-sm-6">
-                    <div class="card product-card h-100 border-0 shadow-sm">
-                        <div class="position-relative">
-                            <img src="https://images.unsplash.com/photo-1551028719-00167b16eac5?w=600" class="card-img-top product-img" alt="Áo khoác">
-                            <span class="badge bg-warning text-dark position-absolute top-0 start-0 m-2">Bán chạy</span>
-                        </div>
-                        <div class="card-body d-flex flex-column">
-                            <small class="text-muted">Áo khoác</small>
-                            <h6 class="card-title fw-bold text-truncate mt-1">Áo Khoác Bomber Varsity UTE</h6>
-                            <div class="text-warning small mb-2">
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <i class="bi bi-star-fill"></i>
-                                <span class="text-muted ms-1">(4.9)</span>
-                            </div>
-                            <div class="mt-auto pt-2">
-                                <div class="d-flex align-items-baseline gap-2 mb-2">
-                                    <span class="text-danger fw-bold fs-5">480.000đ</span>
-                                    <span class="text-muted text-decoration-line-through small">600.000đ</span>
-                                </div>
-                                <div class="d-flex gap-2">
-                                    <a th:href="@{/products}" class="btn btn-outline-primary btn-sm flex-grow-1">Chi tiết</a>
-                                    <button class="btn btn-primary btn-sm px-3"><i class="bi bi-cart-plus"></i></button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </th:block>
+    <!-- 2. GIANT 3:4 STUDIO PRODUCT GRID — Top Selling Over 10 Across Multi-Stores (Matches 00:24) -->
+    <section class="container-fluid px-3 px-lg-5 py-5 my-2" id="bestsellers"
+             th:if="${topSellingOver10 != null and !topSellingOver10.isEmpty()}">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-3 reveal-up">
+            <div>
+                <div class="uq-section-kicker mb-1">SẢN PHẨM BÁN CHẠY TRÊN 10 LƯỢT TOÀN SÀN</div>
+                <h2 class="uq-section-title mb-0">Bestsellers từ các Cửa hàng UTE Mall</h2>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a th:href="@{/products/top(tab='newest')}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Top 20 Mới nhất</a>
+                <a th:href="@{/products/top(tab='bestselling')}" class="btn btn-sm btn-ute-cta px-3">Top 20 Bán chạy</a>
+                <a th:href="@{/products/top(tab='toprated')}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Đánh giá cao</a>
+                <a th:href="@{/products/top(tab='mostwishlisted')}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Yêu thích</a>
+            </div>
         </div>
-    </div>
 
-    <!-- Student Promotion Banner -->
-    <div class="container my-5">
-        <div class="card bg-warning-subtle border-0 rounded-4 p-4 p-lg-5 shadow-sm">
-            <div class="row align-items-center">
-                <div class="col-lg-8">
-                    <span class="badge bg-primary px-3 py-2 rounded-pill fw-semibold mb-2">ĐẶC QUYỀN SINH VIÊN</span>
-                    <h2 class="fw-bold text-dark mb-2">Giảm ngay 15% cho mọi sinh viên HCMUTE</h2>
-                    <p class="text-secondary mb-3">Đăng ký bằng email <code>@student.hcmute.edu.vn</code> để nhận voucher kích hoạt tự động cùng nhiều quà tặng hấp dẫn.</p>
-                    <a th:href="@{/register}" class="btn btn-primary fw-semibold px-4 py-2">
-                        Đăng ký nhận ưu đãi <i class="bi bi-arrow-right ms-1"></i>
-                    </a>
-                </div>
-                <div class="col-lg-4 text-center d-none d-lg-block">
-                    <i class="bi bi-mortarboard fs-1 text-primary" style="font-size: 5rem !important;"></i>
+        <div class="row g-3 g-lg-4">
+            <div class="col-6 col-md-4 col-lg-3 reveal-stagger" th:each="p : ${topSellingOver10}">
+                <div class="card ute-product-card h-100">
+                    <!-- GIANT 3:4 Studio Image Container -->
+                    <div class="ute-card-media">
+                        <a th:href="@{'/products/' + ${p.slug}}" class="d-block w-100 h-100">
+                            <img th:src="${p.images != null and !p.images.isEmpty() ? p.images[0].secureUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800'}"
+                                 loading="lazy"
+                                 class="uq-img-primary"
+                                 th:alt="${p.name}">
+                            <img th:if="${p.images != null and p.images.size() > 1}"
+                                 th:src="${p.images[1].secureUrl}"
+                                 loading="lazy"
+                                 class="uq-img-secondary"
+                                 th:alt="${p.name} + ' góc 2'">
+                        </a>
+
+                        <span class="ute-discount-badge position-absolute top-0 start-0 m-2"
+                              th:if="${p.originalPrice != null and p.originalPrice > p.basePrice}"
+                              th:text="'-' + ${T(java.lang.Math).round(((p.originalPrice.doubleValue() - p.basePrice.doubleValue()) * 100.0) / p.originalPrice.doubleValue())} + '%'">
+                            -20%
+                        </span>
+
+                        <!-- Clean Bestseller / Shop Pill at bottom-left like UNIQLO 00:24 -->
+                        <span class="uq-corner-pill" th:text="${p.store != null ? p.store.name : 'Bestseller'}">Bestseller</span>
+
+                        <!-- Floating Wishlist -->
+                        <form sec:authorize="isAuthenticated()" th:action="@{'/wishlist/toggle/' + ${p.id}}" method="post" class="d-inline">
+                            <input type="hidden" name="redirectUrl" value="/">
+                            <button type="submit" class="ute-wishlist-float" title="Yêu thích" aria-label="Yêu thích">
+                                <i class="bi bi-heart"></i>
+                            </button>
+                        </form>
+                        <a sec:authorize="isAnonymous()" th:href="@{/login}" class="ute-wishlist-float text-decoration-none" title="Yêu thích">
+                            <i class="bi bi-heart"></i>
+                        </a>
+
+                        <!-- Slide-up Hover Quickbar -->
+                        <div class="ute-card-quickbar d-none d-md-flex">
+                            <button type="button"
+                                    class="btn btn-light btn-sm flex-grow-1 fw-bold shadow-sm border"
+                                    data-quick-view="true"
+                                    th:attr="data-qv-title=${p.name},
+                                             data-qv-image=${p.images != null and !p.images.isEmpty() ? p.images[0].secureUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800'},
+                                             data-qv-price=${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT') + ' đ'},
+                                             data-qv-original-price=${p.originalPrice != null and p.originalPrice > p.basePrice ? #numbers.formatDecimal(p.originalPrice, 0, 'POINT', 0, 'POINT') + ' đ' : ''},
+                                             data-qv-store=${p.store != null ? p.store.name : 'UTE Official Store'},
+                                             data-qv-rating=${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)},
+                                             data-qv-desc=${p.shortDescription != null ? p.shortDescription : ''},
+                                             data-qv-url=@{'/products/' + ${p.slug}},
+                                             data-qv-colors=${p.variants != null ? #strings.listJoin(p.variants.?[color != null].![color], '|') : ''},
+                                             data-qv-sizes=${p.variants != null ? #strings.listJoin(p.variants.?[size != null].![size], '|') : ''}">
+                                <i class="bi bi-eye me-1"></i>Xem nhanh
+                            </button>
+                            <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-ute-navy btn-sm px-3 shadow-sm" title="Chọn size & mua">
+                                <i class="bi bi-bag-plus"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="card-body d-flex flex-column px-1 pt-3 pb-2">
+                        <!-- Color Swatches -->
+                        <div class="uq-swatch-row mb-2" th:if="${p.variants != null and !p.variants.isEmpty()}">
+                            <button type="button"
+                                    class="uq-swatch-dot"
+                                    th:each="v : ${p.variants}"
+                                    th:if="${v.color != null}"
+                                    th:attr="data-swatch-color=${v.color}, title=${v.color}, aria-label=${v.color}">
+                            </button>
+                            <span class="uq-swatch-label" th:text="${p.variants[0].color}"></span>
+                        </div>
+
+                        <h6 class="uq-product-title mb-2">
+                            <a th:href="@{'/products/' + ${p.slug}}" class="text-dark text-decoration-none" th:text="${p.name}"></a>
+                        </h6>
+
+                        <div class="mt-auto">
+                            <div class="d-flex align-items-baseline gap-2 mb-1">
+                                <span class="ute-price-text fs-5"
+                                      th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                                <span class="text-muted text-decoration-line-through small"
+                                      th:if="${p.originalPrice != null and p.originalPrice > p.basePrice}"
+                                      th:text="${#numbers.formatDecimal(p.originalPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center small text-muted mb-1">
+                                <span class="fw-semibold text-danger">Sale</span>
+                                <span>
+                                    <i class="bi bi-star-fill text-warning me-1"></i>
+                                    <strong class="text-dark" th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)}">4.8</strong>
+                                    · Đã bán <span th:text="${p.soldCount != null ? p.soldCount : 0}">0</span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
-    </div>
+    </section>
+
+    <!-- 3. FULL-SCREEN EDITORIAL STORY PANELS (Matches 00:26, 00:28, 00:30 in UNIQLO Video!) -->
+
+    <!-- Story Panel 1: UTE Official Store — Hoodie & Denim -->
+    <section class="uq-story-panel reveal-up">
+        <img src="https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=1800&q=85"
+             loading="lazy" class="uq-story-bg" alt="Áo Hoodie Zip Boxy UTE">
+        <div class="uq-story-scrim"></div>
+        <div class="container">
+            <div class="uq-story-content">
+                <span class="uq-story-tag uq-story-tag-red">BESTSELLER · UTE OFFICIAL STORE</span>
+                <h2 class="uq-story-title mb-2">Áo Hoodie Zip Nỉ Bông Boxy UTE</h2>
+                <p class="uq-story-sub mb-3">
+                    Form boxy chuẩn streetwear, nón 2 lớp đứng form cực chất — thiết kế độc quyền cho sinh viên HCMUTE.
+                </p>
+                <div class="d-flex align-items-baseline gap-3 mb-4">
+                    <span class="uq-story-price">429.000 VND</span>
+                    <span class="fs-5 text-white-50 text-decoration-line-through">550.000 VND</span>
+                </div>
+                <div class="d-flex flex-wrap gap-3">
+                    <a th:href="@{/products/ao-hoodie-zip-boxy-ute}" class="btn btn-light btn-lg rounded-pill px-4 py-2 fw-bold text-dark">
+                        Mua ngay <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a th:href="@{/stores/ute-official-store}" class="btn btn-outline-light btn-lg rounded-pill px-4 py-2 fw-semibold">
+                        Vào UTE Official Store
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Story Panel 2: Urban Minimal Studio — Work & Campus Wear -->
+    <section class="uq-story-panel reveal-up">
+        <img src="https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=1800&q=85"
+             loading="lazy" class="uq-story-bg" alt="Work & Campus Wear">
+        <div class="uq-story-scrim"></div>
+        <div class="container">
+            <div class="uq-story-content">
+                <span class="uq-story-tag">NEW COLLECTION · URBAN MINIMAL STUDIO</span>
+                <h2 class="uq-story-title mb-2">Work &amp; Campus Wear</h2>
+                <p class="uq-story-sub mb-3">
+                    Sơ mi Oxford, sơ mi Linen đũi và Đầm Midi cổ vuông thanh lịch — nhẹ nhàng, dễ mặc đi học lẫn đi làm.
+                </p>
+                <div class="uq-story-price mb-4">Từ 219.000 VND</div>
+                <div class="d-flex flex-wrap gap-3">
+                    <a th:href="@{/products(keyword='Sơ Mi')}" class="btn btn-light btn-lg rounded-pill px-4 py-2 fw-bold text-dark">
+                        Khám phá Sơ mi &amp; Váy <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a th:href="@{/stores/urban-minimal-studio}" class="btn btn-outline-light btn-lg rounded-pill px-4 py-2 fw-semibold">
+                        Vào Urban Minimal Studio
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Story Panel 3: Featured Accessory Spotlight (Matches 00:30 One Handle Bag!) -->
+    <section class="uq-story-panel reveal-up">
+        <img src="https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=1800&q=85"
+             loading="lazy" class="uq-story-bg" alt="Balo Laptop UTE Chống Thấm">
+        <div class="uq-story-scrim"></div>
+        <div class="container">
+            <div class="uq-story-content">
+                <span class="uq-story-tag">UTILITY · PHỤ KIỆN SINH VIÊN IT</span>
+                <h2 class="uq-story-title mb-2">Balo Laptop UTE Chống Thấm 15.6"</h2>
+                <p class="uq-story-sub mb-3">
+                    Vải Oxford trượt nước cao cấp, ngăn chống sốc dày dặn kèm cổng USB tiện lợi cho mọi chuyến đi.
+                </p>
+                <div class="d-flex align-items-baseline gap-3 mb-4">
+                    <span class="uq-story-price">349.000 VND</span>
+                    <span class="fs-5 text-white-50 text-decoration-line-through">450.000 VND</span>
+                </div>
+                <a th:href="@{/products/balo-laptop-ute-waterproof}" class="btn btn-light btn-lg rounded-pill px-4 py-2 fw-bold text-dark">
+                    Xem chi tiết sản phẩm <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 4. FEATURED PRODUCTS GRID (Wide 3:4 Cards with Staggered Scroll Reveal) -->
+    <section class="container-fluid px-3 px-lg-5 py-5 my-2" id="featured">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2 reveal-up">
+            <div>
+                <div class="uq-section-kicker mb-1">TUYỂN CHỌN ĐỀ XUẤT</div>
+                <h2 class="uq-section-title mb-0">Sản phẩm nổi bật trên toàn sàn</h2>
+            </div>
+            <div class="d-flex gap-2">
+                <button class="btn btn-outline-primary btn-sm rounded-pill d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
+                    <i class="bi bi-funnel me-1"></i>Bộ lọc
+                </button>
+                <a th:href="@{/products}" class="btn btn-outline-primary btn-sm rounded-pill px-4">
+                    Xem toàn bộ danh mục <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-3 g-lg-4">
+            <th:block th:if="${featuredProducts != null and !featuredProducts.isEmpty()}">
+                <div class="col-6 col-md-4 col-lg-3 reveal-stagger" th:each="prod : ${featuredProducts}">
+                    <div class="card ute-product-card h-100">
+                        <div class="ute-card-media">
+                            <a th:href="@{'/products/' + ${prod.slug}}" class="d-block w-100 h-100">
+                                <img th:src="${prod.primaryImageUrl != null ? prod.primaryImageUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800'}"
+                                     loading="lazy"
+                                     class="uq-img-primary" th:alt="${prod.name}">
+                                <img th:if="${prod.images != null and prod.images.size() > 1}"
+                                     th:src="${prod.images[1].secureUrl}"
+                                     loading="lazy"
+                                     class="uq-img-secondary" th:alt="${prod.name} + ' góc 2'">
+                            </a>
+                            <span class="ute-discount-badge position-absolute top-0 start-0 m-2"
+                                  th:if="${prod.discountPercent != null and prod.discountPercent > 0}"
+                                  th:text="'-' + ${prod.discountPercent} + '%'">-20%</span>
+                            <span class="uq-corner-pill" th:if="${prod.storeName != null}">
+                                <i class="bi bi-shop me-1 text-danger"></i><span th:text="${prod.storeName}"></span>
+                            </span>
+                            <span class="uq-corner-pill" th:unless="${prod.storeName != null}"
+                                  th:text="${prod.brandName != null ? prod.brandName : 'Featured'}">Featured</span>
+
+                            <form sec:authorize="isAuthenticated()" th:action="@{'/wishlist/toggle/' + ${prod.id}}" method="post" class="d-inline">
+                                <input type="hidden" name="redirectUrl" value="/">
+                                <button type="submit" class="ute-wishlist-float" title="Yêu thích">
+                                    <i class="bi bi-heart"></i>
+                                </button>
+                            </form>
+                            <a sec:authorize="isAnonymous()" th:href="@{/login}" class="ute-wishlist-float text-decoration-none" title="Yêu thích">
+                                <i class="bi bi-heart"></i>
+                            </a>
+
+                            <div class="ute-card-quickbar d-none d-md-flex">
+                                <button type="button"
+                                        class="btn btn-light btn-sm flex-grow-1 fw-bold shadow-sm border"
+                                        data-quick-view="true"
+                                        th:attr="data-qv-title=${prod.name},
+                                                 data-qv-image=${prod.primaryImageUrl != null ? prod.primaryImageUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800'},
+                                                 data-qv-price=${#numbers.formatDecimal(prod.basePrice, 0, 'POINT', 0, 'POINT') + ' đ'},
+                                                 data-qv-original-price=${prod.originalPrice != null and prod.originalPrice > prod.basePrice ? #numbers.formatDecimal(prod.originalPrice, 0, 'POINT', 0, 'POINT') + ' đ' : ''},
+                                                 data-qv-store=${prod.storeName != null ? prod.storeName : (prod.brandName != null ? prod.brandName : 'UTECommerce')},
+                                                 data-qv-desc=${prod.shortDescription != null ? prod.shortDescription : ''},
+                                                 data-qv-url=@{'/products/' + ${prod.slug}},
+                                                 data-qv-colors=${#strings.listJoin(prod.availableColors, '|')},
+                                                 data-qv-sizes=${#strings.listJoin(prod.availableSizes, '|')}">
+                                    <i class="bi bi-eye me-1"></i>Xem nhanh
+                                </button>
+                                <a th:href="@{'/products/' + ${prod.slug}}" class="btn btn-ute-navy btn-sm px-3 shadow-sm" title="Chi tiết">
+                                    <i class="bi bi-bag-plus"></i>
+                                </a>
+                            </div>
+                        </div>
+
+                        <div class="card-body d-flex flex-column px-1 pt-3 pb-2">
+                            <div class="uq-swatch-row mb-2" th:if="${prod.availableColors != null and !prod.availableColors.isEmpty()}">
+                                <button type="button"
+                                        class="uq-swatch-dot"
+                                        th:each="col : ${prod.availableColors}"
+                                        th:attr="data-swatch-color=${col}, title=${col}, aria-label=${col}">
+                                </button>
+                                <span class="uq-swatch-label" th:text="${prod.availableColors[0]}"></span>
+                            </div>
+
+                            <h6 class="uq-product-title mb-2">
+                                <a th:href="@{'/products/' + ${prod.slug}}" class="text-dark text-decoration-none" th:text="${prod.name}"></a>
+                            </h6>
+
+                            <div class="mt-auto">
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="ute-price-text fs-5"
+                                          th:text="${#numbers.formatDecimal(prod.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                                    <span class="text-muted text-decoration-line-through small"
+                                          th:if="${prod.originalPrice != null and prod.originalPrice > prod.basePrice}"
+                                          th:text="${#numbers.formatDecimal(prod.originalPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </th:block>
+        </div>
+    </section>
+
+    <!-- 5. MULTI-STORE SHOWCASE (Quản lý nhiều cửa hàng trên sàn UTECommerce) -->
+    <section class="py-5" style="background: var(--ute-ivory);" th:if="${activeStores != null and !activeStores.isEmpty()}">
+        <div class="container">
+            <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4 reveal-up">
+                <div>
+                    <div class="uq-section-kicker mb-1">MULTI-VENDOR MARKETPLACE</div>
+                    <h2 class="uq-section-title mb-0">Hệ thống Cửa hàng trên sàn UTECommerce</h2>
+                </div>
+                <div class="d-flex gap-2">
+                    <a th:href="@{/stores}" class="btn btn-outline-primary btn-sm rounded-pill px-3 bg-white">Xem tất cả Shop →</a>
+                    <a th:href="@{/vendor/register-store}" class="btn btn-ute-cta btn-sm px-3">Đăng ký mở Shop</a>
+                </div>
+            </div>
+
+            <div class="row g-3 g-md-4">
+                <div class="col-md-6 col-lg-4 reveal-stagger" th:each="st : ${activeStores}">
+                    <a th:href="@{'/stores/' + ${st.slug}}" class="card text-decoration-none p-4 category-card hover-lift h-100">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+                                 style="width: 54px; height: 54px; font-size: 1.25rem;">
+                                <i class="bi bi-shop"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <div class="d-flex align-items-center gap-2">
+                                    <h6 class="fw-bold text-dark mb-0 text-truncate" th:text="${st.name}">Shop</h6>
+                                    <span class="badge bg-success-subtle text-success rounded-pill" th:if="${st.isOpen}">Đang mở</span>
+                                </div>
+                                <small class="text-dark fw-semibold">
+                                    <i class="bi bi-star-fill text-warning me-1"></i>
+                                    <span th:text="${#numbers.formatDecimal(st.ratingAvg != null ? st.ratingAvg : 4.8, 1, 1)}">4.8</span>/5
+                                </small>
+                            </div>
+                        </div>
+                        <p class="small text-secondary mb-3" th:text="${st.description} ?: 'Gian hàng chính hãng trên sàn UTECommerce.'"></p>
+                        <span class="small fw-bold text-dark mt-auto">Khám phá gian hàng <i class="bi bi-arrow-right ms-1"></i></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- 6. Clean Trust Bar -->
+    <section class="ute-trust-bar py-4 reveal-up">
+        <div class="container">
+            <div class="row g-3 align-items-center">
+                <div class="col-6 col-lg-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ute-trust-icon"><i class="bi bi-arrow-repeat"></i></div>
+                        <div>
+                            <div class="fw-bold small text-dark">Đổi trả 7 ngày</div>
+                            <div class="text-muted small">Hỗ trợ đổi size miễn phí</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ute-trust-icon"><i class="bi bi-truck"></i></div>
+                        <div>
+                            <div class="fw-bold small text-dark">Freeship Thủ Đức</div>
+                            <div class="text-muted small">Mã FREESHIPUTE giảm 25K</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ute-trust-icon"><i class="bi bi-credit-card-2-front"></i></div>
+                        <div>
+                            <div class="fw-bold small text-dark">VNPay / MoMo / COD</div>
+                            <div class="text-muted small">Thanh toán đa phương thức</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-6 col-lg-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="ute-trust-icon"><i class="bi bi-patch-check-fill text-danger"></i></div>
+                        <div>
+                            <div class="fw-bold small text-dark">Đa gian hàng uy tín</div>
+                            <div class="text-muted small">Đánh giá thực &amp; AI Sentiment</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
 
 </div>
 </body>

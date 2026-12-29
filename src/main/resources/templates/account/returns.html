@@ -65,11 +65,24 @@
                             </select>
                         </div>
 
-                        <div class="mb-3">
-                            <label for="returnReason" class="form-label fw-semibold small">Lý do đổi trả (tối thiểu 10 ký tự) <span class="text-danger">*</span></label>
-                            <textarea id="returnReason" th:field="*{reason}" class="form-control" rows="4"
-                                      minlength="10" maxlength="2000" required
-                                      placeholder="Mô tả rõ tình trạng lỗi sản phẩm, sai kích cỡ, màu sắc không đúng..."></textarea>
+                        <div class="mb-3" data-reason-picker>
+                            <label for="returnReasonSelect" class="form-label fw-semibold small">Lý do đổi trả <span class="text-danger">*</span></label>
+                            <input type="hidden" id="returnReason" th:field="*{reason}" data-reason-value>
+                            <select id="returnReasonSelect" class="form-select" data-reason-select required>
+                                <option value="" selected disabled>-- Chọn lý do đổi / trả hàng --</option>
+                                <option value="Sản phẩm bị lỗi, rách, bung chỉ hoặc hư hỏng khi nhận hàng">Sản phẩm bị lỗi, rách, bung chỉ hoặc hư hỏng khi nhận hàng</option>
+                                <option value="Shop giao sai kích cỡ (size), sai màu sắc hoặc sai mẫu đã đặt">Shop giao sai kích cỡ (size), sai màu sắc hoặc sai mẫu đã đặt</option>
+                                <option value="Sản phẩm không giống mô tả hoặc hình ảnh trên trang bán hàng">Sản phẩm không giống mô tả hoặc hình ảnh trên trang bán hàng</option>
+                                <option value="Giao thiếu số lượng sản phẩm hoặc thiếu phụ kiện đi kèm">Giao thiếu số lượng sản phẩm hoặc thiếu phụ kiện đi kèm</option>
+                                <option value="Mặc không vừa size, mong muốn hỗ trợ đổi sang size khác">Mặc không vừa size, mong muốn hỗ trợ đổi sang size khác</option>
+                                <option value="Bao bì bị móp méo, rách hoặc sản phẩm có dấu hiệu đã qua sử dụng">Bao bì bị móp méo, rách hoặc sản phẩm có dấu hiệu đã qua sử dụng</option>
+                                <option value="__OTHER__">Lý do khác (tự nhập)...</option>
+                            </select>
+                            <div class="mt-2 d-none" data-reason-custom-wrap>
+                                <textarea class="form-control" rows="3" data-reason-custom data-minlength="10" maxlength="2000"
+                                          placeholder="Mô tả chi tiết lý do đổi/trả hàng của bạn (tối thiểu 10 ký tự)..."></textarea>
+                                <div class="form-text">Vui lòng mô tả cụ thể tối thiểu 10 ký tự để Shop &amp; Quản trị viên duyệt nhanh hơn.</div>
+                            </div>
                         </div>
 
                         <div class="mb-3">

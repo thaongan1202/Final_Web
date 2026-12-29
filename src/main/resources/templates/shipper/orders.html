@@ -40,6 +40,29 @@
                 <span class="text-muted">Thu hộ:</span>
                 <strong class="text-danger" th:text="${o.paymentMethod == 'COD' ? @orderUi.money(o.totalAmount) : '0đ (đã trả online)'}"></strong></div>
         </div>
+        <div class="alert alert-warning rounded-3 py-2 px-3 mt-3 mb-2"
+             th:if="${currentTab.name() != 'POOL' and o.cancelRequestStatus != null and o.cancelRequestStatus.name() == 'PENDING'}">
+            <div class="small fw-semibold mb-2">
+                <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                Khách gửi yêu cầu hủy đơn khi đang giao:
+                <span class="fw-normal" th:text="${o.cancelRequestReason}"></span>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <form th:action="@{'/shipper/orders/' + ${o.id} + '/cancel-request'}" method="post"
+                      onsubmit="return confirm('Chấp nhận yêu cầu hủy đơn và hoàn kiện hàng về Shop?');">
+                    <input type="hidden" name="approve" value="true">
+                    <input type="hidden" name="note" value="Shipper xác nhận hủy giao theo yêu cầu khách (kiện hàng chưa tới trạm cuối)">
+                    <button class="btn btn-danger btn-sm">Duyệt hủy &amp; hoàn hàng</button>
+                </form>
+                <form th:action="@{'/shipper/orders/' + ${o.id} + '/cancel-request'}" method="post"
+                      class="input-group input-group-sm" style="max-width: 380px;">
+                    <input type="hidden" name="approve" value="false">
+                    <input type="text" name="note" class="form-control" required maxlength="300"
+                           placeholder="Lý do từ chối (VD: Kiện đã tới trạm giao cuối)">
+                    <button class="btn btn-outline-dark">Từ chối (tiếp tục giao)</button>
+                </form>
+            </div>
+        </div>
         <div class="d-flex flex-wrap gap-2 mt-3">
             <form th:if="${currentTab.name() == 'POOL'}" th:action="@{'/shipper/orders/' + ${o.id} + '/claim'}" method="post">
                 <button class="btn btn-success btn-sm">Nhận đơn & Đã lấy hàng</button>

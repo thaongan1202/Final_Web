@@ -7,38 +7,269 @@
 <body>
 <div id="main-content" class="container py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
-        <h3 class="fw-bold mb-0">Đơn hàng <span class="text-primary" th:text="${'#' + order.orderCode}"></span></h3>
-        <span class="badge fs-6" th:classappend="${@orderUi.badge(order.status)}" th:text="${@orderUi.label(order.status)}"></span>
+        <div>
+            <a th:href="@{/orders}" class="small text-muted text-decoration-none d-inline-block mb-1">
+                <i class="bi bi-arrow-left me-1"></i>Quay lại Đơn mua của tôi
+            </a>
+            <h3 class="fw-bold mb-0">Đơn hàng <span class="text-danger" th:text="${'#' + order.orderCode}"></span></h3>
+        </div>
+        <span class="badge rounded-pill px-3 py-2 fs-6" th:classappend="${@orderUi.badge(order.status)}" th:text="${@orderUi.label(order.status)}"></span>
     </div>
+
     <div th:replace="~{fragments/order :: alerts}"></div>
+
+    <!-- 5-Stage Visual Order Tracking Timeline -->
+    <div class="ute-detail-shell p-4 mb-4" th:with="st=${order.status.name()}">
+        <div th:if="${st == 'CANCELLED' or st == 'RETURN_REQUESTED' or st == 'RETURNED'}"
+             class="d-flex align-items-center gap-3 p-3 rounded-3"
+             th:classappend="${st == 'CANCELLED'} ? 'bg-danger-subtle text-danger' : 'bg-warning-subtle text-dark'">
+            <i class="bi fs-3" th:classappend="${st == 'CANCELLED'} ? 'bi-x-circle-fill' : 'bi-arrow-counterclockwise'"></i>
+            <div>
+                <div class="fw-bold" th:text="${@orderUi.label(order.status)}"></div>
+                <div class="small" th:if="${st == 'CANCELLED'}">
+                    Đơn hàng đã bị hủy. Nếu đã thanh toán online, số tiền đã được hoàn tự động vào
+                    <a th:href="@{/account/wallet}" class="fw-bold text-danger">Ví UTECommerce</a>.
+                </div>
+                <div class="small" th:if="${st == 'RETURN_REQUESTED'}">
+                    Yêu cầu đổi trả / hoàn tiền đang được Shop &amp; Quản trị viên xem xét.
+                    <a th:href="@{/account/returns}" class="fw-bold text-dark">Theo dõi yêu cầu đổi trả →</a>
+                </div>
+                <div class="small" th:if="${st == 'RETURNED'}">
+                    Đơn hàng đã hoàn tất trả hàng và hoàn tiền vào
+                    <a th:href="@{/account/wallet}" class="fw-bold text-dark">Ví UTECommerce</a>.
+                </div>
+            </div>
+        </div>
+
+        <div th:unless="${st == 'CANCELLED' or st == 'RETURN_REQUESTED' or st == 'RETURNED'}"
+             th:with="step=${st == 'PENDING_CONFIRMATION' ? 1 : ((st == 'CONFIRMED' or st == 'PROCESSING' or st == 'READY_FOR_PICKUP') ? 2 : (st == 'PICKED_UP' ? 3 : (st == 'SHIPPED' ? 4 : 5)))}"
+             class="ute-order-tracker">
+            <div class="ute-track-step" th:classappend="${step > 1} ? 'done' : 'current'">
+                <div class="ute-track-dot"><i class="bi bi-receipt"></i></div>
+                <div class="ute-track-label">Đặt hàng</div>
+            </div>
+            <div class="ute-track-step" th:classappend="${step > 2} ? 'done' : (${step == 2} ? 'current' : '')">
+                <div class="ute-track-dot"><i class="bi bi-check2-circle"></i></div>
+                <div class="ute-track-label">Shop xác nhận</div>
+            </div>
+            <div class="ute-track-step" th:classappend="${step > 3} ? 'done' : (${step == 3} ? 'current' : '')">
+                <div class="ute-track-dot"><i class="bi bi-box-seam"></i></div>
+                <div class="ute-track-label">Đã lấy hàng</div>
+            </div>
+            <div class="ute-track-step" th:classappend="${step > 4} ? 'done' : (${step == 4} ? 'current' : '')">
+                <div class="ute-track-dot"><i class="bi bi-truck"></i></div>
+                <div class="ute-track-label">Đang giao</div>
+            </div>
+            <div class="ute-track-step" th:classappend="${step >= 5} ? 'done' : ''">
+                <div class="ute-track-dot"><i class="bi bi-house-check"></i></div>
+                <div class="ute-track-label">Đã giao hàng</div>
+            </div>
+        </div>
+    </div>
 
     <div class="row g-4">
         <div class="col-lg-8">
             <!-- Đơn online chưa trả tiền -->
-            <div class="alert alert-warning d-flex flex-wrap justify-content-between align-items-center gap-2"
+            <div class="alert alert-warning rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
                  th:if="${order.status.name() == 'PENDING_CONFIRMATION' and order.paymentMethod != 'COD' and order.paymentStatus == 'UNPAID'}">
-                <span>Đơn chưa được thanh toán và sẽ tự hủy nếu quá hạn. Các đơn đặt cùng lúc được thanh toán chung một lần.</span>
+                <span class="small">Đơn chưa được thanh toán và sẽ tự hủy nếu quá hạn. Các đơn đặt cùng lúc được thanh toán chung một lần.</span>
                 <form th:action="@{'/orders/' + ${order.orderCode} + '/pay'}" method="post">
-                    <button class="btn btn-primary btn-sm">Thanh toán ngay</button>
+                    <button class="btn btn-ute-cta btn-sm px-3">Thanh toán ngay</button>
                 </form>
             </div>
 
             <div th:replace="~{fragments/order :: items(${order})}"></div>
 
-            <div class="d-flex flex-wrap gap-2 mb-4" th:if="${order.status.name() == 'DELIVERED'}">
-                <a th:href="@{/account/reviews}" class="btn btn-warning btn-sm"><i class="bi bi-star me-1"></i>Đánh giá sản phẩm</a>
-                <a th:href="@{/account/returns(orderId=${order.id})}" class="btn btn-outline-secondary btn-sm">
-                    <i class="bi bi-arrow-counterclockwise me-1"></i>Yêu cầu đổi trả</a>
+            <!-- Khách xác nhận đã nhận được hàng khi đơn đang giao (SHIPPED -> DELIVERED) -->
+            <div class="alert alert-success rounded-4 border-success p-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3"
+                 th:if="${order.status.name() == 'SHIPPED'}">
+                <div>
+                    <h6 class="fw-bold mb-1"><i class="bi bi-box2-heart-fill me-2"></i>Bạn đã nhận được kiện hàng?</h6>
+                    <p class="small mb-0">Xác nhận ngay khi đã kiểm tra hàng nguyên vẹn để hoàn tất đơn và mở khóa đánh giá sản phẩm.</p>
+                </div>
+                <form th:action="@{'/orders/' + ${order.orderCode} + '/confirm-delivery'}" method="post"
+                      onsubmit="return confirm('Xác nhận bạn đã nhận đủ hàng và hài lòng với sản phẩm?');">
+                    <button type="submit" class="btn btn-success fw-semibold rounded-pill px-4">
+                        <i class="bi bi-check2-circle me-1"></i>Đã nhận được hàng
+                    </button>
+                </form>
             </div>
 
-            <form th:if="${order.status.name() == 'PENDING_CONFIRMATION'}" th:action="@{'/orders/' + ${order.orderCode} + '/cancel'}" method="post"
-                  class="bg-white p-4 rounded-3 shadow-sm border" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn này?');">
-                <label class="form-label fw-semibold" for="cancelReason">Hủy đơn hàng</label>
-                <div class="input-group">
-                    <input type="text" id="cancelReason" name="reason" class="form-control" maxlength="300" placeholder="Lý do hủy (không bắt buộc)">
-                    <button class="btn btn-outline-danger">Hủy đơn</button>
+            <!-- Hành động nhanh cho đơn đã giao / đã hủy / đã hoàn trả -->
+            <div class="d-flex flex-wrap gap-2 mb-4"
+                 th:if="${order.status.name() == 'DELIVERED' or order.status.name() == 'CANCELLED' or order.status.name() == 'RETURNED'}">
+                <a th:if="${order.status.name() == 'DELIVERED'}" th:href="@{/account/reviews}" class="btn btn-ute-cta btn-sm px-3">
+                    <i class="bi bi-star me-1"></i>Đánh giá sản phẩm
+                </a>
+                <a th:if="${order.status.name() == 'DELIVERED'}" th:href="@{/account/returns(orderId=${order.id})}"
+                   class="btn btn-outline-primary btn-sm rounded-pill px-3">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Yêu cầu đổi trả
+                </a>
+                <form th:action="@{'/orders/' + ${order.orderCode} + '/reorder'}" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-ute-navy btn-sm px-3">
+                        <i class="bi bi-bag-plus me-1"></i>Mua lại đơn này
+                    </button>
+                </form>
+                <a th:if="${order.paymentStatus == 'REFUNDED'}" th:href="@{/account/wallet}"
+                   class="btn btn-outline-success btn-sm rounded-pill px-3">
+                    <i class="bi bi-wallet2 me-1"></i>Xem tiền hoàn trong Ví
+                </a>
+            </div>
+
+            <!-- Sửa địa chỉ / SĐT người nhận 1 lần khi đơn đang chờ xác nhận -->
+            <div class="ute-detail-shell p-4 mb-4"
+                 th:if="${order.status.name() == 'PENDING_CONFIRMATION'}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <div class="fw-bold"><i class="bi bi-geo-alt text-primary me-1"></i>Thông tin giao hàng</div>
+                        <small class="text-muted" th:if="${!order.addressEdited}">
+                            Lỡ nhập nhầm SĐT hoặc địa chỉ? Bạn được sửa miễn phí <strong>1 lần</strong> trước khi Shop xác nhận (không cần hủy đơn).
+                        </small>
+                        <small class="text-muted" th:if="${order.addressEdited}">
+                            <i class="bi bi-check-circle text-success me-1"></i>Bạn đã sử dụng quyền chỉnh sửa địa chỉ 1 lần cho đơn này.
+                        </small>
+                    </div>
+                    <button th:if="${!order.addressEdited}" type="button" class="btn btn-outline-primary btn-sm rounded-pill px-3"
+                            data-bs-toggle="collapse" data-bs-target="#editOrderAddressForm">
+                        <i class="bi bi-pencil-square me-1"></i>Sửa địa chỉ (1 lần)
+                    </button>
                 </div>
-                <small class="text-muted" th:if="${order.paymentStatus == 'PAID'}">Tiền đã thanh toán sẽ được hoàn vào ví UTECommerce.</small>
+                <div th:if="${!order.addressEdited}" id="editOrderAddressForm" class="collapse mt-3 pt-3 border-top">
+                    <form th:action="@{'/orders/' + ${order.orderCode} + '/address'}" method="post" class="row g-2">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Tên người nhận</label>
+                            <input type="text" name="recipientName" class="form-control form-control-sm"
+                                   th:value="${order.recipientName}" maxlength="100" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Số điện thoại nhận hàng</label>
+                            <input type="tel" name="recipientPhone" class="form-control form-control-sm"
+                                   th:value="${order.recipientPhone}" pattern="(0|\+84)[0-9]{9}" required
+                                   title="Nhập số điện thoại Việt Nam hợp lệ (VD: 0912345678)">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Địa chỉ giao hàng chi tiết</label>
+                            <input type="text" name="shippingAddress" class="form-control form-control-sm"
+                                   th:value="${order.shippingAddress}" maxlength="500" required>
+                        </div>
+                        <div class="col-12 text-end mt-2">
+                            <button type="submit" class="btn btn-ute-navy btn-sm px-4">Lưu địa chỉ mới</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Trạng thái Yêu cầu hủy đơn đang chờ duyệt (trong 48h) -->
+            <div class="alert alert-warning rounded-4 border-warning p-4 mb-4"
+                 th:if="${order.cancelRequestStatus != null and order.cancelRequestStatus.name() == 'PENDING'}">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-hourglass-split fs-3 text-warning"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">Đang chờ Shop / Sàn phản hồi yêu cầu hủy đơn (tối đa 48 giờ)</h6>
+                        <p class="small mb-1">
+                            <strong>Lý do bạn gửi:</strong> <span th:text="${order.cancelRequestReason}"></span>
+                        </p>
+                        <small class="text-muted">
+                            Nếu yêu cầu bị từ chối hoặc hàng đã tới trạm giao cuối cùng, đơn hàng vẫn sẽ tiếp tục giao bình thường.
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Trạng thái Yêu cầu hủy đã bị từ chối -->
+            <div class="alert alert-secondary rounded-4 p-4 mb-4"
+                 th:if="${order.cancelRequestStatus != null and order.cancelRequestStatus.name() == 'REJECTED'}">
+                <div class="d-flex align-items-start gap-3">
+                    <i class="bi bi-info-circle-fill fs-4 text-dark"></i>
+                    <div>
+                        <h6 class="fw-bold mb-1">Yêu cầu hủy đơn đã bị từ chối — Đơn hàng vẫn tiếp tục giao</h6>
+                        <p class="small mb-1" th:if="${order.cancelRequestResponse != null}">
+                            <strong>Phản hồi từ Shop / Sàn:</strong> <span th:text="${order.cancelRequestResponse}"></span>
+                        </p>
+                        <small class="text-muted">Mỗi đơn hàng chỉ được gửi yêu cầu hủy tối đa 1 lần. Sau khi nhận hàng, bạn có thể gửi yêu cầu Đổi trả trong 7 ngày.</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chặng 1: Đơn chờ xác nhận -> Hủy ngay lập tức -->
+            <form th:if="${order.status.name() == 'PENDING_CONFIRMATION'}" th:action="@{'/orders/' + ${order.orderCode} + '/cancel'}" method="post"
+                  class="ute-detail-shell p-4" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn này?');">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <label class="form-label fw-bold mb-0" for="cancelReasonSelect">
+                        <i class="bi bi-x-circle text-danger me-1"></i>Hủy đơn hàng (duyệt tự động ngay)
+                    </label>
+                    <span class="badge bg-success-subtle text-success border border-success-subtle">Hủy ngay lập tức</span>
+                </div>
+                <div data-reason-picker>
+                    <input type="hidden" name="reason" data-reason-value>
+                    <select id="cancelReasonSelect" class="form-select" data-reason-select required>
+                        <option value="" selected disabled>-- Chọn lý do hủy đơn hàng --</option>
+                        <option value="Muốn thay đổi địa chỉ hoặc số điện thoại nhận hàng">Muốn thay đổi địa chỉ hoặc số điện thoại nhận hàng</option>
+                        <option value="Đặt nhầm kích cỡ (size), màu sắc hoặc số lượng sản phẩm">Đặt nhầm kích cỡ (size), màu sắc hoặc số lượng sản phẩm</option>
+                        <option value="Muốn nhập hoặc thay đổi mã giảm giá (Voucher)">Muốn nhập hoặc thay đổi mã giảm giá (Voucher)</option>
+                        <option value="Muốn thay đổi phương thức thanh toán">Muốn thay đổi phương thức thanh toán</option>
+                        <option value="Tìm thấy sản phẩm phù hợp hơn hoặc giá tốt hơn">Tìm thấy sản phẩm phù hợp hơn hoặc giá tốt hơn</option>
+                        <option value="Thay đổi nhu cầu mua hàng, không còn muốn mua nữa">Thay đổi nhu cầu mua hàng, không còn muốn mua nữa</option>
+                        <option value="Thời gian giao hàng dự kiến quá lâu">Thời gian giao hàng dự kiến quá lâu</option>
+                        <option value="__OTHER__">Lý do khác (tự nhập)...</option>
+                    </select>
+                    <div class="mt-2 d-none" data-reason-custom-wrap>
+                        <input type="text" class="form-control" data-reason-custom maxlength="300"
+                               placeholder="Nhập lý do hủy đơn của bạn..." aria-label="Nhập lý do hủy đơn khác">
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-3">
+                    <small class="text-muted" th:if="${order.paymentStatus == 'PAID'}">
+                        <i class="bi bi-wallet2 me-1"></i>Tiền đã thanh toán sẽ được hoàn tự động vào ví UTECommerce.
+                    </small>
+                    <small class="text-muted" th:unless="${order.paymentStatus == 'PAID'}">
+                        Đơn chưa xác nhận sẽ được hủy ngay và hoàn lại lượt voucher (nếu có).
+                    </small>
+                    <button class="btn btn-outline-danger fw-semibold px-4" type="submit">Hủy đơn ngay</button>
+                </div>
+            </form>
+
+            <!-- Chặng 2 & 3: Shop đã xác nhận / Đang đóng gói / Đang vận chuyển -> Hủy nhanh tự động hoặc gửi tối đa 1 lần Yêu cầu hủy -->
+            <form th:if="${(order.status.name() == 'CONFIRMED' or order.status.name() == 'PROCESSING' or order.status.name() == 'READY_FOR_PICKUP' or order.status.name() == 'PICKED_UP' or order.status.name() == 'SHIPPED')
+                           and (order.cancelRequestStatus == null or order.cancelRequestStatus.name() == 'NONE')}"
+                  th:action="@{'/orders/' + ${order.orderCode} + '/cancel-request'}" method="post"
+                  class="ute-detail-shell p-4"
+                  onsubmit="return confirm('Xác nhận gửi yêu cầu hủy đơn hàng này? Lưu ý mỗi đơn chỉ được gửi tối đa 1 lần.');">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <label class="form-label fw-bold mb-0" for="cancelReqReasonSelect">
+                        <i class="bi bi-x-octagon text-danger me-1"></i>
+                        <span th:text="${order.status.name() == 'CONFIRMED'} ? 'Hủy đơn trước khi bàn giao ĐVVC' : 'Gửi yêu cầu hủy đơn (tối đa 1 lần)'"></span>
+                    </label>
+                    <span class="badge bg-light text-dark border">Phản hồi trong 48h</span>
+                </div>
+                <p class="small text-muted mb-3" th:if="${order.status.name() == 'CONFIRMED'}">
+                    Đơn thường chưa bàn giao ĐVVC sẽ được <strong>hủy nhanh tự động</strong>. Riêng đơn giao nhanh/hỏa tốc hoặc có dùng Voucher đặc thù sẽ chuyển sang <strong>Chờ Shop duyệt</strong>.
+                </p>
+                <p class="small text-muted mb-3" th:unless="${order.status.name() == 'CONFIRMED'}">
+                    Đơn đang đóng gói hoặc đã giao cho đơn vị vận chuyển. Bạn được gửi <strong>tối đa 1 lần yêu cầu hủy</strong> — nếu bị từ chối, đơn hàng vẫn sẽ tiếp tục giao bình thường.
+                </p>
+                <div data-reason-picker>
+                    <input type="hidden" name="reason" data-reason-value>
+                    <select id="cancelReqReasonSelect" class="form-select" data-reason-select required>
+                        <option value="" selected disabled>-- Chọn lý do yêu cầu hủy đơn --</option>
+                        <option value="Muốn thay đổi địa chỉ hoặc số điện thoại nhận hàng">Muốn thay đổi địa chỉ hoặc số điện thoại nhận hàng</option>
+                        <option value="Đặt nhầm kích cỡ (size), màu sắc hoặc số lượng sản phẩm">Đặt nhầm kích cỡ (size), màu sắc hoặc số lượng sản phẩm</option>
+                        <option value="Muốn nhập hoặc thay đổi mã giảm giá (Voucher)">Muốn nhập hoặc thay đổi mã giảm giá (Voucher)</option>
+                        <option value="Đi công tác / bận đột xuất không thể nhận hàng">Đi công tác / bận đột xuất không thể nhận hàng</option>
+                        <option value="Thời gian chuẩn bị hoặc giao hàng quá lâu">Thời gian chuẩn bị hoặc giao hàng quá lâu</option>
+                        <option value="Thay đổi nhu cầu mua hàng, không còn muốn mua nữa">Thay đổi nhu cầu mua hàng, không còn muốn mua nữa</option>
+                        <option value="__OTHER__">Lý do khác (tự nhập)...</option>
+                    </select>
+                    <div class="mt-2 d-none" data-reason-custom-wrap>
+                        <input type="text" class="form-control" data-reason-custom maxlength="300"
+                               placeholder="Nhập chi tiết lý do hủy đơn của bạn..." aria-label="Nhập lý do hủy đơn khác">
+                    </div>
+                </div>
+                <div class="d-flex justify-content-end mt-3">
+                    <button class="btn btn-outline-danger fw-semibold px-4" type="submit">
+                        <i class="bi bi-send me-1"></i>Gửi yêu cầu hủy
+                    </button>
+                </div>
             </form>
         </div>
         <div class="col-lg-4">
@@ -46,7 +277,6 @@
             <div th:replace="~{fragments/order :: timeline(${order})}"></div>
         </div>
     </div>
-    <a th:href="@{/orders}" class="btn btn-outline-secondary btn-sm mt-3"><i class="bi bi-arrow-left me-1"></i>Đơn mua của tôi</a>
 </div>
 </body>
 </html>

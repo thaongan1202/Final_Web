@@ -7,68 +7,79 @@
 <body>
 <div id="main-content" class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-md-6 col-lg-5">
-            <div class="card border-0 shadow-sm p-4">
-                <div class="card-body">
-                    <div class="text-center mb-4">
-                        <i class="bi bi-person-circle fs-1 text-primary"></i>
-                        <h4 class="fw-bold mt-2">Đăng Nhập</h4>
-                        <p class="text-muted small">Chào mừng bạn quay trở lại với UTECommerce</p>
+        <div class="col-lg-10">
+            <h2 class="fw-bold mb-4">Đăng nhập</h2>
+
+            <div class="card ute-auth-card p-4 p-lg-5">
+                <div class="row g-5">
+                    <!-- Left Column: Login Form (Matches UNIQLO 00:20) -->
+                    <div class="col-md-6 pe-md-4 border-md-end">
+                        <h5 class="fw-bold mb-2">Khách hàng đã có tài khoản</h5>
+                        <p class="text-muted small mb-4">
+                            Đăng nhập bằng Username hoặc Gmail đã kích hoạt OTP để theo dõi đơn mua, lưu địa chỉ và mở gian hàng.
+                        </p>
+
+                        <!-- Alerts -->
+                        <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show rounded-3 small" role="alert">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+                            <span th:text="${errorMessage}"></span>
+                            <div th:if="${unverifiedEmail != null}" class="mt-2">
+                                <a th:href="@{/verify-otp(email=${unverifiedEmail})}" class="btn btn-sm btn-warning text-dark fw-semibold rounded-pill">
+                                    <i class="bi bi-envelope-check me-1"></i>Xác thực OTP ngay
+                                </a>
+                            </div>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                        <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-3 small" role="alert">
+                            <i class="bi bi-check-circle-fill me-2"></i>
+                            <span th:text="${successMessage}"></span>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+
+                        <form th:action="@{/login}" method="post">
+                            <div class="mb-3">
+                                <label class="form-label fw-semibold small">Username hoặc Gmail *</label>
+                                <input type="text" name="username" class="form-control py-2" placeholder="Nhập username hoặc name@gmail.com" required autofocus autocomplete="username">
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between">
+                                    <label class="form-label fw-semibold small">Mật khẩu *</label>
+                                    <a th:href="@{/forgot-password}" class="text-decoration-underline small text-dark fw-semibold">Quên mật khẩu?</a>
+                                </div>
+                                <div class="input-group">
+                                    <input type="password" name="password" id="loginPassword" class="form-control py-2" placeholder="Nhập mật khẩu" required autocomplete="current-password">
+                                    <button class="btn btn-outline-secondary" type="button" data-toggle-password="loginPassword" aria-label="Hiện mật khẩu">
+                                        <i class="bi bi-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-4 form-check">
+                                <input type="checkbox" class="form-check-input" id="rememberMe" name="remember-me">
+                                <label class="form-check-label small" for="rememberMe">Ghi nhớ đăng nhập</label>
+                            </div>
+
+                            <button type="submit" class="btn btn-ute-navy w-100 py-3 text-uppercase" style="letter-spacing: 0.08em;">
+                                Đăng nhập
+                            </button>
+                        </form>
                     </div>
 
-                    <!-- Alerts -->
-                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show small" role="alert">
-                        <i class="bi bi-exclamation-triangle-fill me-2"></i>
-                        <span th:text="${errorMessage}"></span>
-                        <div th:if="${unverifiedEmail != null}" class="mt-2">
-                            <a th:href="@{/verify-otp(email=${unverifiedEmail})}" class="btn btn-sm btn-warning text-dark fw-semibold">
-                                <i class="bi bi-envelope-check me-1"></i>Xác thực OTP ngay
+                    <!-- Right Column: Create New Account CTA -->
+                    <div class="col-md-6 ps-md-4 d-flex flex-column justify-content-center">
+                        <h5 class="fw-bold mb-2">Khách hàng mới</h5>
+                        <p class="text-secondary small lh-lg mb-4">
+                            Tạo tài khoản UTECommerce để nhận ngay mã ưu đãi <strong>UTE2026 (-20%)</strong>, quản lý nhiều địa chỉ giao hàng, lưu sản phẩm yêu thích, đánh giá kèm ảnh/video hoặc đăng ký mở Shop bán hàng của riêng bạn.
+                        </p>
+                        <div class="d-grid gap-3">
+                            <a th:href="@{/register}" class="btn btn-outline-primary rounded-pill py-3 fw-bold text-uppercase" style="letter-spacing: 0.06em;">
+                                Tạo tài khoản mới
+                            </a>
+                            <a th:href="@{/products}" class="btn btn-light rounded-pill py-2 fw-semibold text-dark border">
+                                Tiếp tục xem sản phẩm (Khách)
                             </a>
                         </div>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-                    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show small" role="alert">
-                        <i class="bi bi-check-circle-fill me-2"></i>
-                        <span th:text="${successMessage}"></span>
-                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-                    </div>
-
-                    <form th:action="@{/login}" method="post">
-                        <div class="mb-3">
-                            <label class="form-label fw-semibold small">Username hoặc Gmail</label>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-                                <input type="text" name="username" class="form-control" placeholder="Username hoặc name@example.com" required autofocus autocomplete="username">
-                            </div>
-                        </div>
-
-                        <div class="mb-3">
-                            <div class="d-flex justify-content-between">
-                                <label class="form-label fw-semibold small">Mật khẩu</label>
-                                <a th:href="@{/forgot-password}" class="text-decoration-none small">Quên mật khẩu?</a>
-                            </div>
-                            <div class="input-group">
-                                <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                <input type="password" name="password" id="loginPassword" class="form-control" placeholder="••••••••" required autocomplete="current-password">
-                                <button class="btn btn-outline-secondary" type="button" data-toggle-password="loginPassword" aria-label="Hiện mật khẩu">
-                                    <i class="bi bi-eye"></i>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="mb-3 form-check">
-                            <input type="checkbox" class="form-check-input" id="rememberMe" name="remember-me">
-                            <label class="form-check-label small" for="rememberMe">Ghi nhớ đăng nhập</label>
-                        </div>
-
-                        <button type="submit" class="btn btn-primary w-100 fw-semibold py-2">
-                            Đăng nhập
-                        </button>
-                    </form>
-
-                    <div class="text-center mt-4">
-                        <span class="text-muted small">Chưa có tài khoản? </span>
-                        <a th:href="@{/register}" class="fw-semibold text-primary small text-decoration-none">Đăng ký ngay</a>
                     </div>
                 </div>
             </div>
@@ -77,4 +88,3 @@
 </div>
 </body>
 </html>
-

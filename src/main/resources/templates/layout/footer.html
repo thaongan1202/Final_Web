@@ -1,69 +1,64 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-
 <head></head>
-
 <body>
-    <footer th:fragment="footer" class="bg-dark text-white pt-5 pb-3 mt-5">
-        <div class="container">
-            <div class="row g-4">
-                <div class="col-lg-4 col-md-6">
-                    <h5 class="fw-bold text-warning mb-3">
-                        <i class="bi bi-bag-check-fill me-2"></i>UTECommerce
-                    </h5>
-                    <p class="text-white-50">
-                        Hệ thống website thương mại điện tử chuyên nghiệp được xây dựng bởi nhóm 11 bằng Spring Boot,
-                        Thymeleaf và Bootstrap 5.
-                    </p>
-                    <div class="d-flex gap-3 fs-5">
-                        <a href="#" class="text-white-50 hover-text-white"><i class="bi bi-facebook"></i></a>
-                        <a href="#" class="text-white-50 hover-text-white"><i class="bi bi-github"></i></a>
-                        <a href="#" class="text-white-50 hover-text-white"><i class="bi bi-envelope"></i></a>
-                    </div>
+<footer th:fragment="footer" class="ute-footer pt-5 pb-4 mt-5">
+    <div class="container">
+        <div class="row g-4 pb-4">
+            <div class="col-lg-3 col-md-6">
+                <div class="d-flex align-items-center mb-3">
+                    <span class="ute-brand-mark me-2">UTE</span>
+                    <h5 class="fw-bold mb-0">Commerce</h5>
                 </div>
-
-                <div class="col-lg-2 col-md-6">
-                    <h6 class="fw-bold mb-3">Về chúng tôi</h6>
-                    <ul class="list-unstyled text-white-50">
-                        <li class="mb-2"><a th:href="@{/}" class="text-decoration-none text-white-50">Trang chủ</a></li>
-                        <li class="mb-2"><a th:href="@{/products}" class="text-decoration-none text-white-50">Sản
-                                phẩm</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none text-white-50">Khuyến mãi</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none text-white-50">Liên hệ</a></li>
-                    </ul>
-                </div>
-
-                <div class="col-lg-3 col-md-6">
-                    <h6 class="fw-bold mb-3">Chính sách & Hỗ trợ</h6>
-                    <ul class="list-unstyled text-white-50">
-                        <li class="mb-2"><a href="#" class="text-decoration-none text-white-50">Chính sách đổi trả</a>
-                        </li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none text-white-50">Chính sách bảo mật</a>
-                        </li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none text-white-50">Phương thức vận
-                                chuyển</a></li>
-                        <li class="mb-2"><a href="#" class="text-decoration-none text-white-50">Hướng dẫn thanh toán</a>
-                        </li>
-                    </ul>
-                </div>
-
-                <div class="col-lg-3 col-md-6">
-                    <h6 class="fw-bold mb-3">Thông tin liên hệ</h6>
-                    <p class="text-white-50 mb-1"><i class="bi bi-geo-alt me-2 text-warning"></i>1 Võ Văn Ngân, TP. Thủ
-                        Đức, TP. HCM</p>
-                    <p class="text-white-50 mb-1"><i class="bi bi-telephone me-2 text-warning"></i>0123 456 789</p>
-                    <p class="text-white-50"><i class="bi bi-envelope me-2 text-warning"></i>support@utecommerce.vn</p>
+                <p class="text-secondary small mb-3">
+                    Sàn thương mại điện tử thời trang <strong>đa gian hàng (Multi-Vendor)</strong> kết nối nhiều cửa hàng uy tín dành cho sinh viên HCMUTE.
+                </p>
+                <div class="d-flex gap-3 fs-5">
+                    <a href="#" class="text-dark"><i class="bi bi-facebook"></i></a>
+                    <a href="#" class="text-dark"><i class="bi bi-instagram"></i></a>
+                    <a href="#" class="text-dark"><i class="bi bi-tiktok"></i></a>
+                    <a href="#" class="text-dark"><i class="bi bi-youtube"></i></a>
                 </div>
             </div>
 
-            <hr class="border-secondary my-4">
+            <div class="col-lg-3 col-md-6">
+                <h6 class="fw-bold mb-3 small text-uppercase">Về UTECommerce</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-2"><a th:href="@{/}" class="text-decoration-none">Trang chủ LifeWear</a></li>
+                    <li class="mb-2"><a th:href="@{/stores}" class="text-decoration-none">Danh sách Cửa hàng (Multi-Store)</a></li>
+                    <li class="mb-2"><a th:href="@{/vendor/register-store}" class="text-decoration-none">Đăng ký mở Shop bán hàng</a></li>
+                    <li class="mb-2"><a th:href="@{/products/top(tab='bestselling')}" class="text-decoration-none">Top 20 Bán chạy toàn sàn</a></li>
+                </ul>
+            </div>
 
-            <div class="text-center text-white-50 small">
-                &copy; <span th:text="${#dates.year(#dates.createNow())}">2026</span> UTECommerce. Đồ án cuối kỳ môn Lập
-                trình Web do nhóm 11 thực hiện
+            <div class="col-lg-3 col-md-6">
+                <h6 class="fw-bold mb-3 small text-uppercase">Hỗ trợ khách hàng</h6>
+                <ul class="list-unstyled small">
+                    <li class="mb-2"><a th:href="@{/orders}" class="text-decoration-none">Theo dõi đơn mua</a></li>
+                    <li class="mb-2"><a th:href="@{/account/returns}" class="text-decoration-none">Chính sách đổi trả 7 ngày</a></li>
+                    <li class="mb-2"><a th:href="@{/profile}" class="text-decoration-none">Sổ địa chỉ nhận hàng</a></li>
+                    <li class="mb-2"><a th:href="@{/wishlist}" class="text-decoration-none">Sản phẩm yêu thích</a></li>
+                </ul>
+            </div>
+
+            <div class="col-lg-3 col-md-6">
+                <h6 class="fw-bold mb-3 small text-uppercase">Liên hệ &amp; Ưu đãi</h6>
+                <p class="small text-secondary mb-2"><i class="bi bi-geo-alt me-2"></i>1 Võ Văn Ngân, TP. Thủ Đức, TP. HCM</p>
+                <p class="small text-secondary mb-2"><i class="bi bi-telephone me-2"></i>028 3896 8641</p>
+                <p class="small text-secondary mb-2"><i class="bi bi-envelope me-2"></i>support@utecommerce.vn</p>
+                <p class="small fw-bold mb-0" style="color: var(--ute-red);">
+                    MIỄN PHÍ GIAO HÀNG đơn từ 150.000đ tại Thủ Đức với mã FREESHIPUTE.
+                </p>
             </div>
         </div>
-    </footer>
-</body>
 
+        <hr class="my-3">
+
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 text-muted small">
+            <span>&copy; <span th:text="${#dates.year(#dates.createNow())}">2026</span> UTECommerce Multi-Vendor Marketplace · Đồ án Lập trình Web Spring Boot &amp; Thymeleaf.</span>
+            <span>Thanh toán hỗ trợ: <strong class="text-dark">COD · VNPay · MoMo</strong></span>
+        </div>
+    </div>
+</footer>
+</body>
 </html>

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Ví UTECommerce - Lịch sử hoàn tiền</title>
+</head>
+<body>
+<div id="main-content" class="container py-4">
+    <div class="row g-4">
+        <!-- Account Sidebar Navigation -->
+        <div class="col-lg-3">
+            <div class="ute-detail-shell p-3 position-sticky" style="top: 90px;">
+                <div class="d-flex align-items-center gap-3 pb-3 mb-3 border-bottom">
+                    <img th:if="${profileUser.avatarUrl != null}" th:src="${profileUser.avatarUrl}" alt="Ảnh đại diện"
+                         class="rounded-circle object-fit-cover border" width="52" height="52">
+                    <div th:unless="${profileUser.avatarUrl != null}"
+                         class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width: 52px; height: 52px; font-size: 1.25rem;"
+                         th:text="${profileUser.fullName != null and !profileUser.fullName.isEmpty() ? #strings.substring(profileUser.fullName, 0, 1).toUpperCase() : 'U'}">U</div>
+                    <div class="min-w-0">
+                        <div class="fw-bold text-truncate" th:text="${profileUser.fullName}">Khách hàng</div>
+                        <div class="text-muted small text-truncate" th:text="${profileUser.email}">email</div>
+                    </div>
+                </div>
+                <div class="list-group ute-account-nav">
+                    <a th:href="@{/profile}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-person me-2"></i>Hồ sơ &amp; Địa chỉ
+                    </a>
+                    <a th:href="@{/account/wallet}" class="list-group-item list-group-item-action active">
+                        <i class="bi bi-wallet2 me-2"></i>Ví UTECommerce
+                    </a>
+                    <a th:href="@{/orders}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-box-seam me-2"></i>Đơn mua của tôi
+                    </a>
+                    <a th:href="@{/wishlist}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-heart me-2"></i>Sản phẩm yêu thích
+                    </a>
+                    <a th:href="@{/account/viewed}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-clock-history me-2"></i>Sản phẩm đã xem
+                    </a>
+                    <a th:href="@{/account/reviews}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-star me-2"></i>Đánh giá của tôi
+                    </a>
+                    <a th:href="@{/account/returns}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-arrow-counterclockwise me-2"></i>Yêu cầu đổi trả
+                    </a>
+                    <a th:href="@{/account/notifications}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-bell me-2"></i>Thông báo
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Wallet Main Content -->
+        <div class="col-lg-9">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <h3 class="fw-bold mb-1"><i class="bi bi-wallet2 text-danger me-2"></i>Ví UTECommerce</h3>
+                    <p class="small text-muted mb-0">Theo dõi số dư và toàn bộ lịch sử hoàn tiền tự động từ các đơn hủy online hoặc đơn đổi trả được duyệt.</p>
+                </div>
+                <a th:href="@{/orders}" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+                    <i class="bi bi-box-seam me-1"></i>Xem đơn hàng
+                </a>
+            </div>
+
+            <!-- Balance Summary Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-6">
+                    <div class="ute-detail-shell p-4 h-100 bg-dark text-white">
+                        <div class="small text-uppercase text-white-50 fw-semibold mb-2">Số dư khả dụng hiện tại</div>
+                        <div class="display-6 fw-bold mb-2" th:text="${@orderUi.money(walletBalance)}">0đ</div>
+                        <div class="small text-white-50">
+                            <i class="bi bi-shield-check text-success me-1"></i>Tự động cộng ngay khi hủy đơn đã thanh toán VNPAY/MoMo hoặc duyệt đổi trả.
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="ute-detail-shell p-4 h-100 d-flex flex-column justify-content-between">
+                        <div class="small text-muted fw-semibold">Tổng tiền đã được hoàn</div>
+                        <div class="fs-4 fw-bold text-success mt-2" th:text="${@orderUi.money(totalRefunded)}">0đ</div>
+                        <small class="text-muted mt-1">Từ trước đến nay</small>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="ute-detail-shell p-4 h-100 d-flex flex-column justify-content-between">
+                        <div class="small text-muted fw-semibold">Số giao dịch ví</div>
+                        <div class="fs-4 fw-bold text-dark mt-2" th:text="${#lists.size(transactions)}">0</div>
+                        <small class="text-muted mt-1">Lịch sử biến động</small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Transaction History Table -->
+            <div class="ute-detail-shell p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-receipt-cutoff me-2"></i>Lịch sử biến động số dư</h5>
+                    <span class="badge bg-light text-dark border" th:text="${#lists.size(transactions) + ' giao dịch'}">0 giao dịch</span>
+                </div>
+
+                <div th:if="${#lists.isEmpty(transactions)}" class="text-center py-5 text-muted">
+                    <i class="bi bi-wallet2 fs-1 d-block mb-2 opacity-50"></i>
+                    <div class="fw-semibold text-dark mb-1">Chưa có giao dịch ví nào</div>
+                    <p class="small mb-0">Khi bạn hủy đơn đã thanh toán online hoặc yêu cầu đổi trả được duyệt, tiền hoàn sẽ hiển thị chi tiết tại đây.</p>
+                </div>
+
+                <div th:unless="${#lists.isEmpty(transactions)}" class="table-responsive">
+                    <table class="table align-middle mb-0 small">
+                        <thead class="table-light">
+                        <tr>
+                            <th>Thời gian</th>
+                            <th>Đơn hàng</th>
+                            <th>Nội dung giao dịch</th>
+                            <th class="text-end">Biến động</th>
+                            <th class="text-end">Số dư sau GD</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="tx : ${transactions}">
+                            <td class="text-muted text-nowrap"
+                                th:text="${tx.createdAt != null ? #temporals.format(tx.createdAt, 'dd/MM/yyyy HH:mm') : '-'}"></td>
+                            <td class="text-nowrap">
+                                <a th:if="${tx.order != null}" th:href="@{'/orders/' + ${tx.order.orderCode}}"
+                                   class="fw-semibold text-decoration-none" th:text="${'#' + tx.order.orderCode}"></a>
+                                <span th:unless="${tx.order != null}" class="text-muted">-</span>
+                            </td>
+                            <td th:text="${tx.note != null ? tx.note : tx.type.name()}"></td>
+                            <td class="text-end fw-bold text-nowrap"
+                                th:classappend="${tx.amount != null and tx.amount.signum() >= 0} ? 'text-success' : 'text-danger'"
+                                th:text="${(tx.amount != null and tx.amount.signum() >= 0 ? '+' : '') + @orderUi.money(tx.amount)}"></td>
+                            <td class="text-end fw-semibold text-nowrap" th:text="${@orderUi.money(tx.balanceAfter)}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+</html>

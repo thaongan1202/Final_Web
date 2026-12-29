@@ -38,5 +38,9 @@ public interface ReturnService {
 
     ReturnRequestResponse reject(Long returnId, Long adminUserId, String decisionNote);
 
+    ReturnRequestResponse approveByVendor(Long returnId, Long vendorUserId, String vendorNote);
+
+    ReturnRequestResponse rejectByVendor(Long returnId, Long vendorUserId, String decisionNote);
+
     int getReturnWindowDays();
 }

@@ -24,10 +24,16 @@
 
     <div class="row g-4">
         <div class="col-lg-4">
-            <div class="card border-0 shadow-sm rounded-3">
-                <div class="card-header bg-white fw-bold">Tạo Mã Khuyến mãi Toàn sàn</div>
+            <div class="card border-0 shadow-sm rounded-3"
+                 th:classappend="${editingPromotionId != null} ? 'border border-2 border-warning' : ''">
+                <div class="card-header d-flex justify-content-between align-items-center fw-bold"
+                     th:classappend="${editingPromotionId != null} ? 'bg-warning-subtle text-dark' : 'bg-white'">
+                    <span th:text="${editingPromotionId != null} ? 'Chỉnh sửa Mã Khuyến mãi' : 'Tạo Mã Khuyến mãi Toàn sàn'"></span>
+                    <a th:if="${editingPromotionId != null}" th:href="@{/admin/promotions}" class="btn btn-sm btn-outline-dark py-0 px-2">Hủy sửa</a>
+                </div>
                 <div class="card-body">
                     <form th:action="@{/admin/promotions}" th:object="${promotionForm}" method="post">
+                        <input type="hidden" name="id" th:if="${editingPromotionId != null}" th:value="${editingPromotionId}">
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Mã voucher <span class="text-danger">*</span></label>
                             <input type="text" th:field="*{code}" class="form-control form-control-sm text-uppercase" required maxlength="50"
@@ -68,21 +74,47 @@
                         </div>
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Bắt đầu <span class="text-danger">*</span></label>
-                            <input type="datetime-local" th:field="*{startsAt}" class="form-control form-control-sm" required>
+                            <input type="datetime-local" name="startsAt"
+                                   th:value="${promotionForm.startsAt != null ? #temporals.format(promotionForm.startsAt, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                                   class="form-control form-control-sm" required>
                         </div>
                         <div class="mb-2">
                             <label class="form-label small fw-semibold">Kết thúc <span class="text-danger">*</span></label>
-                            <input type="datetime-local" th:field="*{endsAt}" class="form-control form-control-sm" required>
+                            <input type="datetime-local" name="endsAt"
+                                   th:value="${promotionForm.endsAt != null ? #temporals.format(promotionForm.endsAt, 'yyyy-MM-dd''T''HH:mm') : ''}"
+                                   class="form-control form-control-sm" required>
                         </div>
-                        <div class="mb-3">
+                        <div class="mb-2">
                             <label class="form-label small fw-semibold">Giới hạn lượt dùng</label>
                             <input type="number" min="1" th:field="*{usageLimit}" class="form-control form-control-sm" placeholder="Để trống nếu không giới hạn">
+                        </div>
+                        <hr class="my-2">
+                        <div class="small fw-bold text-primary mb-2"><i class="bi bi-megaphone me-1"></i>Hiển thị Banner Trang chủ</div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Mô tả ngắn trên Banner</label>
+                            <input type="text" th:field="*{bannerSubtitle}" class="form-control form-control-sm" maxlength="300"
+                                   placeholder="VD: Ưu đãi lớn cuối năm từ hàng loạt Shop chính hãng!">
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold">Màu chủ đạo Banner</label>
+                            <select th:field="*{bannerTheme}" class="form-select form-select-sm">
+                                <option th:each="bt : ${bannerThemes}" th:value="${bt.name()}" th:text="${bt.displayName}"></option>
+                            </select>
+                        </div>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" th:field="*{featuredOnHome}" id="promoFeatured">
+                            <label class="form-check-label small fw-semibold text-danger" for="promoFeatured">
+                                Ghim hiển thị lên Hero Banner Trang chủ
+                            </label>
                         </div>
                         <div class="form-check mb-3">
                             <input class="form-check-input" type="checkbox" th:field="*{active}" id="promoActive">
                             <label class="form-check-label small" for="promoActive">Kích hoạt ngay</label>
                         </div>
-                        <button type="submit" class="btn btn-primary btn-sm w-100"><i class="bi bi-plus-circle me-1"></i>Lưu khuyến mãi</button>
+                        <button type="submit" class="btn btn-primary btn-sm w-100">
+                            <i class="bi me-1" th:classappend="${editingPromotionId != null} ? 'bi-save' : 'bi-plus-circle'"></i>
+                            <span th:text="${editingPromotionId != null} ? 'Cập nhật khuyến mãi' : 'Lưu khuyến mãi'">Lưu khuyến mãi</span>
+                        </button>
                     </form>
                 </div>
             </div>
@@ -98,11 +130,11 @@
                         <table class="table table-hover align-middle mb-0 small">
                             <thead class="table-light">
                             <tr>
-                                <th class="ps-3">Mã & Tên</th>
-                                <th>Loại ưu đãi</th>
+                                <th class="ps-3">Mã &amp; Tên chiến dịch</th>
                                 <th>Mức giảm / ĐK</th>
                                 <th>Hiệu lực</th>
                                 <th>Lượt dùng</th>
+                                <th>Banner Trang chủ</th>
                                 <th>Trạng thái</th>
                                 <th class="text-end pe-3">Thao tác</th>
                             </tr>
@@ -111,12 +143,12 @@
                             <tr th:each="p : ${promotionPage.content}">
                                 <td class="ps-3">
                                     <span class="badge bg-dark mb-1" th:text="${p.code}"></span>
-                                    <div class="fw-semibold" th:text="${p.title}"></div>
-                                </td>
-                                <td>
-                                    <span class="badge"
+                                    <span class="badge ms-1"
                                           th:classappend="${p.discountType.name() == 'SHIPPING_DISCOUNT'} ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary'"
                                           th:text="${p.discountType.name()}"></span>
+                                    <div class="fw-semibold" th:text="${p.title}"></div>
+                                    <small class="text-muted d-block text-truncate" style="max-width: 240px;"
+                                           th:if="${p.bannerSubtitle != null}" th:text="${p.bannerSubtitle}"></small>
                                 </td>
                                 <td>
                                     <div th:if="${p.percentValue != null}" th:text="'Giảm ' + ${p.percentValue} + '%'"></div>
@@ -128,13 +160,34 @@
                                 <td class="text-nowrap">
                                     <div th:text="${#temporals.format(p.startsAt, 'dd/MM/yyyy HH:mm')}"></div>
                                     <small class="text-muted" th:text="'→ ' + ${#temporals.format(p.endsAt, 'dd/MM/yyyy HH:mm')}"></small>
+                                    <div class="mt-1">
+                                        <span th:if="${p.endsAt.isBefore(now)}" class="badge bg-secondary-subtle text-secondary">Đã hết hạn</span>
+                                        <span th:if="${p.startsAt.isAfter(now)}" class="badge bg-warning-subtle text-warning-emphasis">Sắp diễn ra</span>
+                                        <span th:if="${!p.startsAt.isAfter(now) and !p.endsAt.isBefore(now)}" class="badge bg-success-subtle text-success">Đang trong hạn</span>
+                                    </div>
                                 </td>
                                 <td th:text="${p.usageCount} + (${p.usageLimit != null} ? ' / ' + ${p.usageLimit} : ' / ∞')"></td>
+                                <td>
+                                    <span th:if="${p.featuredOnHome}" class="badge bg-danger text-white mb-1">
+                                        <i class="bi bi-pin-angle-fill me-1"></i>Đang ghim
+                                    </span>
+                                    <span th:unless="${p.featuredOnHome}" class="badge bg-light text-muted border mb-1">Chưa ghim</span>
+                                    <div class="small text-muted" th:if="${p.bannerTheme != null}" th:text="${p.bannerTheme.name()}"></div>
+                                </td>
                                 <td>
                                     <span th:if="${p.active}" class="badge bg-success-subtle text-success">Đang bật</span>
                                     <span th:unless="${p.active}" class="badge bg-secondary-subtle text-secondary">Đã tắt</span>
                                 </td>
-                                <td class="text-end pe-3">
+                                <td class="text-end pe-3 text-nowrap">
+                                    <a th:href="@{/admin/promotions(editId=${p.id}, page=${promotionPage.number})}"
+                                       class="btn btn-sm btn-outline-dark me-1">
+                                        <i class="bi bi-pencil-square me-1"></i>Sửa
+                                    </a>
+                                    <form th:action="@{'/admin/promotions/' + ${p.id} + '/toggle-banner'}" method="post" class="d-inline me-1">
+                                        <button type="submit" class="btn btn-sm"
+                                                th:classappend="${p.featuredOnHome} ? 'btn-outline-danger' : 'btn-outline-primary'"
+                                                th:text="${p.featuredOnHome} ? 'Bỏ ghim' : 'Ghim Home'"></button>
+                                    </form>
                                     <form th:action="@{'/admin/promotions/' + ${p.id} + '/toggle'}" method="post" class="d-inline">
                                         <button type="submit" class="btn btn-sm btn-outline-secondary"
                                                 th:text="${p.active} ? 'Tắt' : 'Bật'"></button>

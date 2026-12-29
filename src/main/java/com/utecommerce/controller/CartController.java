@@ -34,13 +34,22 @@ public class CartController {
     public String addToCart(
             @RequestParam(required = false) Long variantId,
             @RequestParam(defaultValue = "1") Integer quantity,
+            @RequestParam(defaultValue = "false") boolean buyNow,
             RedirectAttributes redirectAttributes) {
-        return change(redirectAttributes, "Đã thêm sản phẩm vào giỏ hàng.", userId -> {
+        try {
             if (variantId == null) {
                 throw BusinessException.badRequest("Vui lòng chọn size và màu sản phẩm.");
             }
-            cartService.addToCart(userId, variantId, quantity);
-        });
+            cartService.addToCart(currentUserHelper.requireCurrentUserId(), variantId, quantity);
+            if (!buyNow) {
+                redirectAttributes.addFlashAttribute("successMessage", "Đã thêm sản phẩm vào giỏ hàng.");
+                return "redirect:/cart";
+            }
+            return "redirect:/checkout";
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/cart";
+        }
     }
 
     @PostMapping("/items/{itemId}/quantity")

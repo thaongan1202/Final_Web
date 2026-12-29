@@ -3,117 +3,102 @@
 <head></head>
 <body>
 <!-- Reusable Sidebar Fragment -->
-<aside th:fragment="sidebar" class="bg-white p-3 rounded-3 shadow-sm border">
+<aside th:fragment="sidebar" class="bg-white p-3 p-lg-4 rounded-4 shadow-sm border">
     <!-- Category Filter -->
     <div class="mb-4">
         <h6 class="fw-bold text-uppercase text-secondary mb-3 small d-flex align-items-center">
-            <i class="bi bi-grid-fill me-2 text-primary"></i>Danh mục thời trang
+            <i class="bi bi-grid-fill me-2 text-warning"></i>Danh mục thời trang
         </h6>
         <div class="list-group list-group-flush small">
-            <a th:href="@{/products}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0 fw-medium"
-               th:classappend="${selectedCategoryId == null && keyword == null} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Tất cả sản phẩm</span>
-                <span class="badge bg-light text-secondary rounded-pill">120+</span>
+            <a th:href="@{/products(keyword=${filter?.keyword}, brandId=${filter?.brandId}, minPrice=${filter?.minPrice}, maxPrice=${filter?.maxPrice}, size=${filter?.size}, color=${filter?.color}, inStockOnly=${filter?.inStockOnly}, sort=${sort})}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-2 py-2 rounded-3 border-0"
+               th:classappend="${selectedCategoryId == null} ? 'bg-primary-subtle text-primary fw-bold' : 'text-dark'">
+                <span><i class="bi bi-stars me-2 text-warning"></i>Tất cả sản phẩm</span>
             </a>
-            <a th:href="@{/products(categoryId=1)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 1} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Áo thun & Polo</span>
-                <span class="badge bg-light text-secondary rounded-pill">45</span>
-            </a>
-            <a th:href="@{/products(categoryId=2)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 2} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Áo sơ mi</span>
-                <span class="badge bg-light text-secondary rounded-pill">30</span>
-            </a>
-            <a th:href="@{/products(categoryId=3)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 3} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Quần jeans & Kaki</span>
-                <span class="badge bg-light text-secondary rounded-pill">28</span>
-            </a>
-            <a th:href="@{/products(categoryId=4)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 4} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Váy & Đầm nữ</span>
-                <span class="badge bg-light text-secondary rounded-pill">35</span>
-            </a>
-            <a th:href="@{/products(categoryId=5)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 5} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Áo khoác & Hoodie</span>
-                <span class="badge bg-light text-secondary rounded-pill">20</span>
-            </a>
-            <a th:href="@{/products(categoryId=6)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 6} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Giày & Sneaker</span>
-                <span class="badge bg-light text-secondary rounded-pill">18</span>
-            </a>
-            <a th:href="@{/products(categoryId=7)}" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0 border-0"
-               th:classappend="${selectedCategoryId == 7} ? 'text-primary fw-bold' : 'text-dark'">
-                <span><i class="bi bi-chevron-right me-1 text-muted small"></i>Phụ kiện (Nón, Thắt lưng)</span>
-                <span class="badge bg-light text-secondary rounded-pill">15</span>
+
+            <!-- Dynamic DB Categories -->
+            <a th:each="cat : ${categories}"
+               th:href="@{/products(keyword=${filter?.keyword}, categoryId=${cat.id}, brandId=${filter?.brandId}, minPrice=${filter?.minPrice}, maxPrice=${filter?.maxPrice}, size=${filter?.size}, color=${filter?.color}, inStockOnly=${filter?.inStockOnly}, sort=${sort})}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-2 py-2 rounded-3 border-0"
+               th:classappend="${selectedCategoryId == cat.id} ? 'bg-primary-subtle text-primary fw-bold' : 'text-dark'">
+                <span th:text="${cat.name}">Danh mục</span>
+                <i class="bi bi-chevron-right small opacity-50"></i>
             </a>
         </div>
     </div>
 
-    <hr class="text-muted my-3">
+    <hr class="text-muted opacity-25 my-3">
 
     <!-- Price Filter -->
     <div class="mb-4">
         <h6 class="fw-bold text-uppercase text-secondary mb-3 small d-flex align-items-center">
             <i class="bi bi-cash-stack me-2 text-success"></i>Mức giá
         </h6>
-        <div class="form-check mb-2 small">
-            <input class="form-check-input" type="checkbox" id="priceAll" checked>
-            <label class="form-check-label" for="priceAll">Tất cả mức giá</label>
-        </div>
-        <div class="form-check mb-2 small">
-            <input class="form-check-input" type="checkbox" id="price1">
-            <label class="form-check-label" for="price1">Dưới 200.000đ</label>
-        </div>
-        <div class="form-check mb-2 small">
-            <input class="form-check-input" type="checkbox" id="price2">
-            <label class="form-check-label" for="price2">200.000đ - 500.000đ</label>
-        </div>
-        <div class="form-check mb-2 small">
-            <input class="form-check-input" type="checkbox" id="price3">
-            <label class="form-check-label" for="price3">500.000đ - 1.000.000đ</label>
-        </div>
-        <div class="form-check mb-2 small">
-            <input class="form-check-input" type="checkbox" id="price4">
-            <label class="form-check-label" for="price4">Trên 1.000.000đ</label>
+        <div class="d-grid gap-1 small">
+            <a th:href="@{/products(keyword=${filter?.keyword}, categoryId=${selectedCategoryId}, brandId=${selectedBrandId}, size=${filter?.size}, color=${filter?.color}, sort=${sort})}"
+               class="btn btn-sm text-start rounded-3"
+               th:classappend="${filter?.minPrice == null and filter?.maxPrice == null} ? 'btn-primary' : 'btn-light text-dark'">
+                Tất cả mức giá
+            </a>
+            <a th:href="@{/products(keyword=${filter?.keyword}, categoryId=${selectedCategoryId}, brandId=${selectedBrandId}, maxPrice=200000, size=${filter?.size}, color=${filter?.color}, sort=${sort})}"
+               class="btn btn-sm text-start rounded-3"
+               th:classappend="${filter?.maxPrice != null and filter.maxPrice.intValue() == 200000} ? 'btn-primary' : 'btn-light text-dark'">
+                Dưới 200.000đ
+            </a>
+            <a th:href="@{/products(keyword=${filter?.keyword}, categoryId=${selectedCategoryId}, brandId=${selectedBrandId}, minPrice=200000, maxPrice=400000, size=${filter?.size}, color=${filter?.color}, sort=${sort})}"
+               class="btn btn-sm text-start rounded-3"
+               th:classappend="${filter?.minPrice != null and filter.minPrice.intValue() == 200000 and filter?.maxPrice != null and filter.maxPrice.intValue() == 400000} ? 'btn-primary' : 'btn-light text-dark'">
+                200.000đ – 400.000đ
+            </a>
+            <a th:href="@{/products(keyword=${filter?.keyword}, categoryId=${selectedCategoryId}, brandId=${selectedBrandId}, minPrice=400000, size=${filter?.size}, color=${filter?.color}, sort=${sort})}"
+               class="btn btn-sm text-start rounded-3"
+               th:classappend="${filter?.minPrice != null and filter.minPrice.intValue() == 400000} ? 'btn-primary' : 'btn-light text-dark'">
+                Trên 400.000đ
+            </a>
         </div>
     </div>
 
-    <hr class="text-muted my-3">
+    <hr class="text-muted opacity-25 my-3" th:if="${availableSizes != null and !availableSizes.isEmpty()}">
 
     <!-- Size Filter -->
-    <div class="mb-4">
+    <div class="mb-4" th:if="${availableSizes != null and !availableSizes.isEmpty()}">
         <h6 class="fw-bold text-uppercase text-secondary mb-3 small d-flex align-items-center">
             <i class="bi bi-rulers me-2 text-warning"></i>Kích thước (Size)
         </h6>
         <div class="d-flex flex-wrap gap-2">
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-1">S</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-1 active">M</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-1">L</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-1">XL</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 py-1">XXL</button>
+            <a th:each="sz : ${availableSizes}"
+               th:href="@{/products(keyword=${filter?.keyword}, categoryId=${selectedCategoryId}, brandId=${selectedBrandId}, minPrice=${filter?.minPrice}, maxPrice=${filter?.maxPrice}, size=${filter?.size == sz ? null : sz}, color=${filter?.color}, sort=${sort})}"
+               class="btn btn-sm rounded-pill px-3"
+               th:classappend="${filter?.size == sz} ? 'btn-primary' : 'btn-outline-secondary'"
+               th:text="${sz}">M</a>
         </div>
     </div>
 
-    <hr class="text-muted my-3">
+    <hr class="text-muted opacity-25 my-3" th:if="${brands != null and !brands.isEmpty()}">
 
-    <!-- Promo Banner Mini -->
-    <div class="card bg-primary text-white border-0 p-3 text-center rounded-3">
-        <i class="bi bi-gift fs-2 mb-2 text-warning"></i>
-        <h6 class="fw-bold mb-1">Mã Giảm 20%</h6>
-        <p class="small text-white-50 mb-2">Dành riêng cho tân sinh viên HCMUTE</p>
-        <div class="bg-white text-primary fw-bold py-1 px-2 rounded small">UTE2026</div>
+    <!-- Brand Filter -->
+    <div class="mb-4" th:if="${brands != null and !brands.isEmpty()}">
+        <h6 class="fw-bold text-uppercase text-secondary mb-3 small d-flex align-items-center">
+            <i class="bi bi-award me-2 text-primary"></i>Thương hiệu
+        </h6>
+        <div class="d-flex flex-wrap gap-2">
+            <a th:each="b : ${brands}"
+               th:href="@{/products(keyword=${filter?.keyword}, categoryId=${selectedCategoryId}, brandId=${selectedBrandId == b.id ? null : b.id}, minPrice=${filter?.minPrice}, maxPrice=${filter?.maxPrice}, size=${filter?.size}, sort=${sort})}"
+               class="btn btn-sm rounded-pill px-3"
+               th:classappend="${selectedBrandId == b.id} ? 'btn-primary' : 'btn-light text-dark border'"
+               th:text="${b.name}">Brand</a>
+        </div>
     </div>
 
-    <!-- Hotline Help -->
-    <div class="mt-4 pt-2 text-center text-muted small">
-        <p class="mb-1"><i class="bi bi-headset me-1 text-danger"></i>Hotline hỗ trợ:</p>
-        <span class="fw-bold text-dark">028.3896.8641</span>
+    <!-- Promo Banner Mini -->
+    <div class="p-3 text-center rounded-4 text-white" style="background: linear-gradient(135deg, #0F172A, #1E293B);">
+        <i class="bi bi-gift-fill fs-2 mb-2 text-warning d-block"></i>
+        <h6 class="fw-bold mb-1">Mã Giảm 20%</h6>
+        <p class="small text-white-50 mb-2">Áp dụng cho mọi đơn từ 150K</p>
+        <button type="button" class="ute-promo-chip border-0" data-copy-promo="UTE2026">
+            <i class="bi bi-copy me-1"></i>UTE2026
+        </button>
     </div>
 </aside>
 </body>
 </html>
-

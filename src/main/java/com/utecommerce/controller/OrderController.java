@@ -66,6 +66,86 @@ public class OrderController {
         return "redirect:/orders/" + orderCode;
     }
 
+    /** Hủy nhanh tự động (trước khi bàn giao ĐVVC) hoặc gửi tối đa 1 lần yêu cầu hủy chờ duyệt 48h. */
+    @PostMapping("/{orderCode}/cancel-request")
+    public String requestCancel(
+            @PathVariable String orderCode,
+            @RequestParam(required = false) String reason,
+            RedirectAttributes redirectAttributes) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        Order order = orderService.getMyOrder(userId, orderCode);
+        try {
+            OrderService.CancelOutcome outcome = orderService.requestOrderCancel(order.getId(), userId, reason);
+            if (outcome == OrderService.CancelOutcome.CANCELLED_IMMEDIATELY) {
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Đơn hàng " + orderCode + " đã được hủy nhanh tự động (đã hoàn kho, voucher và tiền thanh toán nếu có).");
+            } else {
+                redirectAttributes.addFlashAttribute("successMessage",
+                        "Đã gửi yêu cầu hủy đơn " + orderCode + ". Shop / Sàn sẽ phản hồi kết quả trong vòng 48 giờ.");
+            }
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/orders/" + orderCode;
+    }
+
+    /** Khách tự xác nhận đã nhận được hàng khi đơn đang giao (SHIPPED -> DELIVERED). */
+    @PostMapping("/{orderCode}/confirm-delivery")
+    public String confirmDelivery(
+            @PathVariable String orderCode,
+            RedirectAttributes redirectAttributes) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        Order order = orderService.getMyOrder(userId, orderCode);
+        try {
+            orderService.confirmDeliveryByCustomer(order.getId(), userId);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Cảm ơn bạn đã xác nhận nhận hàng! Bạn có thể đánh giá sản phẩm ngay bây giờ.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/orders/" + orderCode;
+    }
+
+    /** Khách sửa địa chỉ / SĐT người nhận tối đa 1 lần khi đơn còn chờ xác nhận. */
+    @PostMapping("/{orderCode}/address")
+    public String updateAddress(
+            @PathVariable String orderCode,
+            @RequestParam String recipientName,
+            @RequestParam String recipientPhone,
+            @RequestParam String shippingAddress,
+            RedirectAttributes redirectAttributes) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        Order order = orderService.getMyOrder(userId, orderCode);
+        try {
+            orderService.updateShippingAddress(order.getId(), userId, recipientName, recipientPhone, shippingAddress);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã cập nhật thông tin giao hàng cho đơn " + orderCode + " (lưu ý chỉ sửa được 1 lần).");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/orders/" + orderCode;
+    }
+
+    /** Mua lại các sản phẩm còn hàng của đơn cũ trong 1 click. */
+    @PostMapping("/{orderCode}/reorder")
+    public String reorder(
+            @PathVariable String orderCode,
+            RedirectAttributes redirectAttributes) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        Order order = orderService.getMyOrder(userId, orderCode);
+        try {
+            OrderService.ReorderResult res = orderService.reorderToCart(order.getId(), userId);
+            String msg = res.skippedCount() > 0
+                    ? "Đã thêm " + res.addedCount() + " sản phẩm vào giỏ hàng (" + res.skippedCount() + " món đã hết hàng hoặc ngừng bán)."
+                    : "Đã thêm toàn bộ " + res.addedCount() + " sản phẩm từ đơn #" + orderCode + " vào giỏ hàng!";
+            redirectAttributes.addFlashAttribute("successMessage", msg);
+            return "redirect:/cart";
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/orders/" + orderCode;
+        }
+    }
+
     /** Thanh toán lại đơn VNPAY/MoMo chưa trả tiền. */
     @PostMapping("/{orderCode}/pay")
     public String pay(@PathVariable String orderCode, HttpServletRequest request, RedirectAttributes redirectAttributes) {

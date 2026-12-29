@@ -6,28 +6,50 @@
 </head>
 <body>
 <div id="main-content" class="container py-4">
-    <div class="bg-white p-5 rounded-3 shadow-sm border text-center mx-auto" style="max-width: 560px;" th:with="code=${result.code().name()}">
+
+    <!-- 3-Step Purchase Stepper -->
+    <div class="ute-stepper" aria-label="Tiến trình mua hàng">
+        <div class="ute-step-item done">
+            <span class="ute-step-circle"><i class="bi bi-check-lg"></i></span>
+            <span>Giỏ hàng</span>
+        </div>
+        <div class="ute-step-line done"></div>
+        <div class="ute-step-item done">
+            <span class="ute-step-circle"><i class="bi bi-check-lg"></i></span>
+            <span>Giao hàng &amp; Thanh toán</span>
+        </div>
+        <div class="ute-step-line done"></div>
+        <div class="ute-step-item active">
+            <span class="ute-step-circle">3</span>
+            <span>Hoàn tất</span>
+        </div>
+    </div>
+
+    <div class="ute-detail-shell p-5 text-center mx-auto" style="max-width: 580px;" th:with="code=${result.code().name()}">
         <th:block th:if="${result.paid}">
             <i class="bi bi-check-circle-fill text-success display-4"></i>
-            <h4 class="fw-bold mt-3">Thanh toán thành công</h4>
-            <p class="text-muted" th:text="${'Đã nhận thanh toán qua ' + @orderUi.paymentMethod(method) + '. Shop sẽ sớm xác nhận đơn của bạn.'}"></p>
+            <h4 class="fw-bold mt-3">Thanh toán thành công!</h4>
+            <p class="text-secondary" th:text="${'Đã nhận thanh toán qua ' + @orderUi.paymentMethod(method) + '. Shop sẽ sớm xác nhận và chuẩn bị đơn hàng của bạn.'}"></p>
         </th:block>
         <th:block th:if="${code == 'PROCESSING'}">
             <i class="bi bi-hourglass-split text-warning display-4"></i>
             <h4 class="fw-bold mt-3">Giao dịch đang được xử lý</h4>
-            <p class="text-muted">Trạng thái đơn sẽ tự cập nhật khi có kết quả.</p>
+            <p class="text-secondary">Trạng thái đơn sẽ tự cập nhật ngay khi cổng thanh toán phản hồi.</p>
         </th:block>
         <th:block th:if="${code == 'FAILED' or code == 'ALREADY_FAILED'}">
             <i class="bi bi-x-circle-fill text-danger display-4"></i>
             <h4 class="fw-bold mt-3">Thanh toán chưa thành công</h4>
-            <p class="text-muted">Bạn có thể mở đơn hàng và bấm "Thanh toán ngay" để thử lại.</p>
+            <p class="text-secondary">Bạn có thể mở chi tiết đơn hàng và bấm "Thanh toán ngay" để thử lại.</p>
         </th:block>
         <th:block th:if="${code == 'NOT_FOUND' or code == 'INVALID_AMOUNT' or code == 'INVALID_SIGNATURE'}">
             <i class="bi bi-shield-exclamation text-danger display-4"></i>
             <h4 class="fw-bold mt-3">Không xác minh được giao dịch</h4>
-            <p class="text-muted">Dữ liệu thanh toán không hợp lệ nên đơn hàng chưa được cập nhật.</p>
+            <p class="text-secondary">Dữ liệu thanh toán không hợp lệ nên đơn hàng chưa được cập nhật.</p>
         </th:block>
-        <a th:href="@{/orders}" class="btn btn-primary">Xem đơn mua của tôi</a>
+        <div class="d-flex justify-content-center gap-2 mt-4">
+            <a th:href="@{/orders}" class="btn btn-ute-navy px-4 py-2">Xem đơn mua của tôi</a>
+            <a th:href="@{/products}" class="btn btn-outline-primary rounded-pill px-4 py-2">Tiếp tục mua sắm</a>
+        </div>
     </div>
 </div>
 </body>

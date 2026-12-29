@@ -2,20 +2,39 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
 <head>
-    <title>Đặt hàng - UTECommerce</title>
+    <title>Đặt hàng &amp; Thanh toán - UTECommerce</title>
 </head>
 <body>
 <div id="main-content" class="container py-4">
-    <h3 class="fw-bold mb-4"><i class="bi bi-bag-check me-2 text-primary"></i>Đặt Hàng</h3>
+
+    <!-- 3-Step Purchase Stepper -->
+    <div class="ute-stepper" aria-label="Tiến trình mua hàng">
+        <a th:href="@{/cart}" class="ute-step-item done text-decoration-none">
+            <span class="ute-step-circle"><i class="bi bi-check-lg"></i></span>
+            <span>Giỏ hàng</span>
+        </a>
+        <div class="ute-step-line done"></div>
+        <div class="ute-step-item active">
+            <span class="ute-step-circle">2</span>
+            <span>Giao hàng &amp; Thanh toán</span>
+        </div>
+        <div class="ute-step-line"></div>
+        <div class="ute-step-item">
+            <span class="ute-step-circle">3</span>
+            <span>Hoàn tất</span>
+        </div>
+    </div>
+
+    <h3 class="fw-bold mb-4"><i class="bi bi-bag-check me-2"></i>Giao Hàng &amp; Thanh Toán</h3>
     <div th:replace="~{fragments/order :: alerts}"></div>
 
     <form th:action="@{/checkout}" method="post" th:object="${checkoutForm}" id="checkoutForm" class="row g-4">
         <div class="col-lg-7">
             <!-- Địa chỉ nhận hàng -->
-            <div class="bg-white p-4 rounded-3 shadow-sm border mb-4">
-                <h5 class="fw-bold mb-3">Thông tin nhận hàng</h5>
+            <div class="ute-detail-shell p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt me-2 text-danger"></i>Thông tin nhận hàng</h5>
                 <div class="mb-3" th:if="${!#lists.isEmpty(addresses)}">
-                    <label class="form-label small fw-semibold" for="savedAddress">Chọn từ sổ địa chỉ</label>
+                    <label class="form-label small fw-semibold" for="savedAddress">Chọn nhanh từ sổ địa chỉ đã lưu</label>
                     <select id="savedAddress" class="form-select">
                         <option value="">Nhập địa chỉ khác</option>
                         <option th:each="a : ${addresses}" th:value="${a.id}"
@@ -26,71 +45,83 @@
                 </div>
                 <div class="row g-3">
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold" for="recipientName">Người nhận</label>
+                        <label class="form-label small fw-semibold" for="recipientName">Người nhận *</label>
                         <input type="text" th:field="*{recipientName}" class="form-control" th:errorclass="is-invalid" maxlength="100" required>
                         <div class="invalid-feedback" th:errors="*{recipientName}"></div>
                     </div>
                     <div class="col-md-6">
-                        <label class="form-label small fw-semibold" for="recipientPhone">Số điện thoại</label>
+                        <label class="form-label small fw-semibold" for="recipientPhone">Số điện thoại *</label>
                         <input type="tel" th:field="*{recipientPhone}" class="form-control" th:errorclass="is-invalid" maxlength="12" required>
                         <div class="invalid-feedback" th:errors="*{recipientPhone}"></div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold" for="shippingAddress">Địa chỉ</label>
+                        <label class="form-label small fw-semibold" for="shippingAddress">Địa chỉ nhận hàng *</label>
                         <input type="text" th:field="*{shippingAddress}" class="form-control" th:errorclass="is-invalid" maxlength="500" required
                                placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố">
                         <div class="invalid-feedback" th:errors="*{shippingAddress}"></div>
                     </div>
                     <div class="col-12">
-                        <label class="form-label small fw-semibold" for="note">Ghi chú (không bắt buộc)</label>
-                        <input type="text" th:field="*{note}" class="form-control" th:errorclass="is-invalid" maxlength="500">
+                        <label class="form-label small fw-semibold" for="note">Ghi chú cho Shop / Shipper (không bắt buộc)</label>
+                        <input type="text" th:field="*{note}" class="form-control" th:errorclass="is-invalid" maxlength="500" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao...">
                         <div class="invalid-feedback" th:errors="*{note}"></div>
                     </div>
                 </div>
             </div>
 
-            <!-- Nhà vận chuyển -->
-            <div class="bg-white p-4 rounded-3 shadow-sm border mb-4">
-                <h5 class="fw-bold mb-3">Nhà vận chuyển</h5>
-                <div class="form-check mb-2" th:each="c : ${carriers}">
-                    <input class="form-check-input js-recalculate" type="radio" name="carrierId" required
+            <!-- Nhà vận chuyển (Selectable Cards) -->
+            <div class="ute-detail-shell p-4 mb-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-truck me-2 text-danger"></i>Đơn vị vận chuyển</h5>
+                <label class="ute-choice-card" th:each="c : ${carriers}" th:for="${'carrier' + c.id}">
+                    <input class="form-check-input mt-0 js-recalculate flex-shrink-0" type="radio" name="carrierId" required
                            th:id="${'carrier' + c.id}" th:value="${c.id}" th:checked="${c.id == quote.carrierId}">
-                    <label class="form-check-label d-flex justify-content-between" th:for="${'carrier' + c.id}">
-                        <span><span th:text="${c.name}"></span>
-                            <small class="text-muted" th:if="${c.estimatedDays != null}" th:text="${'(khoảng ' + c.estimatedDays + ' ngày)'}"></small></span>
-                        <span class="fw-semibold" th:text="${@orderUi.money(c.baseFee)}"></span>
-                    </label>
-                </div>
+                    <span class="ute-choice-icon"><i class="bi bi-truck"></i></span>
+                    <span class="flex-grow-1">
+                        <span class="fw-bold d-block text-dark" th:text="${c.name}"></span>
+                        <small class="text-muted" th:if="${c.estimatedDays != null}" th:text="${'Dự kiến giao khoảng ' + c.estimatedDays + ' ngày'}"></small>
+                    </span>
+                    <span class="fw-bold text-dark text-nowrap" th:text="${@orderUi.money(c.baseFee)}"></span>
+                </label>
                 <div class="text-danger small" th:if="${#lists.isEmpty(carriers)}">Hiện chưa có nhà vận chuyển nào hoạt động.</div>
                 <div class="text-danger small" th:if="${#fields.hasErrors('carrierId')}" th:errors="*{carrierId}"></div>
-                <small class="text-muted" th:if="${quote.stores.size() > 1}">Phí tính riêng cho từng Shop vì mỗi Shop gửi một kiện.</small>
+                <small class="text-muted d-block mt-2" th:if="${quote.stores.size() > 1}">
+                    <i class="bi bi-info-circle me-1"></i>Phí tính riêng cho từng Shop vì mỗi Shop đóng gói một kiện hàng riêng.
+                </small>
             </div>
 
-            <!-- Thanh toán -->
-            <div class="bg-white p-4 rounded-3 shadow-sm border">
-                <h5 class="fw-bold mb-3">Phương thức thanh toán</h5>
-                <div class="form-check mb-2" th:each="m : ${paymentMethods}" th:with="available=${availableMethods.contains(m)}">
-                    <input class="form-check-input" type="radio" name="paymentMethod" required
+            <!-- Phương thức thanh toán (Selectable Cards) -->
+            <div class="ute-detail-shell p-4">
+                <h5 class="fw-bold mb-3"><i class="bi bi-credit-card-2-front me-2 text-danger"></i>Phương thức thanh toán</h5>
+                <label class="ute-choice-card" th:each="m : ${paymentMethods}" th:with="available=${availableMethods.contains(m)}" th:for="${'pay' + m}">
+                    <input class="form-check-input mt-0 flex-shrink-0" type="radio" name="paymentMethod" required
                            th:id="${'pay' + m}" th:value="${m}" th:checked="${available and m == checkoutForm.paymentMethod}"
                            th:disabled="${!available}">
-                    <label class="form-check-label" th:for="${'pay' + m}">
-                        <span th:text="${@orderUi.paymentMethod(m)}"></span>
-                        <small class="text-muted" th:unless="${available}">(chưa cấu hình)</small>
-                    </label>
-                </div>
+                    <span class="ute-choice-icon">
+                        <i class="bi" th:classappend="${m == 'COD'} ? 'bi-cash-coin' : (${m == 'VNPAY'} ? 'bi-bank' : 'bi-wallet2')"></i>
+                    </span>
+                    <span class="flex-grow-1">
+                        <span class="fw-bold d-block text-dark" th:text="${@orderUi.paymentMethod(m)}"></span>
+                        <small class="text-muted" th:if="${available and m == 'COD'}">Kiểm tra hàng rồi thanh toán tiền mặt cho Shipper</small>
+                        <small class="text-muted" th:if="${available and m != 'COD'}">Chuyển hướng an toàn qua cổng thanh toán trực tuyến</small>
+                        <small class="text-muted" th:unless="${available}">(Chưa cấu hình cổng thanh toán)</small>
+                    </span>
+                </label>
                 <div class="text-danger small" th:if="${#fields.hasErrors('paymentMethod')}">Vui lòng chọn phương thức thanh toán.</div>
             </div>
         </div>
 
         <div class="col-lg-5">
-            <div class="bg-white p-4 rounded-3 shadow-sm border">
+            <div class="ute-detail-shell p-4 position-sticky" style="top: 90px;">
+                <h5 class="fw-bold mb-3">Đơn Hàng Của Bạn</h5>
+
                 <!-- Mỗi Shop thành một đơn -->
                 <div class="border-bottom pb-3 mb-3" th:each="s : ${quote.stores}">
-                    <h6 class="fw-bold"><i class="bi bi-shop me-2 text-primary"></i><span th:text="${s.storeName}"></span></h6>
+                    <h6 class="fw-bold mb-2"><i class="bi bi-shop me-2 text-danger"></i><span th:text="${s.storeName}"></span></h6>
                     <div class="d-flex justify-content-between small mb-1" th:each="item : ${s.items}">
-                        <span><span th:text="${item.productName}"></span>
-                            <span class="text-muted" th:text="${'(' + item.size + ' / ' + item.color + ') x' + item.quantity}"></span></span>
-                        <span class="text-nowrap ms-2" th:text="${@orderUi.money(item.subtotal)}"></span>
+                        <span>
+                            <span class="fw-semibold text-dark" th:text="${item.productName}"></span>
+                            <span class="text-muted" th:text="${' (' + item.size + ' / ' + item.color + ') x' + item.quantity}"></span>
+                        </span>
+                        <span class="text-nowrap ms-2 fw-semibold" th:text="${@orderUi.money(item.subtotal)}"></span>
                     </div>
                     <div th:if="${s.storeId != null}" class="mt-2">
                         <div class="input-group input-group-sm">
@@ -100,47 +131,58 @@
                             <button class="btn btn-outline-primary" type="submit" th:formaction="@{/checkout/preview}" formnovalidate>Áp dụng</button>
                         </div>
                         <small class="text-danger" th:if="${s.shopVoucherError != null}" th:text="${s.shopVoucherError}"></small>
-                        <small class="text-success" th:if="${s.shopVoucherCode != null}" th:text="${'Đã áp dụng ' + s.shopVoucherCode}"></small>
+                        <small class="text-success fw-semibold" th:if="${s.shopVoucherCode != null}" th:text="${'Đã áp dụng ' + s.shopVoucherCode}"></small>
                     </div>
                 </div>
 
-                <label class="form-label small fw-semibold" for="voucherCode">Voucher UTECommerce</label>
+                <!-- Platform Voucher Input + 1-Click Promo Chips -->
+                <label class="form-label small fw-bold" for="voucherCode">Mã ưu đãi UTECommerce</label>
                 <div class="input-group input-group-sm">
                     <input type="text" th:field="*{voucherCode}" class="form-control" placeholder="Nhập mã giảm giá hoặc freeship" maxlength="50">
-                    <button class="btn btn-outline-primary" type="submit" id="recalculateBtn" th:formaction="@{/checkout/preview}" formnovalidate>Áp dụng</button>
+                    <button class="btn btn-outline-primary fw-semibold" type="submit" id="recalculateBtn" th:formaction="@{/checkout/preview}" formnovalidate>Áp dụng</button>
                 </div>
-                <small class="text-danger" th:if="${quote.platformVoucherError != null}" th:text="${quote.platformVoucherError}"></small>
-                <small class="text-success" th:if="${quote.platformVoucherCode != null}" th:text="${'Đã áp dụng ' + quote.platformVoucherCode}"></small>
+                <small class="text-danger d-block mt-1" th:if="${quote.platformVoucherError != null}" th:text="${quote.platformVoucherError}"></small>
+                <small class="text-success fw-semibold d-block mt-1" th:if="${quote.platformVoucherCode != null}" th:text="${'Đã áp dụng ' + quote.platformVoucherCode}"></small>
 
-                <div class="mt-2 small" th:if="${!#lists.isEmpty(promotions)}">
-                    <div class="text-muted">Mã đang có:</div>
-                    <div th:each="p : ${promotions}">
-                        <span class="badge bg-light text-dark border" th:text="${p.code}"></span>
-                        <span th:text="${p.title}"></span>
-                        <span class="text-muted" th:if="${p.store != null}" th:text="${'(' + p.store.name + ')'}"></span>
+                <div class="mt-2" th:if="${!#lists.isEmpty(promotions)}">
+                    <div class="text-muted small mb-1">Bấm 1 chạm để áp dụng mã:</div>
+                    <div class="d-flex flex-wrap gap-1">
+                        <button type="button"
+                                class="btn btn-sm btn-light border rounded-pill py-1 px-2 js-quick-voucher"
+                                style="font-size: 0.76rem;"
+                                th:each="p : ${promotions}"
+                                th:if="${p.store == null}"
+                                th:attr="data-voucher-code=${p.code}, title=${p.title}">
+                            <i class="bi bi-ticket-perforated-fill text-danger me-1"></i>
+                            <strong th:text="${p.code}"></strong>
+                        </button>
                     </div>
                 </div>
                 <hr>
 
                 <div class="d-flex justify-content-between small mb-2">
-                    <span class="text-muted">Tạm tính</span><span th:text="${@orderUi.money(quote.subtotal)}"></span>
+                    <span class="text-muted">Tạm tính</span><span class="fw-semibold" th:text="${@orderUi.money(quote.subtotal)}"></span>
                 </div>
                 <div class="d-flex justify-content-between small mb-2" th:if="${quote.discount > 0}">
-                    <span class="text-muted">Giảm giá</span><span class="text-danger" th:text="${'-' + @orderUi.money(quote.discount)}"></span>
+                    <span class="text-muted">Giảm giá sản phẩm</span><span class="text-success fw-bold" th:text="${'-' + @orderUi.money(quote.discount)}"></span>
                 </div>
                 <div class="d-flex justify-content-between small mb-2">
-                    <span class="text-muted">Phí vận chuyển</span><span th:text="${@orderUi.money(quote.shippingFee)}"></span>
+                    <span class="text-muted">Phí vận chuyển</span><span class="fw-semibold" th:text="${@orderUi.money(quote.shippingFee)}"></span>
                 </div>
                 <div class="d-flex justify-content-between small mb-2" th:if="${quote.shippingDiscount > 0}">
-                    <span class="text-muted">Giảm phí vận chuyển</span><span class="text-danger" th:text="${'-' + @orderUi.money(quote.shippingDiscount)}"></span>
+                    <span class="text-muted">Giảm phí vận chuyển</span><span class="text-success fw-bold" th:text="${'-' + @orderUi.money(quote.shippingDiscount)}"></span>
                 </div>
-                <div class="d-flex justify-content-between align-items-baseline mb-3">
-                    <span class="fw-bold">Tổng thanh toán</span>
-                    <span class="fs-4 fw-bold text-danger" th:text="${@orderUi.money(quote.total)}"></span>
+
+                <div class="ute-price-box p-3 my-3 d-flex justify-content-between align-items-baseline">
+                    <span class="fw-bold text-dark">Tổng thanh toán</span>
+                    <span class="fs-4 ute-price-text" th:text="${@orderUi.money(quote.total)}"></span>
                 </div>
+
                 <input type="hidden" name="expectedTotal" th:value="${quote.total}">
-                <button type="submit" class="btn btn-primary w-100 fw-semibold py-2" id="placeOrderBtn">Đặt hàng</button>
-                <a th:href="@{/cart}" class="btn btn-link btn-sm w-100 mt-2">Quay lại giỏ hàng</a>
+                <button type="submit" class="btn btn-ute-cta w-100 py-3" id="placeOrderBtn">
+                    Xác nhận Đặt hàng <i class="bi bi-check2-circle ms-1"></i>
+                </button>
+                <a th:href="@{/cart}" class="btn btn-link btn-sm w-100 mt-2 text-decoration-none">← Quay lại giỏ hàng</a>
             </div>
         </div>
     </form>
@@ -149,9 +191,19 @@
         (function () {
             const form = document.getElementById('checkoutForm');
             const recalculate = document.getElementById('recalculateBtn');
+            const voucherInput = document.getElementById('voucherCode');
             // Đổi nhà vận chuyển thì nhờ server tính lại, không tính tiền bằng JS
             form.querySelectorAll('.js-recalculate').forEach(function (input) {
                 input.addEventListener('change', function () { form.requestSubmit(recalculate); });
+            });
+            // Bấm 1 chạm trên chip mã giảm giá -> tự điền và tính lại
+            form.querySelectorAll('.js-quick-voucher').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (voucherInput) {
+                        voucherInput.value = btn.getAttribute('data-voucher-code') || '';
+                        form.requestSubmit(recalculate);
+                    }
+                });
             });
             // Enter trong ô nhập không được vô tình đặt hàng
             form.addEventListener('keydown', function (e) {

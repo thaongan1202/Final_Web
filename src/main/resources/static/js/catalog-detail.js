@@ -43,6 +43,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const qtyDecBtn = document.getElementById('qtyDecreaseBtn');
     const qtyIncBtn = document.getElementById('qtyIncreaseBtn');
     const addToCartBtn = document.getElementById('addToCartBtn');
+    const buyNowBtn = document.getElementById('buyNowBtn');
+    const mobileStickyPrice = document.getElementById('mobileStickyPrice');
+    const mobileAddToCartBtn = document.getElementById('mobileAddToCartBtn');
+    const mobileBuyNowBtn = document.getElementById('mobileBuyNowBtn');
+    const addToCartForm = document.getElementById('addToCartForm');
+    const buyNowFlag = document.getElementById('buyNowFlag');
 
     if (variantItems.length === 0) {
         wireQuantityControls(function () { return 99; });
@@ -97,6 +103,9 @@ document.addEventListener('DOMContentLoaded', function () {
                 variantAlert.classList.remove('d-none');
             }
             if (addToCartBtn) addToCartBtn.disabled = true;
+            if (buyNowBtn) buyNowBtn.disabled = true;
+            if (mobileAddToCartBtn) mobileAddToCartBtn.disabled = true;
+            if (mobileBuyNowBtn) mobileBuyNowBtn.disabled = true;
             return;
         }
 
@@ -111,8 +120,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
         if (variantIdInput) variantIdInput.value = currentVariant.id;
         if (skuBadge) skuBadge.textContent = 'SKU: ' + currentVariant.sku;
-        if (priceDisplay && !Number.isNaN(currentVariant.price)) {
-            priceDisplay.textContent = vndFormatter.format(currentVariant.price) + ' đ';
+        if (!Number.isNaN(currentVariant.price)) {
+            const formatted = vndFormatter.format(currentVariant.price) + ' đ';
+            if (priceDisplay) priceDisplay.textContent = formatted;
+            if (mobileStickyPrice) mobileStickyPrice.textContent = formatted;
         }
 
         const inStock = currentVariant.stock > 0;
@@ -132,6 +143,9 @@ document.addEventListener('DOMContentLoaded', function () {
             const span = addToCartBtn.querySelector('span');
             if (span) span.textContent = inStock ? 'Thêm vào giỏ hàng' : 'Tạm hết hàng';
         }
+        if (buyNowBtn) buyNowBtn.disabled = !inStock;
+        if (mobileAddToCartBtn) mobileAddToCartBtn.disabled = !inStock;
+        if (mobileBuyNowBtn) mobileBuyNowBtn.disabled = !inStock;
 
         if (qtyInput) {
             const maxAllowed = Math.max(1, currentVariant.stock);
@@ -198,6 +212,43 @@ document.addEventListener('DOMContentLoaded', function () {
     wireQuantityControls(function () {
         return currentVariant ? Math.max(1, currentVariant.stock) : 99;
     });
+
+    if (addToCartForm && buyNowFlag) {
+        if (addToCartBtn) {
+            addToCartBtn.addEventListener('click', function () {
+                buyNowFlag.value = 'false';
+            });
+        }
+        if (buyNowBtn) {
+            buyNowBtn.addEventListener('click', function () {
+                buyNowFlag.value = 'true';
+            });
+        }
+        if (mobileAddToCartBtn) {
+            mobileAddToCartBtn.addEventListener('click', function () {
+                buyNowFlag.value = 'false';
+                if (typeof addToCartForm.requestSubmit === 'function') {
+                    addToCartForm.requestSubmit();
+                } else {
+                    addToCartForm.submit();
+                }
+            });
+        }
+        if (mobileBuyNowBtn) {
+            mobileBuyNowBtn.addEventListener('click', function () {
+                buyNowFlag.value = 'true';
+                if (typeof addToCartForm.requestSubmit === 'function') {
+                    addToCartForm.requestSubmit();
+                } else {
+                    addToCartForm.submit();
+                }
+            });
+        }
+    }
+
+    if (document.getElementById('uteMobileStickyBar')) {
+        document.body.classList.add('has-sticky-purchase-bar');
+    }
 
     updateVariantUI();
 });

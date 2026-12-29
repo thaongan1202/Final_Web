@@ -7,33 +7,36 @@
 </head>
 <body>
 <div id="main-content" class="container py-4">
-    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show rounded-3">
         <span th:text="${successMessage}"></span>
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     </div>
 
     <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden">
-        <div class="bg-primary text-white p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="text-white p-4 p-md-5 d-flex flex-wrap justify-content-between align-items-center gap-3"
+             style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);">
             <div>
-                <span class="badge bg-warning text-dark mb-2">Shop Chính Hãng</span>
-                <h3 class="fw-bold mb-1" th:text="${store.name}"></h3>
-                <p class="mb-2 text-white-50 small" th:text="${store.description}"></p>
-                <div class="d-flex gap-3 small">
+                <span class="badge bg-warning text-dark rounded-pill px-3 py-1 mb-2 fw-bold">
+                    <i class="bi bi-patch-check-fill me-1"></i>Shop Chính Hãng
+                </span>
+                <h2 class="fw-bold mb-1" th:text="${store.name}"></h2>
+                <p class="mb-3 text-white-50 small" th:text="${store.description}"></p>
+                <div class="d-flex flex-wrap gap-3 small">
                     <span><i class="bi bi-star-fill text-warning me-1"></i>Đánh giá: <strong th:text="${#numbers.formatDecimal(store.ratingAvg != null ? store.ratingAvg : 0, 1, 1)}"></strong>/5</span>
-                    <span><i class="bi bi-people-fill me-1"></i>Người theo dõi: <strong th:text="${followerCount}">0</strong></span>
-                    <span><i class="bi bi-box-seam me-1"></i>Sản phẩm: <strong th:text="${#lists.size(products)}">0</strong></span>
+                    <span><i class="bi bi-people-fill text-warning me-1"></i>Người theo dõi: <strong th:text="${followerCount}">0</strong></span>
+                    <span><i class="bi bi-box-seam text-warning me-1"></i>Sản phẩm: <strong th:text="${#lists.size(products)}">0</strong></span>
                 </div>
             </div>
             <div>
                 <form sec:authorize="isAuthenticated()" th:action="@{'/stores/' + ${store.id} + '/follow'}" method="post">
                     <input type="hidden" name="redirectUrl" th:value="'/stores/' + ${store.slug}">
-                    <button type="submit" class="btn btn-sm fw-semibold"
-                            th:classappend="${isFollowing} ? 'btn-light text-primary' : 'btn-warning text-dark'">
+                    <button type="submit" class="btn rounded-pill px-4 fw-semibold"
+                            th:classappend="${isFollowing} ? 'btn-light text-dark' : 'btn-ute-cta'">
                         <i class="bi me-1" th:classappend="${isFollowing} ? 'bi-check-lg' : 'bi-plus-lg'"></i>
                         <span th:text="${isFollowing} ? 'Đang theo dõi' : 'Theo dõi Shop'"></span>
                     </button>
                 </form>
-                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-warning btn-sm text-dark fw-semibold">
+                <a sec:authorize="isAnonymous()" th:href="@{/login}" class="btn btn-ute-cta px-4">
                     Đăng nhập để theo dõi
                 </a>
             </div>
@@ -41,24 +44,44 @@
     </div>
 
     <h5 class="fw-bold mb-3">Sản phẩm của <span th:text="${store.name}"></span></h5>
-    <div th:if="${#lists.isEmpty(products)}" class="card border-0 shadow-sm p-5 text-center text-muted">
+    <div th:if="${#lists.isEmpty(products)}" class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
         Cửa hàng hiện chưa có sản phẩm nào đang mở bán.
     </div>
-    <div th:unless="${#lists.isEmpty(products)}" class="row g-3">
-        <div class="col-6 col-md-4 col-lg-3" th:each="p : ${products}">
-            <div class="card border-0 shadow-sm h-100">
-                <div class="card-body d-flex flex-column">
-                    <h6 class="fw-bold mb-1">
+    <div th:unless="${#lists.isEmpty(products)}" class="row g-3 g-md-4">
+        <div class="col-6 col-md-4 col-lg-3 reveal-stagger" th:each="p : ${products}">
+            <div class="card ute-product-card h-100 p-2">
+                <div class="ute-card-media">
+                    <a th:href="@{'/products/' + ${p.slug}}" class="d-block w-100 h-100">
+                        <img th:src="${p.images != null and !p.images.isEmpty() ? p.images[0].secureUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600'}"
+                             loading="lazy"
+                             class="uq-img-primary" th:alt="${p.name}">
+                        <img th:if="${p.images != null and p.images.size() > 1}"
+                             th:src="${p.images[1].secureUrl}"
+                             loading="lazy"
+                             class="uq-img-secondary" th:alt="${p.name} + ' góc 2'">
+                    </a>
+                </div>
+                <div class="card-body d-flex flex-column px-2 pt-3 pb-2">
+                    <div class="uq-swatch-row mb-2" th:if="${p.variants != null and !p.variants.isEmpty()}">
+                        <button type="button"
+                                class="uq-swatch-dot"
+                                th:each="v : ${p.variants}"
+                                th:if="${v.color != null}"
+                                th:attr="data-swatch-color=${v.color}, title=${v.color}, aria-label=${v.color}">
+                        </button>
+                        <span class="uq-swatch-label" th:text="${p.variants[0].color}"></span>
+                    </div>
+                    <h6 class="uq-product-title mb-2">
                         <a th:href="@{'/products/' + ${p.slug}}" class="text-dark text-decoration-none" th:text="${p.name}"></a>
                     </h6>
-                    <div class="text-danger fw-bold mb-2"
+                    <div class="ute-price-text fs-5 mb-2"
                          th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
                     <div class="small text-muted mb-3">
                         <i class="bi bi-star-fill text-warning me-1"></i>
                         <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span>
                         · Đã bán <span th:text="${p.soldCount != null ? p.soldCount : 0}"></span>
                     </div>
-                    <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-sm btn-primary mt-auto">Xem sản phẩm</a>
+                    <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-ute-navy btn-sm mt-auto w-100">Xem sản phẩm</a>
                 </div>
             </div>
         </div>

@@ -11,6 +11,7 @@ import com.utecommerce.entity.OrderStatus;
 import com.utecommerce.entity.ReturnEvidence;
 import com.utecommerce.entity.ReturnRequest;
 import com.utecommerce.entity.ReturnStatus;
+import com.utecommerce.entity.Role;
 import com.utecommerce.entity.Store;
 import com.utecommerce.entity.User;
 import com.utecommerce.entity.WalletTransaction;
@@ -160,6 +161,7 @@ public class ReturnServiceImpl implements ReturnService {
         }
 
         ReturnRequest saved = returnRequestRepository.saveAndFlush(returnRequest);
+        fulfillmentContract.onReturnRequested(order.getId(), saved.getId(), userId);
         eventPublisher.publishEvent(new ReturnRequestedEvent(
                 saved.getId(),
                 order.getId(),
@@ -377,6 +379,8 @@ public class ReturnServiceImpl implements ReturnService {
         request.setResolvedBy(admin);
 
         ReturnRequest saved = returnRequestRepository.saveAndFlush(request);
+        fulfillmentContract.onReturnRejected(
+                request.getOrder().getId(), saved.getId(), adminUserId, saved.getDecisionNote());
 
         eventPublisher.publishEvent(new ReturnDecisionEvent(
                 saved.getId(),
@@ -392,6 +396,36 @@ public class ReturnServiceImpl implements ReturnService {
         log.info("Admin {} rejected return request id={} for order={}",
                 adminUserId, returnId, request.getOrder().getOrderCode());
         return toResponse(saved);
+    }
+
+    @Override
+    @Transactional
+    public ReturnRequestResponse approveByVendor(Long returnId, Long vendorUserId, String vendorNote) {
+        requireVendorReturnAccess(returnId, vendorUserId);
+        return approve(returnId, vendorUserId, vendorNote != null && !vendorNote.isBlank()
+                ? vendorNote.trim()
+                : "Shop đã chấp nhận yêu cầu đổi trả và hoàn tiền về ví khách hàng.");
+    }
+
+    @Override
+    @Transactional
+    public ReturnRequestResponse rejectByVendor(Long returnId, Long vendorUserId, String decisionNote) {
+        requireVendorReturnAccess(returnId, vendorUserId);
+        return reject(returnId, vendorUserId, decisionNote);
+    }
+
+    private void requireVendorReturnAccess(Long returnId, Long vendorUserId) {
+        ReturnRequest request = loadPendingReturn(returnId);
+        User actor = userRepository.findById(vendorUserId)
+                .orElseThrow(() -> BusinessException.notFound("Không tìm thấy tài khoản người dùng."));
+        boolean isAdmin = actor.getRole() == Role.ROLE_ADMIN || actor.getRole() == Role.ROLE_MANAGER;
+        boolean isOwner = request.getOrder() != null
+                && request.getOrder().getStore() != null
+                && request.getOrder().getStore().getOwner() != null
+                && request.getOrder().getStore().getOwner().getId().equals(vendorUserId);
+        if (!isAdmin && !isOwner) {
+            throw BusinessException.forbidden("Bạn chỉ có quyền xử lý yêu cầu đổi trả thuộc cửa hàng của mình.");
+        }
     }
 
     private ReturnRequest loadPendingReturn(Long returnId) {

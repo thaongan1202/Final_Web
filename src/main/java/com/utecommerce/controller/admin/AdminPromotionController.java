@@ -32,12 +32,39 @@ public class AdminPromotionController {
     public String listPromotions(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "15") int size,
+            @RequestParam(required = false) Long editId,
             Model model) {
         Page<Promotion> promotionPage = marketplaceService.getPlatformPromotions(
                 PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50))));
 
         model.addAttribute("promotionPage", promotionPage);
         model.addAttribute("discountTypes", Promotion.DiscountType.values());
+        model.addAttribute("bannerThemes", Promotion.BannerTheme.values());
+        model.addAttribute("now", java.time.LocalDateTime.now());
+        if (editId != null) {
+            try {
+                Promotion existing = marketplaceService.getPlatformPromotionById(editId);
+                model.addAttribute("editingPromotionId", existing.getId());
+                model.addAttribute("promotionForm", PlatformPromotionRequest.builder()
+                        .code(existing.getCode())
+                        .title(existing.getTitle())
+                        .discountType(existing.getDiscountType())
+                        .percentValue(existing.getPercentValue())
+                        .fixedAmount(existing.getFixedAmount())
+                        .minOrderAmount(existing.getMinOrderAmount())
+                        .maxDiscount(existing.getMaxDiscount())
+                        .startsAt(existing.getStartsAt())
+                        .endsAt(existing.getEndsAt())
+                        .usageLimit(existing.getUsageLimit())
+                        .active(existing.getActive())
+                        .featuredOnHome(existing.getFeaturedOnHome())
+                        .bannerSubtitle(existing.getBannerSubtitle())
+                        .bannerTheme(existing.getBannerTheme() != null ? existing.getBannerTheme() : Promotion.BannerTheme.RED)
+                        .build());
+            } catch (BusinessException ex) {
+                model.addAttribute("errorMessage", ex.getMessage());
+            }
+        }
         if (!model.containsAttribute("promotionForm")) {
             model.addAttribute("promotionForm", new PlatformPromotionRequest());
         }
@@ -73,6 +100,20 @@ public class AdminPromotionController {
         try {
             marketplaceService.togglePlatformPromotion(id);
             redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật trạng thái khuyến mãi.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/admin/promotions";
+    }
+
+    @PostMapping("/{id}/toggle-banner")
+    public String toggleHomeBanner(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        try {
+            Promotion updated = marketplaceService.togglePromotionHomeBanner(id);
+            redirectAttributes.addFlashAttribute("successMessage",
+                    Boolean.TRUE.equals(updated.getFeaturedOnHome())
+                            ? "Đã ghim chiến dịch [" + updated.getCode() + "] lên Banner Trang chủ!"
+                            : "Đã gỡ chiến dịch [" + updated.getCode() + "] khỏi Banner Trang chủ.");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

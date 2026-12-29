@@ -60,4 +60,13 @@ public class PlatformPromotionRequest {
 
     @Builder.Default
     private Boolean active = true;
+
+    @Builder.Default
+    private Boolean featuredOnHome = false;
+
+    @Size(max = 300, message = "Mô tả banner tối đa 300 ký tự")
+    private String bannerSubtitle;
+
+    @Builder.Default
+    private Promotion.BannerTheme bannerTheme = Promotion.BannerTheme.RED;
 }

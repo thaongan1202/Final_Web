@@ -86,4 +86,22 @@ public class ShipperController {
         return "redirect:/shipper/orders?tab="
                 + (status == OrderStatus.DELIVERED || status == OrderStatus.CANCELLED ? "HISTORY" : "DELIVERING");
     }
+
+    @PostMapping("/orders/{orderId}/cancel-request")
+    public String resolveCancelRequest(
+            @PathVariable Long orderId,
+            @RequestParam boolean approve,
+            @RequestParam(required = false) String note,
+            RedirectAttributes redirectAttributes) {
+        try {
+            orderService.resolveCancelRequest(orderId, currentUserHelper.requireCurrentUserId(), approve, note);
+            redirectAttributes.addFlashAttribute("successMessage", approve
+                    ? "Đã chấp nhận yêu cầu hủy đơn và hoàn hàng về Shop."
+                    : "Đã từ chối yêu cầu hủy — đơn hàng tiếp tục giao bình thường.");
+            return "redirect:/shipper/orders?tab=" + (approve ? "HISTORY" : "DELIVERING");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+            return "redirect:/shipper/orders?tab=DELIVERING";
+        }
+    }
 }
