@@ -108,8 +108,14 @@ document.addEventListener("DOMContentLoaded", function () {
     // Live Flash Sale countdown (ends at end of day)
     initFlashSaleCountdown();
 
-    // Paint real fabric color swatches & interactive hover/click labels
+    // Paint real fabric color swatches & interactive hover/click labels + live card image swap
     initColorSwatches();
+
+    // Hero Carousel Play / Pause Toggle (UNIQLO style)
+    initHeroPlayPause();
+
+    // Animated Collection Lookbook Motion Banners (Auto Cross-Fade + Ken Burns + Pause/Play)
+    initMotionBanners();
 
     // Quick-Look Modal (UNIQLO style preview without leaving page)
     initQuickViewModal();
@@ -174,9 +180,72 @@ function initFlashSaleCountdown() {
     setInterval(tickAll, 1000);
 }
 
+function initMotionBanners() {
+    document.querySelectorAll("[data-motion-banner]").forEach(function (banner) {
+        const frames = Array.from(banner.querySelectorAll(".uq-motion-frame"));
+        if (frames.length <= 1) return;
+
+        const intervalMs = Math.max(2000, parseInt(banner.getAttribute("data-interval") || "3600", 10));
+        let idx = 0;
+        let paused = false;
+
+        const nextFrame = function () {
+            if (paused) return;
+            frames[idx].classList.remove("is-active");
+            idx = (idx + 1) % frames.length;
+            frames[idx].classList.add("is-active");
+        };
+
+        let timer = setInterval(nextFrame, intervalMs);
+        const toggleBtn = banner.querySelector(".js-motion-toggle");
+        if (toggleBtn) {
+            toggleBtn.addEventListener("click", function () {
+                paused = !paused;
+                const icon = toggleBtn.querySelector("i");
+                if (paused) {
+                    clearInterval(timer);
+                    if (icon) icon.className = "bi bi-play-fill";
+                    toggleBtn.setAttribute("aria-label", "Tiếp tục hiệu ứng");
+                } else {
+                    timer = setInterval(nextFrame, intervalMs);
+                    if (icon) icon.className = "bi bi-pause-fill";
+                    toggleBtn.setAttribute("aria-label", "Tạm dừng hiệu ứng");
+                }
+            });
+        }
+    });
+}
+
+function initHeroPlayPause() {
+    const btn = document.getElementById("heroPlayPauseBtn");
+    const carouselEl = document.getElementById("heroLookbook");
+    if (!btn || !carouselEl || typeof bootstrap === "undefined") return;
+
+    let paused = false;
+    btn.addEventListener("click", function () {
+        const instance = bootstrap.Carousel.getOrCreateInstance(carouselEl);
+        paused = !paused;
+        const icon = btn.querySelector("i");
+        if (paused) {
+            instance.pause();
+            if (icon) icon.className = "bi bi-play-fill";
+            btn.setAttribute("aria-label", "Tiếp tục trình chiếu");
+            btn.setAttribute("title", "Tiếp tục trình chiếu");
+        } else {
+            instance.cycle();
+            if (icon) icon.className = "bi bi-pause-fill";
+            btn.setAttribute("aria-label", "Tạm dừng trình chiếu");
+            btn.setAttribute("title", "Tạm dừng trình chiếu");
+        }
+    });
+}
+
 function mapVietnameseColorToHex(colorName) {
     if (!colorName) return "#9CA3AF";
     const key = colorName.toLowerCase();
+    if (key.includes("đỏ đen")) return "#7F1D1D";
+    if (key.includes("đỏ rượu")) return "#6B1228";
+    if (key.includes("san hô")) return "#E85D56";
     if (key.includes("đen") && key.includes("xanh")) return "#1E293B";
     if (key.includes("đen")) return "#18181B";
     if (key.includes("trắng") && key.includes("kem")) return "#F5F0E6";
@@ -199,34 +268,74 @@ function mapVietnameseColorToHex(colorName) {
 
 function initColorSwatches() {
     document.querySelectorAll(".uq-swatch-row").forEach(function (row) {
-        const seen = new Set();
-        let firstDot = null;
-        row.querySelectorAll("[data-swatch-color]").forEach(function (dot) {
+        const dotsByColor = new Map();
+        const dots = Array.from(row.querySelectorAll("[data-swatch-color]"));
+        dots.forEach(function (dot) {
             const colorName = (dot.getAttribute("data-swatch-color") || "").trim();
             const key = colorName.toLowerCase();
-            if (!colorName || seen.has(key)) {
+            if (!colorName) {
                 dot.remove();
                 return;
             }
-            seen.add(key);
+            const img = (dot.getAttribute("data-swatch-image") || "").trim();
+            if (!dotsByColor.has(key)) {
+                dotsByColor.set(key, dot);
+            } else {
+                const kept = dotsByColor.get(key);
+                if (!kept.getAttribute("data-swatch-image") && img) {
+                    kept.setAttribute("data-swatch-image", img);
+                }
+                dot.remove();
+            }
+        });
+
+        let firstDot = null;
+        dotsByColor.forEach(function (dot) {
+            const colorName = (dot.getAttribute("data-swatch-color") || "").trim();
             dot.style.backgroundColor = mapVietnameseColorToHex(colorName);
             if (!firstDot) {
                 firstDot = dot;
                 dot.classList.add("active");
             }
-            const activateSwatch = function () {
+            const activateSwatch = function (pinImage) {
                 row.querySelectorAll(".uq-swatch-dot").forEach(function (d) {
                     d.classList.remove("active");
                 });
                 dot.classList.add("active");
                 const label = row.querySelector(".uq-swatch-label");
                 if (label) label.textContent = colorName;
+
+                const targetImgUrl = (dot.getAttribute("data-swatch-image") || "").trim();
+                if (!targetImgUrl) return;
+                const card = row.closest(".ute-product-card");
+                if (!card) return;
+                const media = card.querySelector(".ute-card-media");
+                const primaryImg = card.querySelector(".uq-img-primary");
+                if (primaryImg && primaryImg.src !== targetImgUrl) {
+                    primaryImg.classList.add("ute-img-swapping");
+                    primaryImg.src = targetImgUrl;
+                    primaryImg.onload = function () {
+                        primaryImg.classList.remove("ute-img-swapping");
+                    };
+                    setTimeout(function () {
+                        primaryImg.classList.remove("ute-img-swapping");
+                    }, 260);
+                }
+                if (media && pinImage) {
+                    media.classList.add("swatch-pinned");
+                }
+                const qvBtn = card.querySelector("[data-quick-view]");
+                if (qvBtn) {
+                    qvBtn.setAttribute("data-qv-image", targetImgUrl);
+                }
             };
-            dot.addEventListener("mouseenter", activateSwatch);
+            dot.addEventListener("mouseenter", function () {
+                activateSwatch(true);
+            });
             dot.addEventListener("click", function (e) {
                 e.preventDefault();
                 e.stopPropagation();
-                activateSwatch();
+                activateSwatch(true);
             });
         });
     });
@@ -790,10 +899,10 @@ function initPasswordChecklists() {
             const icon = el.querySelector(".ute-pwd-rule-icon");
             if (state === "valid") {
                 el.classList.add("is-valid");
-                if (icon) icon.className = "bi bi-check-circle-fill ute-pwd-rule-icon";
+                if (icon) icon.className = "bi bi-check-circle ute-pwd-rule-icon";
             } else if (state === "invalid") {
                 el.classList.add("is-invalid");
-                if (icon) icon.className = "bi bi-x-circle-fill ute-pwd-rule-icon";
+                if (icon) icon.className = "bi bi-x-circle ute-pwd-rule-icon";
             } else {
                 if (icon) icon.className = "bi bi-check-circle ute-pwd-rule-icon";
             }
@@ -804,14 +913,15 @@ function initPasswordChecklists() {
             const confirmVal = confirmInput ? (confirmInput.value || "") : "";
             const hasVal = val.length > 0;
             const hasConfirm = confirmVal.length > 0;
+            const showErrors = hasVal || strictInvalid;
 
             const okLength = val.length >= 8 && val.length <= 20;
             const okAlnum = /[A-Za-z]/.test(val) && /[0-9]/.test(val);
             const okCharset = hasVal && allowedCharsetRegex.test(val);
             const okMatch = !confirmInput || (hasVal && hasConfirm && val === confirmVal);
 
-            setRuleState(rules.length, okLength ? "valid" : (strictInvalid ? "invalid" : "idle"));
-            setRuleState(rules.alnum, okAlnum ? "valid" : (strictInvalid ? "invalid" : "idle"));
+            setRuleState(rules.length, okLength ? "valid" : (showErrors ? "invalid" : "idle"));
+            setRuleState(rules.alnum, okAlnum ? "valid" : (showErrors ? "invalid" : "idle"));
             if (!hasVal) {
                 setRuleState(rules.charset, strictInvalid ? "invalid" : "idle");
             } else {
