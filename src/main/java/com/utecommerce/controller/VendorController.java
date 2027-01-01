@@ -102,13 +102,25 @@ public class VendorController {
         }
         Store store = storeOpt.get();
         model.addAttribute("store", store);
+        model.addAttribute("storeTypes", Store.StoreType.values());
         model.addAttribute("storeForm", StoreRegisterRequest.builder()
                 .name(store.getName())
                 .description(store.getDescription())
                 .avatarUrl(store.getAvatarUrl())
                 .coverUrl(store.getCoverUrl())
+                .city(store.getCity())
+                .address(store.getAddress())
+                .phone(store.getPhone())
+                .openingHours(store.getOpeningHours())
+                .storeType(store.getStoreType() != null ? store.getStoreType() : Store.StoreType.LOCAL_BRAND)
+                .latitude(store.getLatitude())
+                .longitude(store.getLongitude())
+                .supportClickCollect(Boolean.TRUE.equals(store.getSupportClickCollect()))
+                .hasParking(Boolean.TRUE.equals(store.getHasParking()))
+                .supportAlteration(Boolean.TRUE.equals(store.getSupportAlteration()))
+                .supportInStoreExchange(Boolean.TRUE.equals(store.getSupportInStoreExchange()))
                 .build());
-        model.addAttribute("pageTitle", "Quản lý Trang chủ Shop - Vendor");
+        model.addAttribute("pageTitle", "Quản lý Trang chủ & Dịch vụ Shop - Vendor");
         return "vendor/store";
     }
 
@@ -117,15 +129,19 @@ public class VendorController {
     public String updateStore(
             @Valid @ModelAttribute("storeForm") StoreRegisterRequest form,
             BindingResult bindingResult,
-            @RequestParam(defaultValue = "true") boolean isOpen,
+            @RequestParam(defaultValue = "false") boolean isOpen,
             RedirectAttributes redirectAttributes) {
         if (bindingResult.hasErrors()) {
             redirectAttributes.addFlashAttribute("errorMessage", "Thông tin cửa hàng không hợp lệ.");
             return "redirect:/vendor/store";
         }
+        form.setSupportClickCollect(Boolean.TRUE.equals(form.getSupportClickCollect()));
+        form.setHasParking(Boolean.TRUE.equals(form.getHasParking()));
+        form.setSupportAlteration(Boolean.TRUE.equals(form.getSupportAlteration()));
+        form.setSupportInStoreExchange(Boolean.TRUE.equals(form.getSupportInStoreExchange()));
         try {
             vendorService.updateMyStore(currentUserHelper.requireCurrentUserId(), form, isOpen);
-            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật thông tin trang chủ Shop thành công!");
+            redirectAttributes.addFlashAttribute("successMessage", "Đã cập nhật thông tin & dịch vụ cửa hàng thành công!");
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
         }

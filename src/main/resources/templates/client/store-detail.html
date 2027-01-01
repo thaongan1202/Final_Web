@@ -21,10 +21,29 @@
                 </span>
                 <h2 class="fw-bold mb-1" th:text="${store.name}"></h2>
                 <p class="mb-3 text-white-50 small" th:text="${store.description}"></p>
-                <div class="d-flex flex-wrap gap-3 small">
+                <div class="d-flex flex-wrap gap-3 small mb-3">
                     <span><i class="bi bi-star-fill text-warning me-1"></i>Đánh giá: <strong th:text="${#numbers.formatDecimal(store.ratingAvg != null ? store.ratingAvg : 0, 1, 1)}"></strong>/5</span>
                     <span><i class="bi bi-people-fill text-warning me-1"></i>Người theo dõi: <strong th:text="${followerCount}">0</strong></span>
                     <span><i class="bi bi-box-seam text-warning me-1"></i>Sản phẩm: <strong th:text="${#lists.size(products)}">0</strong></span>
+                    <span th:if="${store.openingHours != null}"><i class="bi bi-clock text-warning me-1"></i><span th:text="${store.openingHours}"></span></span>
+                </div>
+                <div class="small text-white-50 mb-2" th:if="${store.address != null}">
+                    <i class="bi bi-geo-alt-fill text-danger me-1"></i><span th:text="${store.address}"></span>
+                    <span th:if="${store.phone != null}" class="ms-2">· <i class="bi bi-telephone me-1"></i><span th:text="${store.phone}"></span></span>
+                </div>
+                <div class="d-flex flex-wrap gap-1">
+                    <span th:if="${store.supportClickCollect}" class="badge bg-success text-white rounded-pill">
+                        <i class="bi bi-bag-check me-1"></i>Click &amp; Collect (Nhận tại Shop 0đ)
+                    </span>
+                    <span th:if="${store.hasParking}" class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 rounded-pill">
+                        <i class="bi bi-p-circle me-1"></i>Có bãi đậu xe
+                    </span>
+                    <span th:if="${store.supportAlteration}" class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 rounded-pill">
+                        <i class="bi bi-scissors me-1"></i>Sửa gấu miễn phí
+                    </span>
+                    <span th:if="${store.supportInStoreExchange}" class="badge bg-white bg-opacity-10 text-white border border-white border-opacity-25 rounded-pill">
+                        <i class="bi bi-arrow-repeat me-1"></i>Đổi size tại quầy
+                    </span>
                 </div>
             </div>
             <div>
@@ -67,7 +86,7 @@
                                 class="uq-swatch-dot"
                                 th:each="v : ${p.variants}"
                                 th:if="${v.color != null}"
-                                th:attr="data-swatch-color=${v.color}, title=${v.color}, aria-label=${v.color}">
+                                th:attr="data-swatch-color=${v.color}, data-swatch-image=${v.imageUrl != null ? v.imageUrl : ''}, title=${v.color}, aria-label=${v.color}">
                         </button>
                         <span class="uq-swatch-label" th:text="${p.variants[0].color}"></span>
                     </div>

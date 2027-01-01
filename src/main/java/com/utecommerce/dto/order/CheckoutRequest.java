@@ -32,8 +32,11 @@ public class CheckoutRequest {
     @Size(max = 500, message = "Địa chỉ giao hàng tối đa 500 ký tự")
     private String shippingAddress;
 
-    @NotNull(message = "Vui lòng chọn nhà vận chuyển")
     private Long carrierId;
+
+    /** Nhận trực tiếp tại cửa hàng (Click & Collect — miễn phí ship 0đ nếu Shop hỗ trợ). */
+    @Builder.Default
+    private Boolean pickupAtStore = false;
 
     @NotNull(message = "Vui lòng chọn phương thức thanh toán")
     @Builder.Default

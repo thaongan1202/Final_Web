@@ -12,6 +12,7 @@ import java.util.List;
 public class CheckoutQuoteDTO {
 
     private Long carrierId;
+    private boolean pickupAtStore;
     private List<StoreQuote> stores = new ArrayList<>();
     private String platformVoucherCode;
     private String platformVoucherError;

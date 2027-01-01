@@ -9,7 +9,9 @@ import com.utecommerce.dto.order.CheckoutQuoteDTO.StoreQuote;
 import com.utecommerce.dto.order.CheckoutRequest;
 import com.utecommerce.entity.Promotion;
 import com.utecommerce.entity.ShippingCarrier;
+import com.utecommerce.entity.Store;
 import com.utecommerce.repository.ShippingCarrierRepository;
+import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.service.CartService;
 import com.utecommerce.service.CheckoutPricingService;
 import com.utecommerce.service.PromotionService;
@@ -34,6 +36,7 @@ public class CheckoutPricingServiceImpl implements CheckoutPricingService {
     private final CartService cartService;
     private final PromotionService promotionService;
     private final ShippingCarrierRepository carrierRepository;
+    private final StoreRepository storeRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -59,7 +62,28 @@ public class CheckoutPricingServiceImpl implements CheckoutPricingService {
         }
 
         CheckoutQuoteDTO quote = new CheckoutQuoteDTO();
-        BigDecimal shippingFee = resolveShippingFee(quote, request.getCarrierId(), strict);
+        boolean pickupAtStore = Boolean.TRUE.equals(request.getPickupAtStore());
+        BigDecimal shippingFee;
+        if (pickupAtStore) {
+            boolean allSupportPickup = cart.getGroups().stream().allMatch(g -> {
+                if (g.getStoreId() == null) return false;
+                Store s = storeRepository.findById(g.getStoreId()).orElse(null);
+                return s != null && Boolean.TRUE.equals(s.getSupportClickCollect());
+            });
+            if (!allSupportPickup) {
+                if (strict) {
+                    throw BusinessException.badRequest("Một số cửa hàng trong giỏ chưa hỗ trợ dịch vụ Nhận hàng tại cửa hàng (Click & Collect).");
+                }
+                pickupAtStore = false;
+                shippingFee = resolveShippingFee(quote, request.getCarrierId(), false);
+            } else {
+                quote.setPickupAtStore(true);
+                quote.setCarrierId(request.getCarrierId());
+                shippingFee = BigDecimal.ZERO;
+            }
+        } else {
+            shippingFee = resolveShippingFee(quote, request.getCarrierId(), strict);
+        }
 
         for (CartStoreGroupDTO group : cart.getGroups()) {
             StoreQuote store = new StoreQuote();

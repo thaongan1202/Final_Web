@@ -102,22 +102,55 @@
                 </div>
             </div>
 
-            <!-- Nhà vận chuyển (Selectable Cards) -->
+            <!-- Hình thức giao hàng & Nhà vận chuyển (Click & Collect 0đ + Shipping Carriers) -->
             <div class="ute-detail-shell p-4 mb-4">
-                <h5 class="fw-bold mb-3"><i class="bi bi-truck me-2 text-danger"></i>Đơn vị vận chuyển</h5>
-                <label class="ute-choice-card" th:each="c : ${carriers}" th:for="${'carrier' + c.id}">
-                    <input class="form-check-input mt-0 js-recalculate flex-shrink-0" type="radio" name="carrierId" required
-                           th:id="${'carrier' + c.id}" th:value="${c.id}" th:checked="${c.id == quote.carrierId}">
-                    <span class="ute-choice-icon"><i class="bi bi-truck"></i></span>
-                    <span class="flex-grow-1">
-                        <span class="fw-bold d-block text-dark" th:text="${c.name}"></span>
-                        <small class="text-muted" th:if="${c.estimatedDays != null}" th:text="${'Dự kiến giao khoảng ' + c.estimatedDays + ' ngày'}"></small>
-                    </span>
-                    <span class="fw-bold text-dark text-nowrap" th:text="${@orderUi.money(c.baseFee)}"></span>
-                </label>
+                <h5 class="fw-bold mb-3"><i class="bi bi-truck me-2 text-danger"></i>Phương thức giao / nhận hàng</h5>
+
+                <!-- Click & Collect — Nhận trực tiếp tại cửa hàng (0đ ship) -->
+                <div class="mb-3" th:if="${clickCollectEligible}">
+                    <label class="ute-choice-card border-success-subtle" for="pickupAtStoreCheckbox">
+                        <input class="form-check-input mt-0 js-recalculate flex-shrink-0" type="checkbox"
+                               id="pickupAtStoreCheckbox" name="pickupAtStore" value="true"
+                               th:checked="${quote.pickupAtStore}">
+                        <span class="ute-choice-icon bg-success-subtle text-success"><i class="bi bi-shop-window"></i></span>
+                        <span class="flex-grow-1">
+                            <span class="fw-bold d-flex flex-wrap align-items-center gap-2 text-dark">
+                                <span>Nhận hàng tại cửa hàng (Click &amp; Collect)</span>
+                                <span class="badge bg-success text-white rounded-pill" style="font-size: 0.7rem;">Miễn phí ship 0đ</span>
+                            </span>
+                            <small class="text-muted d-block mt-1">
+                                Đến trực tiếp cửa hàng nhận đơn, thử size và được hỗ trợ đổi/sửa đồ tại quầy.
+                            </small>
+                            <small class="text-dark fw-semibold d-block mt-1" th:each="cs : ${cartStores}">
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                <span th:text="${cs.name}"></span>
+                                <span th:if="${cs.address != null}" th:text="' — ' + ${cs.address}"></span>
+                                <span class="text-muted fw-normal" th:if="${cs.openingHours != null}" th:text="' (' + ${cs.openingHours} + ')'"></span>
+                            </small>
+                        </span>
+                        <span class="fw-bold text-success text-nowrap">0 đ</span>
+                    </label>
+                </div>
+
+                <div th:classappend="${quote.pickupAtStore} ? 'opacity-50' : ''">
+                    <div class="small fw-semibold text-muted mb-2" th:if="${clickCollectEligible}">
+                        Hoặc chọn giao hàng tận nơi qua đơn vị vận chuyển:
+                    </div>
+                    <label class="ute-choice-card" th:each="c : ${carriers}" th:for="${'carrier' + c.id}">
+                        <input class="form-check-input mt-0 js-recalculate flex-shrink-0 js-carrier-radio" type="radio" name="carrierId"
+                               th:required="${!quote.pickupAtStore}"
+                               th:id="${'carrier' + c.id}" th:value="${c.id}" th:checked="${c.id == quote.carrierId}">
+                        <span class="ute-choice-icon"><i class="bi bi-truck"></i></span>
+                        <span class="flex-grow-1">
+                            <span class="fw-bold d-block text-dark" th:text="${c.name}"></span>
+                            <small class="text-muted" th:if="${c.estimatedDays != null}" th:text="${'Dự kiến giao khoảng ' + c.estimatedDays + ' ngày'}"></small>
+                        </span>
+                        <span class="fw-bold text-dark text-nowrap" th:text="${@orderUi.money(c.baseFee)}"></span>
+                    </label>
+                </div>
                 <div class="text-danger small" th:if="${#lists.isEmpty(carriers)}">Hiện chưa có nhà vận chuyển nào hoạt động.</div>
                 <div class="text-danger small" th:if="${#fields.hasErrors('carrierId')}" th:errors="*{carrierId}"></div>
-                <small class="text-muted d-block mt-2" th:if="${quote.stores.size() > 1}">
+                <small class="text-muted d-block mt-2" th:if="${!quote.pickupAtStore and quote.stores.size() > 1}">
                     <i class="bi bi-info-circle me-1"></i>Phí tính riêng cho từng Shop vì mỗi Shop đóng gói một kiện hàng riêng.
                 </small>
             </div>
@@ -227,9 +260,20 @@
             const recalculate = document.getElementById('recalculateBtn');
             const voucherInput = document.getElementById('voucherCode');
             // Đổi nhà vận chuyển thì nhờ server tính lại, không tính tiền bằng JS
-            form.querySelectorAll('.js-recalculate').forEach(function (input) {
-                input.addEventListener('change', function () { form.requestSubmit(recalculate); });
+            const pickupCheckbox = document.getElementById('pickupAtStoreCheckbox');
+            form.querySelectorAll('.js-carrier-radio').forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    if (pickupCheckbox && pickupCheckbox.checked) {
+                        pickupCheckbox.checked = false;
+                    }
+                    form.requestSubmit(recalculate);
+                });
             });
+            if (pickupCheckbox) {
+                pickupCheckbox.addEventListener('change', function () {
+                    form.requestSubmit(recalculate);
+                });
+            }
             // Bấm 1 chạm trên chip mã giảm giá -> tự điền và tính lại
             form.querySelectorAll('.js-quick-voucher').forEach(function (btn) {
                 btn.addEventListener('click', function () {
