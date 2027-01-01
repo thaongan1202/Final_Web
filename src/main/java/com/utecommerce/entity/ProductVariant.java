@@ -45,6 +45,9 @@ public class ProductVariant extends BaseEntity {
     @Column(length = 50)
     private String color;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     @Column(nullable = false, precision = 14, scale = 2)
     private BigDecimal price;
 

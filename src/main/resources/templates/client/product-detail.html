@@ -37,16 +37,20 @@
                     <span class="ute-zoom-pill"><i class="bi bi-zoom-in me-1"></i>Phóng to</span>
                 </div>
 
-                <!-- Gallery Thumbnails -->
-                <div class="d-flex gap-2 flex-wrap" th:if="${product.images != null and product.images.size() > 1}">
+                <!-- Deduplicated Gallery Thumbnails (Each Color Once + Extra Angles) -->
+                <div class="d-flex gap-2 flex-wrap"
+                     th:if="${product.galleryThumbnails != null and product.galleryThumbnails.size() > 1}">
                     <button type="button"
-                            class="btn p-0 border rounded-3 overflow-hidden gallery-thumb-btn"
-                            th:each="img, stat : ${product.images}"
+                            class="btn p-0 border rounded-3 overflow-hidden position-relative gallery-thumb-btn"
+                            th:each="thumb, stat : ${product.galleryThumbnails}"
                             th:classappend="${stat.index == 0} ? 'border-primary border-2' : ''"
-                            th:attr="data-image-url=${img.secureUrl}, data-alt=${img.altText != null ? img.altText : product.name}">
-                        <img th:src="${img.secureUrl}"
-                             th:alt="${img.altText != null ? img.altText : product.name}"
-                             style="width: 76px; height: 76px; object-fit: cover;">
+                            th:attr="data-image-url=${thumb.imageUrl}, data-alt=${thumb.altText}, data-color=${thumb.colorLabel != null ? thumb.colorLabel : ''}, title=${thumb.colorLabel != null ? 'Màu ' + thumb.colorLabel : thumb.altText}">
+                        <img th:src="${thumb.imageUrl}"
+                             th:alt="${thumb.altText}"
+                             style="width: 74px; height: 74px; object-fit: cover;">
+                        <span th:if="${thumb.colorLabel != null}"
+                              class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white text-truncate px-1"
+                              style="font-size: 0.62rem;" th:text="${thumb.colorLabel}"></span>
                     </button>
                 </div>
             </div>
@@ -120,7 +124,7 @@
                 <div id="variantDataContainer" class="d-none">
                     <div class="variant-data-item"
                          th:each="v : ${product.variants}"
-                         th:attr="data-id=${v.id}, data-sku=${v.sku}, data-size=${v.size}, data-color=${v.color}, data-price=${v.price}, data-stock=${v.stockQuantity}">
+                         th:attr="data-id=${v.id}, data-sku=${v.sku}, data-size=${v.size}, data-color=${v.color}, data-image=${v.imageUrl != null ? v.imageUrl : ''}, data-price=${v.price}, data-stock=${v.stockQuantity}">
                     </div>
                 </div>
 
@@ -144,7 +148,9 @@
 
                 <!-- Chọn Màu Sắc -->
                 <div class="mb-4" th:if="${product.availableColors != null and !product.availableColors.isEmpty()}">
-                    <label class="form-label fw-bold small text-dark mb-2">Màu sắc:</label>
+                    <label class="form-label fw-bold small text-dark mb-2">
+                        Màu sắc: <span id="selectedColorLabel" class="text-primary fw-semibold" th:text="${product.availableColors[0]}"></span>
+                    </label>
                     <div class="d-flex flex-wrap gap-2" id="colorButtons">
                         <button type="button"
                                 class="btn btn-outline-secondary btn-sm color-option-btn d-inline-flex align-items-center gap-2"
@@ -394,7 +400,7 @@
     </div>
 
     <!-- Vanilla JS cho Gallery & Variant Picker -->
-    <script th:src="@{/js/catalog-detail.js}"></script>
+    <script th:src="@{/js/catalog-detail.js(v='20270101h')}"></script>
 </div>
 </body>
 </html>

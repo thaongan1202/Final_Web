@@ -7,7 +7,9 @@ import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Data
 @Builder
@@ -44,10 +46,18 @@ public class ProductDTO {
     @Builder.Default
     private List<String> availableColors = new ArrayList<>();
 
+    @Builder.Default
+    private Map<String, String> colorImages = new LinkedHashMap<>();
+
+    @Builder.Default
+    private List<GalleryThumb> galleryThumbnails = new ArrayList<>();
+
     private Integer totalStock;
     private Integer variantCount;
     private Boolean inStock;
     private BigDecimal minPrice;
     private BigDecimal maxPrice;
     private Integer discountPercent;
+
+    public record GalleryThumb(String imageUrl, String altText, String colorLabel) {}
 }

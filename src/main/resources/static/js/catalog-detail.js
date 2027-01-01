@@ -3,22 +3,29 @@
  */
 document.addEventListener('DOMContentLoaded', function () {
     const mainImage = document.getElementById('mainProductImage');
-    const thumbButtons = document.querySelectorAll('.gallery-thumb-btn');
+    const thumbButtons = Array.from(document.querySelectorAll('.gallery-thumb-btn'));
+    const selectedColorLabel = document.getElementById('selectedColorLabel');
 
-    thumbButtons.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-            const url = btn.getAttribute('data-image-url');
-            const alt = btn.getAttribute('data-alt');
-            if (mainImage && url) {
-                mainImage.src = url;
-                if (alt) mainImage.alt = alt;
-            }
-            thumbButtons.forEach(function (other) {
-                other.classList.remove('border-primary', 'border-2');
-            });
-            btn.classList.add('border-primary', 'border-2');
+    function swapMainImage(url, altText) {
+        if (!mainImage || !url) return;
+        if (mainImage.src !== url) {
+            mainImage.classList.add('ute-img-swapping');
+            mainImage.src = url;
+            mainImage.onload = function () {
+                mainImage.classList.remove('ute-img-swapping');
+            };
+            setTimeout(function () {
+                mainImage.classList.remove('ute-img-swapping');
+            }, 260);
+        }
+        if (altText) mainImage.alt = altText;
+
+        thumbButtons.forEach(function (other) {
+            const match = other.getAttribute('data-image-url') === url;
+            other.classList.toggle('border-primary', match);
+            other.classList.toggle('border-2', match);
         });
-    });
+    }
 
     const variantItems = Array.from(document.querySelectorAll('.variant-data-item')).map(function (el) {
         return {
@@ -26,6 +33,7 @@ document.addEventListener('DOMContentLoaded', function () {
             sku: el.getAttribute('data-sku') || '',
             size: el.getAttribute('data-size') || '',
             color: el.getAttribute('data-color') || '',
+            image: (el.getAttribute('data-image') || '').trim(),
             price: Number(el.getAttribute('data-price') || 0),
             stock: Number(el.getAttribute('data-stock') || 0)
         };
@@ -77,10 +85,12 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.classList.toggle('text-white', isSelected);
             btn.classList.toggle('btn-outline-secondary', !isSelected);
 
-            const hasAnyInStock = variantItems.some(function (v) {
-                return v.size === sz && v.stock > 0;
+            const hasMatchInColor = variantItems.some(function (v) {
+                return v.size === sz && (!selectedColor || v.color === selectedColor) && v.stock > 0;
             });
-            btn.classList.toggle('opacity-50', !hasAnyInStock);
+            btn.classList.toggle('opacity-50', !hasMatchInColor);
+            btn.classList.toggle('text-decoration-line-through', !hasMatchInColor && !isSelected);
+            btn.title = hasMatchInColor ? ('Size ' + sz + ' còn hàng') : ('Size ' + sz + ' tạm hết hàng với màu đang chọn');
         });
 
         colorButtons.forEach(function (btn) {
@@ -90,11 +100,28 @@ document.addEventListener('DOMContentLoaded', function () {
             btn.classList.toggle('text-white', isSelected);
             btn.classList.toggle('btn-outline-secondary', !isSelected);
 
+            const hasAnyInStockForColor = variantItems.some(function (v) {
+                return v.color === col && v.stock > 0;
+            });
             const hasMatchInSize = variantItems.some(function (v) {
                 return (!selectedSize || v.size === selectedSize) && v.color === col && v.stock > 0;
             });
             btn.classList.toggle('opacity-50', !hasMatchInSize);
+            btn.title = hasMatchInSize
+                ? (col + ' còn hàng size ' + selectedSize)
+                : (hasAnyInStockForColor ? (col + ' hết size ' + selectedSize + ' — bấm để chuyển sang size còn hàng') : (col + ' tạm hết hàng'));
         });
+
+        if (selectedColorLabel && selectedColor) {
+            selectedColorLabel.textContent = selectedColor;
+        }
+
+        const colorImage = (currentVariant && currentVariant.image)
+            || (variantItems.find(function (v) { return v.color === selectedColor && v.image; }) || {}).image
+            || '';
+        if (colorImage) {
+            swapMainImage(colorImage, (mainImage ? mainImage.alt : '') + ' - ' + selectedColor);
+        }
 
         if (!currentVariant) {
             if (variantIdInput) variantIdInput.value = '';
@@ -172,12 +199,31 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function () {
             const clickedColor = btn.getAttribute('data-color');
             selectedColor = clickedColor;
-            if (!findVariant(selectedSize, selectedColor)) {
+            const exact = findVariant(selectedSize, selectedColor);
+            if (!exact || exact.stock <= 0) {
                 const fallback = variantItems.find(function (v) { return v.color === selectedColor && v.stock > 0; })
                     || variantItems.find(function (v) { return v.color === selectedColor; });
                 if (fallback) selectedSize = fallback.size;
             }
             updateVariantUI();
+        });
+    });
+
+    thumbButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const url = btn.getAttribute('data-image-url');
+            const alt = btn.getAttribute('data-alt');
+            const thumbColor = (btn.getAttribute('data-color') || '').trim();
+            if (thumbColor && colorButtons.some(function (b) { return b.getAttribute('data-color') === thumbColor; })) {
+                selectedColor = thumbColor;
+                if (!findVariant(selectedSize, selectedColor)) {
+                    const fallback = variantItems.find(function (v) { return v.color === selectedColor && v.stock > 0; })
+                        || variantItems.find(function (v) { return v.color === selectedColor; });
+                    if (fallback) selectedSize = fallback.size;
+                }
+                updateVariantUI();
+            }
+            swapMainImage(url, alt);
         });
     });
 
