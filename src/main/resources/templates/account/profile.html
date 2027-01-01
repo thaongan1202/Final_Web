@@ -118,13 +118,13 @@
 
             <section class="ute-detail-shell p-4 mb-4">
                 <h5 class="fw-bold mb-2"><i class="bi bi-shield-lock me-2 text-primary"></i>Đổi mật khẩu tài khoản</h5>
-                <p class="text-muted small mb-3">Nên sử dụng mật khẩu tối thiểu 6 ký tự kết hợp chữ và số để bảo vệ tài khoản.</p>
+                <p class="text-muted small mb-3">Mật khẩu mới cần từ 8 đến 20 ký tự, kết hợp cả chữ cái và chữ số để bảo vệ tài khoản.</p>
                 <form th:action="@{/profile/change-password}" method="post" class="row g-3">
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold" for="currentPassword">Mật khẩu hiện tại</label>
                         <div class="input-group">
-                            <input id="currentPassword" type="password" name="currentPassword" class="form-control" required>
-                            <button class="btn btn-outline-secondary password-toggle-btn" type="button" data-target="#currentPassword" aria-label="Hiện/ẩn mật khẩu">
+                            <input id="currentPassword" type="password" name="currentPassword" class="form-control" required autocomplete="current-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="currentPassword" aria-label="Hiện mật khẩu">
                                 <i class="bi bi-eye"></i>
                             </button>
                         </div>
@@ -132,8 +132,8 @@
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold" for="newPassword">Mật khẩu mới</label>
                         <div class="input-group">
-                            <input id="newPassword" type="password" name="newPassword" class="form-control" minlength="6" required>
-                            <button class="btn btn-outline-secondary password-toggle-btn" type="button" data-target="#newPassword" aria-label="Hiện/ẩn mật khẩu">
+                            <input id="newPassword" type="password" name="newPassword" class="form-control" minlength="8" maxlength="20" required autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="newPassword" aria-label="Hiện mật khẩu">
                                 <i class="bi bi-eye"></i>
                             </button>
                         </div>
@@ -141,10 +141,32 @@
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold" for="confirmPassword">Xác nhận mật khẩu mới</label>
                         <div class="input-group">
-                            <input id="confirmPassword" type="password" name="confirmPassword" class="form-control" minlength="6" required>
-                            <button class="btn btn-outline-secondary password-toggle-btn" type="button" data-target="#confirmPassword" aria-label="Hiện/ẩn mật khẩu">
+                            <input id="confirmPassword" type="password" name="confirmPassword" class="form-control" minlength="8" maxlength="20" required autocomplete="new-password">
+                            <button class="btn btn-outline-secondary" type="button" data-toggle-password="confirmPassword" aria-label="Hiện mật khẩu">
                                 <i class="bi bi-eye"></i>
                             </button>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div class="ute-pwd-rules-box">
+                            <ul class="ute-pwd-rules" data-pwd-checklist data-pwd-input="newPassword" data-pwd-confirm="confirmPassword">
+                                <li class="ute-pwd-rule" data-rule="length">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Từ 8 đến 20 ký tự</span>
+                                </li>
+                                <li class="ute-pwd-rule" data-rule="alnum">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Bao gồm cả chữ cái và chữ số</span>
+                                </li>
+                                <li class="ute-pwd-rule" data-rule="charset">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Có thể dùng ký tự đặc biệt: <code class="ute-pwd-special-chars">!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[]^_`{|}~</code></span>
+                                </li>
+                                <li class="ute-pwd-rule" data-rule="match">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Mật khẩu xác nhận trùng khớp</span>
+                                </li>
+                            </ul>
                         </div>
                     </div>
                     <div class="col-12">

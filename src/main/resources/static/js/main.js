@@ -37,16 +37,34 @@ document.addEventListener("DOMContentLoaded", function () {
             mainNav.classList.remove("mega-open");
             megaTrigger.setAttribute("aria-expanded", "false");
         };
+        const scheduleCloseMega = function (delayMs) {
+            clearTimeout(closeTimer);
+            closeTimer = setTimeout(closeMega, delayMs);
+        };
         megaTrigger.addEventListener("click", function (e) {
             e.preventDefault();
             if (megaMenu.classList.contains("show")) closeMega(); else openMega();
         });
         megaTrigger.addEventListener("mouseenter", openMega);
+        megaTrigger.addEventListener("mouseleave", function () {
+            scheduleCloseMega(160);
+        });
         megaMenu.addEventListener("mouseenter", function () { clearTimeout(closeTimer); });
+        megaMenu.addEventListener("mouseleave", function () {
+            scheduleCloseMega(160);
+        });
         mainNav.addEventListener("mouseleave", function () {
-            closeTimer = setTimeout(closeMega, 180);
+            scheduleCloseMega(160);
+        });
+        mainNav.querySelectorAll(".nav-link:not(#uteMegaTrigger), #headerSearchInput").forEach(function (otherItem) {
+            otherItem.addEventListener("mouseenter", closeMega);
         });
         if (megaClose) megaClose.addEventListener("click", closeMega);
+        document.addEventListener("click", function (e) {
+            if (megaMenu.classList.contains("show") && !megaMenu.contains(e.target) && !megaTrigger.contains(e.target)) {
+                closeMega();
+            }
+        });
         document.addEventListener("keydown", function (e) {
             if (e.key === "Escape") closeMega();
         });
@@ -660,38 +678,11 @@ function showToast(title, message, linkUrl) {
     }
 }
 
-// ===== Password Brief Character Peek (Eye toggle is already wired at top) =====
+// ===== Reason Dropdown & Password Eye Toggle =====
 document.addEventListener('DOMContentLoaded', function () {
-    document.querySelectorAll('input[type="password"]').forEach(function (input) {
-        const container = input.closest('.input-group') || input.parentElement;
-        if (!container) return;
 
-        let peekTimer = null;
-        const badge = document.createElement('div');
-        badge.className = 'small text-primary mt-1 d-none';
-        badge.style.fontSize = '0.78rem';
-        container.insertAdjacentElement('afterend', badge);
-
-        input.addEventListener('input', function (e) {
-            if (input.type !== 'password') {
-                badge.classList.add('d-none');
-                return;
-            }
-            if (e.inputType === 'insertText' && e.data) {
-                badge.textContent = 'Ký tự vừa nhập: "' + e.data + '"';
-                badge.classList.remove('d-none');
-                clearTimeout(peekTimer);
-                peekTimer = setTimeout(function () {
-                    badge.classList.add('d-none');
-                }, 750);
-            }
-        });
-
-        input.addEventListener('blur', function () {
-            clearTimeout(peekTimer);
-            badge.classList.add('d-none');
-        });
-    });
+    // UNIQLO-Style Real-Time Password Strength Checklist
+    initPasswordChecklists();
 
     // Reason Dropdown Picker with "Lý do khác" custom input (Cancel Order & Return Request)
     document.querySelectorAll('[data-reason-picker]').forEach(function (picker) {
@@ -775,3 +766,98 @@ document.addEventListener('DOMContentLoaded', function () {
         }
     });
 });
+
+function initPasswordChecklists() {
+    const allowedCharsetRegex = /^[A-Za-z0-9!"#$%&'()*+,\-./:;<=>?@\[\]^_`{|}~]+$/;
+
+    document.querySelectorAll("[data-pwd-checklist]").forEach(function (checklist) {
+        const pwdId = checklist.getAttribute("data-pwd-input");
+        const confirmId = checklist.getAttribute("data-pwd-confirm");
+        const pwdInput = pwdId ? document.getElementById(pwdId) : null;
+        const confirmInput = confirmId ? document.getElementById(confirmId) : null;
+        if (!pwdInput) return;
+
+        const rules = {
+            length: checklist.querySelector('[data-rule="length"]'),
+            alnum: checklist.querySelector('[data-rule="alnum"]'),
+            charset: checklist.querySelector('[data-rule="charset"]'),
+            match: checklist.querySelector('[data-rule="match"]')
+        };
+
+        const setRuleState = function (el, state) {
+            if (!el) return;
+            el.classList.remove("is-valid", "is-invalid");
+            const icon = el.querySelector(".ute-pwd-rule-icon");
+            if (state === "valid") {
+                el.classList.add("is-valid");
+                if (icon) icon.className = "bi bi-check-circle-fill ute-pwd-rule-icon";
+            } else if (state === "invalid") {
+                el.classList.add("is-invalid");
+                if (icon) icon.className = "bi bi-x-circle-fill ute-pwd-rule-icon";
+            } else {
+                if (icon) icon.className = "bi bi-check-circle ute-pwd-rule-icon";
+            }
+        };
+
+        const evaluate = function (strictInvalid) {
+            const val = pwdInput.value || "";
+            const confirmVal = confirmInput ? (confirmInput.value || "") : "";
+            const hasVal = val.length > 0;
+            const hasConfirm = confirmVal.length > 0;
+
+            const okLength = val.length >= 8 && val.length <= 20;
+            const okAlnum = /[A-Za-z]/.test(val) && /[0-9]/.test(val);
+            const okCharset = hasVal && allowedCharsetRegex.test(val);
+            const okMatch = !confirmInput || (hasVal && hasConfirm && val === confirmVal);
+
+            setRuleState(rules.length, okLength ? "valid" : (strictInvalid ? "invalid" : "idle"));
+            setRuleState(rules.alnum, okAlnum ? "valid" : (strictInvalid ? "invalid" : "idle"));
+            if (!hasVal) {
+                setRuleState(rules.charset, strictInvalid ? "invalid" : "idle");
+            } else {
+                setRuleState(rules.charset, okCharset ? "valid" : "invalid");
+            }
+            if (rules.match && confirmInput) {
+                if (!hasConfirm && !strictInvalid) {
+                    setRuleState(rules.match, "idle");
+                } else {
+                    setRuleState(rules.match, okMatch ? "valid" : "invalid");
+                }
+            }
+
+            return { okLength: okLength, okAlnum: okAlnum, okCharset: okCharset, okMatch: okMatch };
+        };
+
+        pwdInput.addEventListener("input", function () {
+            pwdInput.setCustomValidity("");
+            if (confirmInput) confirmInput.setCustomValidity("");
+            evaluate(false);
+        });
+        if (confirmInput) {
+            confirmInput.addEventListener("input", function () {
+                confirmInput.setCustomValidity("");
+                evaluate(false);
+            });
+        }
+
+        const form = checklist.closest("form");
+        if (form) {
+            form.addEventListener("submit", function (e) {
+                const res = evaluate(true);
+                if (!res.okLength || !res.okAlnum || !res.okCharset) {
+                    pwdInput.setCustomValidity("Mật khẩu phải từ 8 đến 20 ký tự, gồm cả chữ cái và chữ số (không chứa khoảng trắng).");
+                    pwdInput.reportValidity();
+                    e.preventDefault();
+                    return;
+                }
+                if (confirmInput && !res.okMatch) {
+                    confirmInput.setCustomValidity("Mật khẩu xác nhận không khớp.");
+                    confirmInput.reportValidity();
+                    e.preventDefault();
+                }
+            });
+        }
+
+        evaluate(false);
+    });
+}

@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 17"/>
   <img src="https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 4.1.2"/>
   <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap 5.3"/>
-  <img src="https://img.shields.io/badge/Tests-80%20Passed-16A34A?style=for-the-badge&logo=junit5&logoColor=white" alt="80 Tests Passed"/>
+  <img src="https://img.shields.io/badge/Tests-82%20Passed-16A34A?style=for-the-badge&logo=junit5&logoColor=white" alt="82 Tests Passed"/>
 </p>
 
 **[🌐 Truy cập Live Demo](https://utecommerce-web.onrender.com)** · **[👥 Nhóm 11](#-thông-tin-nhóm-11--phân-công-nhiệm-vụ)** · **[🔑 Tài khoản chấm bài](#-tài-khoản-demo-chấm-bài-nhanh-6-vai-trò)** · **[📸 Giao diện thực tế](#-thư-viện-giao-diện-thực-tế)** · **[🚀 Hướng dẫn chạy local](#-hướng-dẫn-cài-đặt--chạy-dự-án)**
@@ -173,7 +173,7 @@ flowchart LR
 ```
 
 <details>
-<summary><b>📂 Xem cấu trúc thư mục mã nguồn (249 lớp Java · 80 bài test tự động)</b></summary>
+<summary><b>📂 Xem cấu trúc thư mục mã nguồn (250 lớp Java · 82 bài test tự động)</b></summary>
 
 ```text
 utecommerce/
@@ -245,12 +245,12 @@ Hoặc mở dự án bằng **IntelliJ IDEA** và chạy class `com.utecommerce.
 
 Truy cập ứng dụng tại: **http://localhost:8080**
 
-### Bước 4: Chạy toàn bộ bộ kiểm thử tự động (80 Tests)
+### Bước 4: Chạy toàn bộ bộ kiểm thử tự động (82 Tests)
 Bộ test dùng profile `test` (H2 in-memory), không cần MySQL chạy sẵn:
 ```bash
 ./mvnw clean test
 ```
-Kết quả chuẩn: **`Tests run: 80, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
+Kết quả chuẩn: **`Tests run: 82, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
 
 ---
 

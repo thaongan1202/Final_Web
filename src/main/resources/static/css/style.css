@@ -1255,3 +1255,68 @@ body.has-fullscreen-hero .ute-navbar:not(.navbar-scrolled):not(.mega-open) .btn-
         font-size: 0.7rem;
     }
 }
+
+/* ==========================================================================
+   UNIQLO-Style Live Password Rules Checklist
+   ========================================================================== */
+.ute-pwd-rules-box {
+    background: #FAFAFA;
+    border: 1px solid var(--ute-border);
+    border-radius: 10px;
+    padding: 0.75rem 0.95rem;
+}
+
+.ute-pwd-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 0.42rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ute-pwd-rule {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    font-size: 0.83rem;
+    line-height: 1.4;
+    color: #4B5563;
+    transition: color 0.18s ease;
+}
+
+.ute-pwd-rule-icon {
+    font-size: 1rem;
+    line-height: 1.2;
+    color: #9CA3AF;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: color 0.18s ease, transform 0.18s ease;
+}
+
+.ute-pwd-rule.is-valid {
+    color: #14532D;
+}
+
+.ute-pwd-rule.is-valid .ute-pwd-rule-icon {
+    color: #15803D;
+    transform: scale(1.06);
+}
+
+.ute-pwd-rule.is-invalid {
+    color: #B91C1C;
+}
+
+.ute-pwd-rule.is-invalid .ute-pwd-rule-icon {
+    color: #DC2626;
+}
+
+.ute-pwd-special-chars {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.78rem;
+    color: #374151;
+    background: #F3F4F6;
+    padding: 0.08rem 0.35rem;
+    border-radius: 4px;
+    word-break: break-all;
+}

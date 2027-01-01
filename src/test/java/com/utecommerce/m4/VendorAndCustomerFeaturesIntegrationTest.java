@@ -1,6 +1,7 @@
 package com.utecommerce.m4;
 
 import com.utecommerce.common.exception.BusinessException;
+import com.utecommerce.config.TiDBCompatibleMySQLDialect;
 import com.utecommerce.dto.admin.PlatformPromotionRequest;
 import com.utecommerce.dto.auth.RegisterRequest;
 import com.utecommerce.dto.order.CheckoutRequest;
@@ -852,5 +853,45 @@ class VendorAndCustomerFeaturesIntegrationTest {
         Product editedProduct = vendorService.getMyStoreProductById(testUser.getId(), created.getId());
         assertThat(editedProduct.getName()).isEqualTo("Áo Sơ Mi Đã Chỉnh Sửa " + uid);
         assertThat(editedProduct.getBasePrice()).isEqualByComparingTo("280000");
+    }
+
+    @Test
+    @DisplayName("FEAT-T12: TiDBCompatibleMySQLDialect avoids FOR UPDATE OF <alias> and GET /cart/add redirects safely")
+    void tidbDialectAndCartAddGetRedirect() throws Exception {
+        TiDBCompatibleMySQLDialect dialect = new TiDBCompatibleMySQLDialect();
+        assertThat(dialect.getForUpdateString("c1_0")).isEqualTo(" for update");
+        assertThat(dialect.getLockingSupport().getMetadata().getWriteRowLockStrategy())
+                .isEqualTo(org.hibernate.dialect.RowLockStrategy.NONE);
+
+        mockMvc.perform(get("/cart/add").with(user("user@utecommerce.com").roles("USER")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/cart"));
+    }
+
+    @Test
+    @DisplayName("FEAT-T13: Live password checklist renders on register/profile and backend enforces 8-20 chars + letters & digits")
+    void livePasswordChecklistAndStrongPasswordPolicy() throws Exception {
+        mockMvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-pwd-checklist")))
+                .andExpect(content().string(containsString("Từ 8 đến 20 ký tự")));
+
+        mockMvc.perform(get("/js/main.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("initPasswordChecklists")));
+
+        String uid = UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/register")
+                        .with(csrf())
+                        .param("username", "weak_" + uid)
+                        .param("fullName", "Weak Password User")
+                        .param("email", "weak-" + uid + "@test.com")
+                        .param("phone", "0909111222")
+                        .param("password", "onlyletters")
+                        .param("confirmPassword", "onlyletters"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mật khẩu phải từ 8")));
+
+        assertThat(userRepository.findByEmail("weak-" + uid + "@test.com")).isEmpty();
     }
 }
