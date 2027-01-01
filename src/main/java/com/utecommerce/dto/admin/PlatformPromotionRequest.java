@@ -15,6 +15,8 @@ import org.springframework.format.annotation.DateTimeFormat;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
 
 @Data
 @Builder
@@ -68,5 +70,8 @@ public class PlatformPromotionRequest {
     private String bannerSubtitle;
 
     @Builder.Default
-    private Promotion.BannerTheme bannerTheme = Promotion.BannerTheme.RED;
+    private Promotion.BannerTheme bannerTheme = Promotion.BannerTheme.NEW_YEAR_BLUSH;
+
+    @Builder.Default
+    private List<Long> featuredProductIds = new ArrayList<>();
 }

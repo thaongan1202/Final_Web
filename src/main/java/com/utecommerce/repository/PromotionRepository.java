@@ -23,7 +23,8 @@ public interface PromotionRepository extends JpaRepository<Promotion, Long> {
     Page<Promotion> findByStoreIdOrderByCreatedAtDesc(Long storeId, Pageable pageable);
 
     /** Các chiến dịch ưu đãi toàn sàn đang chạy & được Admin ghim lên Hero Trang chủ. */
-    @Query("SELECT p FROM Promotion p WHERE p.scope = com.utecommerce.entity.Promotion.PromotionScope.PLATFORM " +
+    @Query("SELECT DISTINCT p FROM Promotion p LEFT JOIN FETCH p.featuredProducts " +
+           "WHERE p.scope = com.utecommerce.entity.Promotion.PromotionScope.PLATFORM " +
            "AND p.active = true AND p.featuredOnHome = true " +
            "AND p.startsAt <= :now AND p.endsAt >= :now " +
            "AND (p.usageLimit IS NULL OR p.usageCount < p.usageLimit) " +

@@ -33,8 +33,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.text.Normalizer;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -381,7 +383,13 @@ public class AdminMarketplaceServiceImpl implements AdminMarketplaceService {
     @Override
     @Transactional(readOnly = true)
     public Page<Promotion> getPlatformPromotions(Pageable pageable) {
-        return promotionRepository.findByScopeOrderByCreatedAtDesc(Promotion.PromotionScope.PLATFORM, pageable);
+        Page<Promotion> page = promotionRepository.findByScopeOrderByCreatedAtDesc(Promotion.PromotionScope.PLATFORM, pageable);
+        page.getContent().forEach(p -> {
+            if (p.getFeaturedProducts() != null) {
+                p.getFeaturedProducts().size();
+            }
+        });
+        return page;
     }
 
     @Override
@@ -391,6 +399,9 @@ public class AdminMarketplaceServiceImpl implements AdminMarketplaceService {
                 .orElseThrow(() -> BusinessException.notFound("Không tìm thấy chương trình khuyến mãi."));
         if (promotion.getScope() != Promotion.PromotionScope.PLATFORM) {
             throw BusinessException.badRequest("Chỉ được chỉnh sửa khuyến mãi toàn sàn tại đây.");
+        }
+        if (promotion.getFeaturedProducts() != null) {
+            promotion.getFeaturedProducts().size();
         }
         return promotion;
     }
@@ -448,7 +459,19 @@ public class AdminMarketplaceServiceImpl implements AdminMarketplaceService {
         promotion.setBannerSubtitle(request.getBannerSubtitle() != null && !request.getBannerSubtitle().isBlank()
                 ? request.getBannerSubtitle().trim() : null);
         promotion.setBannerTheme(request.getBannerTheme() != null
-                ? request.getBannerTheme() : Promotion.BannerTheme.RED);
+                ? request.getBannerTheme() : Promotion.BannerTheme.NEW_YEAR_BLUSH);
+        Set<Product> selectedProducts = new LinkedHashSet<>();
+        if (request.getFeaturedProductIds() != null && !request.getFeaturedProductIds().isEmpty()) {
+            List<Product> found = productRepository.findAllById(request.getFeaturedProductIds());
+            for (Long pid : request.getFeaturedProductIds()) {
+                found.stream()
+                        .filter(prod -> prod.getId().equals(pid) && prod.isPubliclyVisible())
+                        .findFirst()
+                        .ifPresent(selectedProducts::add);
+            }
+        }
+        promotion.getFeaturedProducts().clear();
+        promotion.getFeaturedProducts().addAll(selectedProducts);
         return promotionRepository.saveAndFlush(promotion);
     }
 
