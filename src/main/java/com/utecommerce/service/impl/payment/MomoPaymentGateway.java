@@ -21,13 +21,16 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** MoMo captureWallet v2. Tài liệu: https://developers.momo.vn/v3/docs/payment/api/wallet/onetime/ */
+/**
+ * MoMo payWithMethod v2: khách tự chọn Ví MoMo, thẻ ATM hoặc thẻ quốc tế trên trang MoMo.
+ * Nhờ có thẻ nên thử được trên môi trường test mà không cần app MoMo test.
+ */
 @Component
 @Slf4j
 public class MomoPaymentGateway implements PaymentGateway {
 
     private static final String ALGORITHM = "HmacSHA256";
-    private static final String REQUEST_TYPE = "captureWallet";
+    private static final String REQUEST_TYPE = "payWithMethod";
     /** Các resultCode chưa phải kết quả cuối, phải chờ callback tiếp theo. */
     private static final Set<String> PROCESSING_CODES = Set.of("1000", "7000", "7002", "9000");
     private static final List<String> CREATE_SIGNED_FIELDS = List.of(
