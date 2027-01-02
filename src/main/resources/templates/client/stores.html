@@ -197,7 +197,7 @@
                             </div>
                             <span class="small text-warning fw-bold text-nowrap">
                                 <i class="bi bi-star-fill me-1"></i>
-                                <span th:text="${#numbers.formatDecimal(s.ratingAvg != null ? s.ratingAvg : 4.8, 1, 1)}">4.8</span>/5
+                                <span th:text="${s.ratingAvg != null and s.ratingAvg > 0 ? #numbers.formatDecimal(s.ratingAvg, 1, 1) + '/5' : 'Chưa có đánh giá'}">4.8/5</span>
                             </span>
                         </div>
 

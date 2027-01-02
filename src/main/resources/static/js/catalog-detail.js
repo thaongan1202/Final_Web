@@ -46,6 +46,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const stockBadge = document.getElementById('variantStockBadge');
     const stockText = document.getElementById('variantStockText');
     const priceDisplay = document.getElementById('variantPriceDisplay');
+    const originalPriceEl = document.getElementById('variantOriginalPrice');
+    const discountBadge = document.getElementById('variantDiscountBadge');
+    const imageDiscountBadge = document.getElementById('imageDiscountBadge');
     const variantAlert = document.getElementById('variantAlert');
     const qtyInput = document.getElementById('quantityInput');
     const qtyDecBtn = document.getElementById('qtyDecreaseBtn');
@@ -73,6 +76,21 @@ document.addEventListener('DOMContentLoaded', function () {
         return variantItems.find(function (v) {
             return (!size || v.size === size) && (!color || v.color === color);
         });
+    }
+
+    // Giá mỗi biến thể có thể khác giá gốc của sản phẩm nên phần trăm giảm phải tính lại theo biến thể
+    function updateDiscountUI(price) {
+        const original = Number(originalPriceEl ? originalPriceEl.getAttribute('data-original-price') : 0);
+        const percent = original > price ? Math.round((original - price) * 100 / original) : 0;
+        if (originalPriceEl) originalPriceEl.classList.toggle('d-none', !(original > price));
+        if (discountBadge) {
+            discountBadge.textContent = 'Tiết kiệm ' + percent + '%';
+            discountBadge.classList.toggle('d-none', percent <= 0);
+        }
+        if (imageDiscountBadge) {
+            imageDiscountBadge.textContent = '-' + percent + '%';
+            imageDiscountBadge.classList.toggle('d-none', percent <= 0);
+        }
     }
 
     function updateVariantUI() {
@@ -151,6 +169,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const formatted = vndFormatter.format(currentVariant.price) + ' đ';
             if (priceDisplay) priceDisplay.textContent = formatted;
             if (mobileStickyPrice) mobileStickyPrice.textContent = formatted;
+            updateDiscountUI(currentVariant.price);
         }
 
         const inStock = currentVariant.stock > 0;

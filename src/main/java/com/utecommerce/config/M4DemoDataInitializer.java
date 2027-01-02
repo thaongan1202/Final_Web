@@ -9,10 +9,12 @@ import com.utecommerce.entity.NotificationType;
 import com.utecommerce.entity.Order;
 import com.utecommerce.entity.OrderItem;
 import com.utecommerce.entity.OrderStatus;
+import com.utecommerce.entity.OrderStatusHistory;
 import com.utecommerce.entity.Product;
 import com.utecommerce.entity.ProductImage;
 import com.utecommerce.entity.ProductVariant;
 import com.utecommerce.entity.Promotion;
+import com.utecommerce.entity.ReviewStatus;
 import com.utecommerce.entity.Role;
 import com.utecommerce.entity.ShippingCarrier;
 import com.utecommerce.entity.Store;
@@ -26,6 +28,7 @@ import com.utecommerce.repository.OrderRepository;
 import com.utecommerce.repository.ProductRepository;
 import com.utecommerce.repository.ProductVariantRepository;
 import com.utecommerce.repository.PromotionRepository;
+import com.utecommerce.repository.ReviewRepository;
 import com.utecommerce.repository.ShippingCarrierRepository;
 import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.repository.UserRepository;
@@ -40,7 +43,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -58,6 +63,9 @@ import java.util.Set;
 @Slf4j
 public class M4DemoDataInitializer {
 
+    private static final Set<String> SAMPLE_ORDER_CODES =
+            Set.of("UTE-2026-0001", "UTE-2026-0002", "UTE-2026-0003", "UTE-2026-0004");
+
     private final UserRepository userRepository;
     private final CommissionRepository commissionRepository;
     private final ShippingCarrierRepository carrierRepository;
@@ -70,6 +78,8 @@ public class M4DemoDataInitializer {
     private final BrandRepository brandRepository;
     private final NotificationRepository notificationRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ReviewRepository reviewRepository;
+    private final Clock clock;
 
     @EventListener(ApplicationReadyEvent.class)
     @Transactional
@@ -192,6 +202,7 @@ public class M4DemoDataInitializer {
 
             ensureCatalogRichProducts(officialStore, urbanStore);
             ensurePlatformPromotions();
+            syncRatingsWithReviews();
 
             Product firstProduct = productRepository.findBySlug("ao-thun-nam-cotton-oversize-ute")
                     .orElseGet(() -> productRepository.findAll().stream().findFirst().orElse(null));
@@ -201,7 +212,6 @@ public class M4DemoDataInitializer {
             if (firstProduct.getStore() == null || firstProduct.getSoldCount() == null || firstProduct.getSoldCount() < 15) {
                 firstProduct.setStore(officialStore);
                 firstProduct.setSoldCount(28);
-                firstProduct.setRatingAvg(4.8);
                 firstProduct.setApproved(true);
                 productRepository.save(firstProduct);
             }
@@ -278,6 +288,7 @@ public class M4DemoDataInitializer {
                         ord.setStoreNetAmount(ord.getSubtotal().subtract(commAmt));
                         orderRepository.save(ord);
                     }
+                    backfillSampleHistory(ord);
                 }
             }
         } catch (Exception ex) {
@@ -347,7 +358,7 @@ public class M4DemoDataInitializer {
     }
 
     private void ensurePlatformPromotions() {
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now(clock);
 
         // 1. Flagship UNIQLO-style New Year Celebration Campaign (Blush-Pink Cover + Admin-Selected Product Spotlights!)
         Promotion newYearPromo = promotionRepository.findByCodeIgnoreCase("NEWYEAR27").orElse(null);
@@ -533,7 +544,55 @@ public class M4DemoDataInitializer {
                 .build();
 
         order.getItems().add(item);
+        addSampleHistory(order);
         return order;
+    }
+
+    /** Đơn mẫu tạo thẳng ở trạng thái cuối nên phải tự ghi các bước đã qua, như khi đi qua OrderService. */
+    private void addSampleHistory(Order order) {
+        List<OrderStatus> flow = List.of(OrderStatus.PENDING_CONFIRMATION, OrderStatus.CONFIRMED,
+                OrderStatus.READY_FOR_PICKUP, OrderStatus.PICKED_UP, OrderStatus.SHIPPED, OrderStatus.DELIVERED);
+        int last = flow.indexOf(order.getStatus());
+        User owner = order.getStore() != null ? order.getStore().getOwner() : null;
+        for (int i = 0; i <= last; i++) {
+            order.getStatusHistory().add(OrderStatusHistory.builder()
+                    .order(order)
+                    .fromStatus(i == 0 ? null : flow.get(i - 1))
+                    .toStatus(flow.get(i))
+                    .actor(i == 0 ? order.getUser() : i <= 2 ? owner : order.getShipper())
+                    .note(i == 0 ? "Khách đặt hàng" : null)
+                    .build());
+        }
+    }
+
+    /** Bổ sung lịch sử cho đơn mẫu đã có sẵn trong database; đơn thật và đơn đã có lịch sử thì giữ nguyên. */
+    private void backfillSampleHistory(Order order) {
+        if (!SAMPLE_ORDER_CODES.contains(order.getOrderCode()) || !order.getStatusHistory().isEmpty()) {
+            return;
+        }
+        addSampleHistory(order);
+        orderRepository.saveAndFlush(order);
+        orderRepository.alignHistoryTimeWithOrder(order.getId(), order.getCreatedAt());
+    }
+
+    /** Điểm sao luôn lấy từ đánh giá thật, để trang chủ không hiện 4.9 khi trang chi tiết có 0 đánh giá. */
+    private void syncRatingsWithReviews() {
+        Map<Long, Double> byProduct = toRatingMap(reviewRepository.averageRatingByProduct(ReviewStatus.VISIBLE));
+        for (Product product : productRepository.findAll()) {
+            product.setRatingAvg(byProduct.getOrDefault(product.getId(), 0.0));
+        }
+        Map<Long, Double> byStore = toRatingMap(reviewRepository.averageRatingByStore(ReviewStatus.VISIBLE));
+        for (Store store : storeRepository.findAll()) {
+            store.setRatingAvg(byStore.getOrDefault(store.getId(), 0.0));
+        }
+    }
+
+    private Map<Long, Double> toRatingMap(List<Object[]> rows) {
+        Map<Long, Double> ratings = new HashMap<>();
+        for (Object[] row : rows) {
+            ratings.put((Long) row[0], Math.round(((Number) row[1]).doubleValue() * 10.0) / 10.0);
+        }
+        return ratings;
     }
 
     private Category ensureCategory(String slug, String name, String desc, String imageUrl) {

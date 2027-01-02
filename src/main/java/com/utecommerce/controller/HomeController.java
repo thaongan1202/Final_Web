@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public class HomeController {
     private final ProductRepository productRepository;
     private final StoreRepository storeRepository;
     private final PromotionRepository promotionRepository;
+    private final Clock clock;
 
     @GetMapping({"/", "/home"})
     @Transactional(readOnly = true)
@@ -46,7 +48,7 @@ public class HomeController {
         List<ProductDTO> featuredProducts = productService.getFeaturedProducts();
         List<Product> topSellingOver10 = productRepository.findTopSellingOverThreshold(10, PageRequest.of(0, 16));
         var activeStores = storeRepository.searchAdminStores(StoreStatus.ACTIVE, null, PageRequest.of(0, 6)).getContent();
-        List<Promotion> heroCampaigns = promotionRepository.findActiveHomeBannerCampaigns(LocalDateTime.now());
+        List<Promotion> heroCampaigns = promotionRepository.findActiveHomeBannerCampaigns(LocalDateTime.now(clock));
 
         List<HeroSlide> heroSlides = new ArrayList<>();
         List<EventSpotlightItem> eventShowcaseItems = new ArrayList<>();

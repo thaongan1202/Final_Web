@@ -154,7 +154,15 @@ function initFlashSaleCountdown() {
     function tickContainer(box) {
         const iso = box.getAttribute("data-countdown-end");
         const target = iso ? new Date(iso) : null;
-        if (!target || Number.isNaN(target.getTime())) return;
+        if (!target || Number.isNaN(target.getTime()) || box.dataset.countdownEnded) return;
+
+        if (target.getTime() <= Date.now()) {
+            box.dataset.countdownEnded = "true";
+            const daysEl = box.querySelector("[data-countdown-days]");
+            const row = daysEl ? daysEl.closest(".d-flex") : null;
+            if (row) row.innerHTML = '<span class="fs-5 fw-bold">Ưu đãi đã kết thúc</span>';
+            return;
+        }
 
         const now = new Date();
         const diffSec = Math.max(0, Math.floor((target.getTime() - now.getTime()) / 1000));

@@ -52,6 +52,11 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
            "     OR o.recipientPhone LIKE CONCAT('%', :keyword, '%'))")
     Page<Order> searchAdminOrders(@Param("status") OrderStatus status, @Param("keyword") String keyword, Pageable pageable);
 
+    /** Dùng khi bổ sung lịch sử cho đơn mẫu cũ: các bước lấy theo giờ đặt đơn thay vì giờ khởi động server. */
+    @Modifying
+    @Query("UPDATE OrderStatusHistory h SET h.createdAt = :time WHERE h.order.id = :orderId")
+    void alignHistoryTimeWithOrder(@Param("orderId") Long orderId, @Param("time") LocalDateTime time);
+
     /** Đơn online chưa trả tiền quá hạn, dùng để tự hủy và trả lại tồn kho. */
     @Query("SELECT o.id FROM Order o WHERE o.status = com.utecommerce.entity.OrderStatus.PENDING_CONFIRMATION " +
            "AND o.paymentMethod <> 'COD' AND o.paymentStatus = 'UNPAID' AND o.createdAt < :before")
