@@ -120,7 +120,7 @@ public class DataInitializer implements CommandLineRunner {
 
             ProductImage img1 = ProductImage.builder()
                     .product(p1)
-                    .secureUrl("https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=700")
+                    .secureUrl("/images/products/tshirt-blk.webp")
                     .isPrimary(true)
                     .altText("Áo thun UTE")
                     .sortOrder(1)

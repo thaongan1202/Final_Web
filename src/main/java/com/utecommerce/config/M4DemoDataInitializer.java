@@ -45,6 +45,7 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -622,22 +623,11 @@ public class M4DemoDataInitializer {
     }
 
     private void ensureExtraVariantsForBaseProduct(Product baseProduct) {
-        final String imgBlackTee = "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&q=85";
-        final String imgWhiteTee = "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=85";
-        final String imgNavyTee = "https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=800&q=85";
+        final String imgBlackTee = "/images/products/tshirt-blk.webp";
+        final String imgWhiteTee = "/images/products/tshirt-wht.webp";
+        final String imgNavyTee = "/images/products/tshirt-nvy.webp";
 
-        if (baseProduct.getImages() != null) {
-            boolean updatedImg = false;
-            for (ProductImage img : baseProduct.getImages()) {
-                if (img.getSecureUrl() != null && img.getSecureUrl().contains("1521572267360-ee0c2909d518")) {
-                    img.setSecureUrl(imgWhiteTee);
-                    updatedImg = true;
-                }
-            }
-            if (updatedImg) {
-                productRepository.save(baseProduct);
-            }
-        }
+        syncSampleImages(baseProduct, List.of(imgBlackTee, imgWhiteTee));
         BigDecimal basePrice = baseProduct.getBasePrice() != null ? baseProduct.getBasePrice() : new BigDecimal("189000");
         List<VariantSeed> desired = expandColorMatrix("TSHIRT-UTE", basePrice, List.of(
                 new ColorSpec("Đen", "BLK", imgBlackTee, List.of("S", "M", "L", "XL"), List.of(), BigDecimal.ZERO),
@@ -690,272 +680,272 @@ public class M4DemoDataInitializer {
                         "Cổ bẻ đứng form, thấm hút mồ hôi vượt trội khi vận động.",
                         "Áo polo dệt mắt chim Cotton Pique co giãn 4 chiều, đường may tỉ mỉ, phù hợp đi học lẫn đi làm.",
                         new BigDecimal("219000"), new BigDecimal("299000"), catPolo, brandCool, officialStore, true, 95, 4.9,
-                        "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&q=85",
-                        "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800&q=85",
+                        "/images/products/polo-blk.webp",
+                        "/images/products/polo-wht.webp",
                         expandColorMatrix("POLO-CM", new BigDecimal("219000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1586363104862-3a5e2ab60d99?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Trắng", "WHT", "https://images.unsplash.com/photo-1581655353564-df123a1eb820?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Rêu", "OLV", "https://images.unsplash.com/photo-1562157873-818bc0726f68?w=800&q=85", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
+                                new ColorSpec("Đen", "BLK", "/images/products/polo-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Trắng", "WHT", "/images/products/polo-wht.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Rêu", "OLV", "/images/products/polo-olv.webp", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
 
                 new ProductSeed("ao-thun-nu-baby-tee-minimal", "Áo Thun Nữ Baby Tee Form Ôm Minimal",
                         "Cotton gân mềm mại, tôn dáng trẻ trung dễ phối cùng jeans.",
                         "Thiết kế Baby Tee cổ tròn thanh lịch, chất liệu thun gân cotton 95% thấm hút tốt không xù lông.",
                         new BigDecimal("149000"), new BigDecimal("199000"), catPolo, brandSaigon, urbanStore, true, 134, 4.8,
-                        "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=800&q=85",
-                        "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=85",
+                        "/images/products/baby-blk.webp",
+                        "/images/products/baby-wht.webp",
                         expandColorMatrix("BABY-SG", new BigDecimal("149000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1503342217505-b0a15ec3261c?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Trắng", "WHT", "https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Hồng Pastel", "PNK", "https://images.unsplash.com/photo-1576871337622-98d48d1cf531?w=800&q=85", List.of("S", "M"), List.of("L"), new BigDecimal("6000"))))),
+                                new ColorSpec("Đen", "BLK", "/images/products/baby-blk.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Trắng", "WHT", "/images/products/baby-wht.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Hồng Pastel", "PNK", "/images/products/baby-pnk.webp", List.of("S", "M"), List.of("L"), new BigDecimal("6000"))))),
 
                 new ProductSeed("ao-so-mi-oxford-tay-dai", "Áo Sơ Mi Oxford Dài Tay Công Sở",
                         "Vải Oxford dày dặn ít nhăn, giữ form chuẩn suốt ngày dài.",
                         "Áo sơ mi dài tay cổ nút cài phong cách smart-casual, phù hợp sinh viên thuyết trình và dân văn phòng.",
                         new BigDecimal("289000"), new BigDecimal("360000"), catShirt, brandUrban, officialStore, true, 68, 4.7,
-                        "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=85",
-                        "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&q=85",
+                        "/images/products/ox-blu.webp",
+                        "/images/products/ox-wht.webp",
                         expandColorMatrix("SHIRT-OX", new BigDecimal("289000"), List.of(
-                                new ColorSpec("Xanh Dương", "BLU", "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Trắng", "WHT", "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám Khói", "GRY", "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=800&q=85", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
+                                new ColorSpec("Xanh Dương", "BLU", "/images/products/ox-blu.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Trắng", "WHT", "/images/products/ox-wht.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám Khói", "GRY", "/images/products/ox-gry.webp", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
 
                 new ProductSeed("ao-so-mi-linen-form-rong", "Áo Sơ Mi Linen Đũi Unisex Form Rộng",
                         "Chất đũi lanh tự nhiên siêu nhẹ, thoáng mát cho ngày nắng.",
                         "Sơ mi cổ trụ tay ngắn/dài xắn gấu phong cách Hàn Quốc, mặc khoác ngoài áo thun cực chất.",
                         new BigDecimal("259000"), new BigDecimal("320000"), catShirt, brandSaigon, urbanStore, false, 42, 4.6,
-                        "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=800&q=85",
-                        "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=800&q=85",
+                        "/images/products/linen-bge.webp",
+                        "/images/products/linen-wht.webp",
                         expandColorMatrix("LINEN-SG", new BigDecimal("259000"), List.of(
-                                new ColorSpec("Kem Be", "BGE", "https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Trắng", "WHT", "https://images.unsplash.com/photo-1602810318383-e386cc2a3ccf?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Nâu Cafe", "BRN", "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=800&q=85", List.of("M", "L"), List.of("S", "XL"), new BigDecimal("10000"))))),
+                                new ColorSpec("Kem Be", "BGE", "/images/products/linen-bge.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Trắng", "WHT", "/images/products/linen-wht.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Nâu Cafe", "BRN", "/images/products/linen-brn.webp", List.of("M", "L"), List.of("S", "XL"), new BigDecimal("10000"))))),
 
                 new ProductSeed("quan-jean-nam-straight-fit", "Quần Jeans Nam Ống Đứng Straight Fit",
                         "Denim 12oz wash màu tự nhiên, che khuyết điểm chân tốt.",
                         "Quần jeans nam form ống đứng vừa vặn không quá ôm, khóa kéo YKK bền bỉ và túi sâu tiện lợi.",
                         new BigDecimal("389000"), new BigDecimal("490000"), catPants, brandUrban, officialStore, true, 112, 4.8,
-                        "https://images.unsplash.com/photo-1542272604-787c3835535d?w=800&q=85",
-                        "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&q=85",
+                        "/images/products/jean-ind.webp",
+                        "/images/products/jean-blk.webp",
                         expandColorMatrix("JEAN-UR", new BigDecimal("389000"), List.of(
-                                new ColorSpec("Xanh Đậm", "IND", "https://images.unsplash.com/photo-1542272604-787c3835535d?w=800&q=85", allPantSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen Wash", "BLK", "https://images.unsplash.com/photo-1604176354204-9268737828e4?w=800&q=85", allPantSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Nhạt", "LGT", "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&q=85", List.of("29", "30", "32"), List.of("31"), new BigDecimal("10000"))))),
+                                new ColorSpec("Xanh Đậm", "IND", "/images/products/jean-ind.webp", allPantSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen Wash", "BLK", "/images/products/jean-blk.webp", allPantSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Nhạt", "LGT", "/images/products/jean-lgt.webp", List.of("29", "30", "32"), List.of("31"), new BigDecimal("10000"))))),
 
                 new ProductSeed("quan-kaki-chino-co-gian", "Quần Kaki Chino Co Giãn 4 Chiều",
                         "Kaki mềm mịn không bám bụi, linh hoạt vận động cả ngày.",
                         "Thiết kế quần tây kaki slim-straight lịch sự, dễ kết hợp sơ mi hoặc áo polo đi học, thực tập.",
                         new BigDecimal("319000"), new BigDecimal("399000"), catPants, brandCool, urbanStore, false, 56, 4.7,
-                        "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=800&q=85",
-                        "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=85",
+                        "/images/products/kaki-bge.webp",
+                        "/images/products/kaki-blk.webp",
                         expandColorMatrix("KAKI-CM", new BigDecimal("319000"), List.of(
-                                new ColorSpec("Be Sáng", "BGE", "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=800&q=85", allPantSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=85", allPantSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám Đậm", "GRY", "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=800&q=85", List.of("30", "31", "32"), List.of("29"), new BigDecimal("10000"))))),
+                                new ColorSpec("Be Sáng", "BGE", "/images/products/kaki-bge.webp", allPantSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/kaki-blk.webp", allPantSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám Đậm", "GRY", "/images/products/kaki-gry.webp", List.of("30", "31", "32"), List.of("29"), new BigDecimal("10000"))))),
 
                 new ProductSeed("quan-jogger-ni-unisex-streetwear", "Quần Jogger Nỉ Chân Cua Streetwear",
                         "Lưng thun rút dây chắc chắn, bo gấu gọn gàng thể thao.",
                         "Chất nỉ chân cua dày vừa phải, thoáng khí cho khí hậu Sài Gòn, thích hợp mặc đi học hay tập gym.",
                         new BigDecimal("249000"), new BigDecimal("310000"), catPants, brandUte, officialStore, false, 35, 4.5,
-                        "https://images.unsplash.com/photo-1552902865-b72c031ac5ea?w=800&q=85",
-                        "https://images.unsplash.com/photo-1517438476312-10d79c077509?w=800&q=85",
+                        "/images/products/jog-gry.webp",
+                        "/images/products/jog-blk.webp",
                         expandColorMatrix("JOG-UTE", new BigDecimal("249000"), List.of(
-                                new ColorSpec("Xám Tiêu", "GRY", "https://images.unsplash.com/photo-1552902865-b72c031ac5ea?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1517438476312-10d79c077509?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Navy", "NVY", "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=85", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
+                                new ColorSpec("Xám Tiêu", "GRY", "/images/products/jog-gry.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/jog-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Navy", "NVY", "/images/products/jog-nvy.webp", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
 
                 new ProductSeed("ao-hoodie-zip-boxy-ute", "Áo Hoodie Zip Nỉ Bông Boxy UTE",
                         "Form boxy chuẩn streetwear, nón 2 lớp đứng form cực chất.",
                         "Áo khoác hoodie khóa kéo kim loại 2 chiều phiên bản UTECommerce, giữ ấm tốt khi ngồi phòng máy lạnh.",
                         new BigDecimal("429000"), new BigDecimal("550000"), catOuter, brandUte, officialStore, true, 165, 4.9,
-                        "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=85",
-                        "https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?w=800&q=85",
+                        "/images/products/hood-gry.webp",
+                        "/images/products/hood-blk.webp",
                         expandColorMatrix("HOOD-UTE", new BigDecimal("429000"), List.of(
-                                new ColorSpec("Xám Tiêu", "GRY", "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Nâu Đất", "BRN", "https://images.unsplash.com/photo-1578768079052-aa76e52ff62e?w=800&q=85", List.of("M", "L", "XL"), List.of("S"), BigDecimal.ZERO),
-                                new ColorSpec("Kem", "CRM", "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&q=85", List.of("M", "L"), List.of("S", "XL"), new BigDecimal("10000"))))),
+                                new ColorSpec("Xám Tiêu", "GRY", "/images/products/hood-gry.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/hood-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Nâu Đất", "BRN", "/images/products/hood-brn.webp", List.of("M", "L", "XL"), List.of("S"), BigDecimal.ZERO),
+                                new ColorSpec("Kem", "CRM", "/images/products/hood-crm.webp", List.of("M", "L"), List.of("S", "XL"), new BigDecimal("10000"))))),
 
                 new ProductSeed("ao-khoac-bomber-du-2-lop", "Áo Khoác Bomber Dù Chống Nắng 2 Lớp",
                         "Vải dù trượt nước nhẹ, lót lưới thoáng khí chống tia UV.",
                         "Áo khoác bomber năng động với túi trong tiện đựng điện thoại, bo tay thun co giãn bền màu.",
                         new BigDecimal("399000"), new BigDecimal("480000"), catOuter, brandUrban, urbanStore, true, 84, 4.8,
-                        "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&q=85",
-                        "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=800&q=85",
+                        "/images/products/bomb-olv.webp",
+                        "/images/products/bomb-blk.webp",
                         expandColorMatrix("BOMB-UR", new BigDecimal("399000"), List.of(
-                                new ColorSpec("Xanh Rêu", "OLV", "https://images.unsplash.com/photo-1591047139829-d91aecb6caea?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Đen", "NVY", "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=800&q=85", List.of("L", "XL"), List.of("S", "M"), new BigDecimal("10000"))))),
+                                new ColorSpec("Xanh Rêu", "OLV", "/images/products/bomb-olv.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/bomb-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Đen", "NVY", "/images/products/bomb-nvy.webp", List.of("L", "XL"), List.of("S", "M"), new BigDecimal("10000"))))),
 
                 new ProductSeed("ao-khoac-cardigan-len-han-quoc", "Áo Khoác Cardigan Len Mỏng Phong Cách Hàn",
                         "Chất len dệt kim mịn nhẹ, không gây ngứa khi khoác ngoài.",
                         "Cardigan cài khuy dáng suông nhẹ nhàng, phù hợp khoác ngoài áo sơ mi hoặc đầm nữ tính.",
                         new BigDecimal("299000"), new BigDecimal("379000"), catOuter, brandSaigon, urbanStore, false, 22, 4.6,
-                        "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=800&q=85",
-                        "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=800&q=85",
+                        "/images/products/card-crm.webp",
+                        "/images/products/card-blk.webp",
                         expandColorMatrix("CARD-SG", new BigDecimal("299000"), List.of(
-                                new ColorSpec("Kem", "CRM", "https://images.unsplash.com/photo-1434389677669-e08b4cac3105?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Nâu Cafe", "BRN", "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO)))),
+                                new ColorSpec("Kem", "CRM", "/images/products/card-crm.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/card-blk.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Nâu Cafe", "BRN", "/images/products/card-brn.webp", freeSize, List.of(), BigDecimal.ZERO)))),
 
                 new ProductSeed("dam-midi-xoe-co-vuong", "Đầm Midi Xòe Cổ Vuông Dáng Thanh Lịch",
                         "Eo chiết nhẹ tôn dáng, chất vải lụa tencel mát rượi.",
                         "Váy đầm midi thiết kế cổ vuông tay bồng nhẹ tinh tế, phù hợp đi tiệc nhẹ, chụp kỷ yếu hoặc dạo phố.",
                         new BigDecimal("359000"), new BigDecimal("450000"), catDress, brandSaigon, urbanStore, true, 74, 4.8,
-                        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&q=85",
-                        "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&q=85",
+                        "/images/products/dress-red.webp",
+                        "/images/products/dress-crm.webp",
                         expandColorMatrix("DRESS-SG", new BigDecimal("359000"), List.of(
-                                new ColorSpec("Đỏ", "RED", "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Trắng Kem", "CRM", "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Bơ", "GRN", "https://images.unsplash.com/photo-1469334031218-e382a71b716b?w=800&q=85", List.of("S", "M"), List.of("L"), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=800&q=85", List.of("S", "M", "L"), List.of(), new BigDecimal("10000"))))),
+                                new ColorSpec("Đỏ", "RED", "/images/products/dress-red.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Trắng Kem", "CRM", "/images/products/dress-crm.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Bơ", "GRN", "/images/products/dress-grn.webp", List.of("S", "M"), List.of("L"), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/dress-blk.webp", List.of("S", "M", "L"), List.of(), new BigDecimal("10000"))))),
 
                 new ProductSeed("chan-vay-xep-ly-chu-a", "Chân Váy Xếp Ly Chữ A Kèm Quần Bảo Hộ",
                         "Ly xếp sắc nét giữ nếp sau nhiều lần giặt, có quần lót trong.",
                         "Chân váy chữ A năng động dễ phối cùng baby tee hoặc sơ mi, cạp cao hack dáng tối ưu.",
                         new BigDecimal("219000"), new BigDecimal("279000"), catDress, brandSaigon, urbanStore, false, 48, 4.7,
-                        "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?w=800&q=85",
-                        "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=800&q=85",
+                        "/images/products/skirt-blk.webp",
+                        "/images/products/skirt-bge.webp",
                         expandColorMatrix("SKIRT-SG", new BigDecimal("219000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1583496661160-fb5886a0aaaa?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Be", "BGE", "https://images.unsplash.com/photo-1572804013309-59a88b7e92f1?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám", "GRY", "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=800&q=85", List.of("M", "L"), List.of("S"), BigDecimal.ZERO)))),
+                                new ColorSpec("Đen", "BLK", "/images/products/skirt-blk.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Be", "BGE", "/images/products/skirt-bge.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám", "GRY", "/images/products/skirt-gry.webp", List.of("M", "L"), List.of("S"), BigDecimal.ZERO)))),
 
                 new ProductSeed("balo-laptop-ute-waterproof", "Balo Laptop UTE Chống Thấm Nước 15.6 inch",
                         "Ngăn chống sốc dày dặn kèm cổng USB tiện lợi cho sinh viên IT.",
                         "Balo vải Oxford trượt nước cao cấp, quai đeo trợ lực êm vai, đựng vừa laptop 15.6 inch và giáo trình.",
                         new BigDecimal("349000"), new BigDecimal("450000"), catAcc, brandCool, officialStore, true, 121, 4.9,
-                        "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=85",
-                        "https://images.unsplash.com/photo-1581605405669-fcdf81165afa?w=800&q=85",
+                        "/images/products/balo-blk.webp",
+                        "/images/products/balo-gry.webp",
                         expandColorMatrix("BALO-CM", new BigDecimal("349000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám", "GRY", "https://images.unsplash.com/photo-1581605405669-fcdf81165afa?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Navy", "NVY", "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?w=800&q=85", freeSize, List.of(), new BigDecimal("10000"))))),
+                                new ColorSpec("Đen", "BLK", "/images/products/balo-blk.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám", "GRY", "/images/products/balo-gry.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Navy", "NVY", "/images/products/balo-nvy.webp", freeSize, List.of(), new BigDecimal("10000"))))),
 
                 new ProductSeed("tui-tote-canvas-utecommerce", "Túi Tote Vải Canvas Dày Dặn Có Khóa Kéo",
                         "Canvas 16oz bền đẹp, đựng vừa tập A4 và iPad đi học.",
                         "Túi tote sinh viên có khóa kéo miệng và ngăn nhỏ bên trong, thân thiện môi trường và dễ giặt.",
                         new BigDecimal("119000"), new BigDecimal("159000"), catAcc, brandUte, officialStore, false, 18, 4.6,
-                        "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&q=85",
-                        "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?w=800&q=85",
+                        "/images/products/tote-crm.webp",
+                        "/images/products/tote-blk.webp",
                         expandColorMatrix("TOTE-UTE", new BigDecimal("119000"), List.of(
-                                new ColorSpec("Trắng Kem", "CRM", "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO)))),
+                                new ColorSpec("Trắng Kem", "CRM", "/images/products/tote-crm.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/tote-blk.webp", freeSize, List.of(), BigDecimal.ZERO)))),
 
                 // === 10 BRAND-NEW DIVERSE LIFEWEAR & EDITORIAL PRODUCTS (FULL SIZE × COLOR MATRIX) ===
                 new ProductSeed("ao-ni-co-keo-half-zip-pullover", "Sweat Half-Zip Pullover — Áo Nỉ Cổ Kéo Unisex",
                         "Form relaxed tối giản chuẩn UNIQLO : C, chất nỉ mềm mịn thoáng nhẹ phối đa phong cách.",
                         "Áo nỉ cổ kéo nửa khóa kim loại cao cấp, cổ bẻ đứng form đẹp mắt khi mặc đơn hoặc layer cùng sơ mi trắng bên trong.",
                         new BigDecimal("499000"), new BigDecimal("699000"), catOuter, brandSaigon, urbanStore, true, 182, 4.9,
-                        "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=85",
-                        "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&q=85",
+                        "/images/products/hzp-pnk.webp",
+                        "/images/products/hzp-crm.webp",
                         expandColorMatrix("HZP-SG", new BigDecimal("499000"), List.of(
-                                new ColorSpec("Hồng Pastel", "PNK", "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=85", List.of("S", "M", "L"), List.of("XL"), BigDecimal.ZERO),
-                                new ColorSpec("Kem", "CRM", "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám Tiêu", "GRY", "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO)))),
+                                new ColorSpec("Hồng Pastel", "PNK", "/images/products/hzp-pnk.webp", List.of("S", "M", "L"), List.of("XL"), BigDecimal.ZERO),
+                                new ColorSpec("Kem", "CRM", "/images/products/hzp-crm.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám Tiêu", "GRY", "/images/products/hzp-gry.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/hzp-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO)))),
 
                 new ProductSeed("ao-khoac-du-chong-nang-uv-parka", "Pocketable UV Protection Parka — Áo Khoác Dù NANO",
                         "Chống tia UV UPF50+ và trượt mưa nhẹ, siêu gọn kèm túi đựng bỏ balo cực tiện lợi.",
                         "Áo khoác dù siêu nhẹ công nghệ NANO chống bám nước, kháng gió và chống nắng hiệu quả cho mọi chuyến đi học, dã ngoại.",
                         new BigDecimal("549000"), new BigDecimal("749000"), catOuter, brandCool, officialStore, true, 148, 4.9,
-                        "https://images.unsplash.com/photo-1614975059251-992f11792b9f?w=800&q=85",
-                        "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=800&q=85",
+                        "/images/products/uvp-cor.webp",
+                        "/images/products/uvp-olv.webp",
                         expandColorMatrix("UVP-CM", new BigDecimal("549000"), List.of(
-                                new ColorSpec("Đỏ San Hô", "COR", "https://images.unsplash.com/photo-1614975059251-992f11792b9f?w=800&q=85", List.of("S", "M", "L"), List.of("XL"), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Rêu", "OLV", "https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Navy", "NVY", "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO)))),
+                                new ColorSpec("Đỏ San Hô", "COR", "/images/products/uvp-cor.webp", List.of("S", "M", "L"), List.of("XL"), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Rêu", "OLV", "/images/products/uvp-olv.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Navy", "NVY", "/images/products/uvp-nvy.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/uvp-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO)))),
 
                 new ProductSeed("ao-len-co-lo-cashmere-blend", "Áo Len Cổ Lọ Cashmere Blend Mềm Mịn",
                         "Dệt len lông cừu pha Cashmere nhẹ ấm, không xù lông và tôn dáng tối giản.",
                         "Chiếc áo len cổ lọ thanh lịch thích hợp cho những ngày se lạnh hoặc du lịch Đà Lạt, dễ phối cùng áo khoác dạ và jeans.",
                         new BigDecimal("459000"), new BigDecimal("590000"), catOuter, brandSaigon, urbanStore, true, 92, 4.8,
-                        "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?w=800&q=85",
-                        "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=85",
+                        "/images/products/cash-crm.webp",
+                        "/images/products/cash-gry.webp",
                         expandColorMatrix("CASH-SG", new BigDecimal("459000"), List.of(
-                                new ColorSpec("Kem Be", "CRM", "https://images.unsplash.com/photo-1578932750294-f5075e85f44a?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám Tiêu", "GRY", "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Nâu Cafe", "BRN", "https://images.unsplash.com/photo-1539533018447-63fcce2678e3?w=800&q=85", List.of("M", "L"), List.of("S", "XL"), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO)))),
+                                new ColorSpec("Kem Be", "CRM", "/images/products/cash-crm.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám Tiêu", "GRY", "/images/products/cash-gry.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Nâu Cafe", "BRN", "/images/products/cash-brn.webp", List.of("M", "L"), List.of("S", "XL"), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/cash-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO)))),
 
                 new ProductSeed("ao-khoac-denim-trucker-jacket", "Áo Khoác Denim Trucker Jacket Cổ Điển",
                         "Vải jean 13oz dày dặn bền bỉ, wash màu retro chuẩn phong cách Mỹ.",
                         "Denim Trucker Jacket đường chỉ nổi sắc nét, 4 túi tiện dụng và nút đồng chống gỉ — item kinh điển không bao giờ lỗi mốt.",
                         new BigDecimal("529000"), new BigDecimal("680000"), catOuter, brandUrban, officialStore, true, 108, 4.9,
-                        "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=800&q=85",
-                        "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=85",
+                        "/images/products/denim-blu.webp",
+                        "/images/products/denim-lgt.webp",
                         expandColorMatrix("DENIM-UR", new BigDecimal("529000"), List.of(
-                                new ColorSpec("Xanh Đậm", "BLU", "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Nhạt", "LGT", "https://images.unsplash.com/photo-1541099649105-f69ad21f3246?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen Wash", "BLK", "https://images.unsplash.com/photo-1551028719-00167b16eac5?w=800&q=85", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
+                                new ColorSpec("Xanh Đậm", "BLU", "/images/products/denim-blu.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Nhạt", "LGT", "/images/products/denim-lgt.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen Wash", "BLK", "/images/products/denim-blk.webp", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
 
                 new ProductSeed("quan-ong-rong-pleated-wide-pants", "Quần Tây Ống Rộng Pleated Wide Pants",
                         "Xếp ly đôi trước chuẩn dáng LifeWear, vải rủ nhẹ chống nhăn hack chiều cao.",
                         "Quần ống suông rộng thanh lịch có cạp chun giấu tinh tế phía sau, phù hợp cả đi học, đi làm và dạo phố cuối tuần.",
                         new BigDecimal("369000"), new BigDecimal("479000"), catPants, brandSaigon, urbanStore, true, 87, 4.8,
-                        "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=800&q=85",
-                        "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=800&q=85",
+                        "/images/products/wide-gry.webp",
+                        "/images/products/wide-bge.webp",
                         expandColorMatrix("WIDE-SG", new BigDecimal("369000"), List.of(
-                                new ColorSpec("Xám Đậm", "GRY", "https://images.unsplash.com/photo-1594633312681-425c7b97ccd1?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Kem Be", "BGE", "https://images.unsplash.com/photo-1473966968600-fa801b869a1a?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1624378439575-d8705ad7ae80?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO)))),
+                                new ColorSpec("Xám Đậm", "GRY", "/images/products/wide-gry.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Kem Be", "BGE", "/images/products/wide-bge.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/wide-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO)))),
 
                 new ProductSeed("ao-so-mi-flannel-ke-caro", "Áo Sơ Mi Flannel Kẻ Caro Cotton Mềm",
                         "Cotton chải bông 2 mặt ấm mịn, phối khoác ngoài áo thun cực năng động.",
                         "Sơ mi Flannel kẻ caro cổ điển dày vừa phải, thấm hút tốt và giữ màu bền sau nhiều lần giặt máy.",
                         new BigDecimal("299000"), new BigDecimal("390000"), catShirt, brandUrban, officialStore, false, 64, 4.7,
-                        "https://images.unsplash.com/photo-1603252109303-2751441dd157?w=800&q=85",
-                        "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=85",
+                        "/images/products/flan-red.webp",
+                        "/images/products/flan-nvy.webp",
                         expandColorMatrix("FLAN-UR", new BigDecimal("299000"), List.of(
-                                new ColorSpec("Đỏ Đen", "RED", "https://images.unsplash.com/photo-1603252109303-2751441dd157?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Navy", "NVY", "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Nâu Cafe", "BRN", "https://images.unsplash.com/photo-1620012253295-c15cc3e65df4?w=800&q=85", List.of("M", "L"), List.of("S", "XL"), BigDecimal.ZERO)))),
+                                new ColorSpec("Đỏ Đen", "RED", "/images/products/flan-red.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Navy", "NVY", "/images/products/flan-nvy.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Nâu Cafe", "BRN", "/images/products/flan-brn.webp", List.of("M", "L"), List.of("S", "XL"), BigDecimal.ZERO)))),
 
                 new ProductSeed("ao-thun-dai-tay-waffle-thermal", "Áo Thun Dài Tay Dệt Tổ Ong Waffle Crew",
                         "Bề mặt dệt waffle tổ ong thoáng khí, bo tay tinh tế mặc đơn hay layer đều đẹp.",
                         "Áo thun dài tay cổ tròn thiết kế tối giản phong cách Nhật Bản, co giãn nhẹ tự nhiên và mềm mịn trên da.",
                         new BigDecimal("229000"), new BigDecimal("299000"), catPolo, brandUte, officialStore, false, 77, 4.8,
-                        "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&q=85",
-                        "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=85",
+                        "/images/products/waf-crm.webp",
+                        "/images/products/waf-gry.webp",
                         expandColorMatrix("WAF-UTE", new BigDecimal("229000"), List.of(
-                                new ColorSpec("Trắng Kem", "CRM", "https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xám Tiêu", "GRY", "https://images.unsplash.com/photo-1576566588028-4147f3842f27?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&q=85", allTopSizes, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Rêu", "OLV", "https://images.unsplash.com/photo-1562157873-818bc0726f68?w=800&q=85", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
+                                new ColorSpec("Trắng Kem", "CRM", "/images/products/waf-crm.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xám Tiêu", "GRY", "/images/products/waf-gry.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đen", "BLK", "/images/products/waf-blk.webp", allTopSizes, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Rêu", "OLV", "/images/products/waf-olv.webp", List.of("M", "L", "XL"), List.of("S"), new BigDecimal("10000"))))),
 
                 new ProductSeed("dam-len-bodycon-thu-dong", "Đầm Len Dệt Kim Dáng Dài Thanh Lịch",
                         "Len gân co giãn ôm dáng tinh tế, sang trọng cho buổi tiệc cuối năm và du xuân.",
                         "Đầm len dáng dài chất liệu mềm nhẹ không gây cộm, đường dệt gân dọc giúp tôn vóc dáng thanh thoát.",
                         new BigDecimal("419000"), new BigDecimal("540000"), catDress, brandSaigon, urbanStore, true, 59, 4.9,
-                        "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=800&q=85",
-                        "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?w=800&q=85",
+                        "/images/products/knitdr-blk.webp",
+                        "/images/products/knitdr-crm.webp",
                         expandColorMatrix("KNITDR-SG", new BigDecimal("419000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1539008835657-9e8e9680c956?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Kem", "CRM", "https://images.unsplash.com/photo-1485968579580-b6d095142e6e?w=800&q=85", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đỏ Rượu", "RED", "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&q=85", List.of("S", "M"), List.of("L"), new BigDecimal("10000"))))),
+                                new ColorSpec("Đen", "BLK", "/images/products/knitdr-blk.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Kem", "CRM", "/images/products/knitdr-crm.webp", List.of("S", "M", "L"), List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đỏ Rượu", "RED", "/images/products/knitdr-red.webp", List.of("S", "M"), List.of("L"), new BigDecimal("10000"))))),
 
                 new ProductSeed("tui-deo-cheo-mini-round-bag", "Túi Đeo Chéo Mini Round Shoulder Bag",
                         "Phom bán nguyệt hot trend siêu nhẹ, trượt nước nhẹ và chứa vừa điện thoại + ví + bình nước nhỏ.",
                         "Túi đeo chéo nylon nhăn phong cách tối giản Nhật Bản, dây đeo bản rộng điều chỉnh linh hoạt cho cả nam và nữ.",
                         new BigDecimal("199000"), new BigDecimal("269000"), catAcc, brandSaigon, urbanStore, true, 156, 4.9,
-                        "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=85",
-                        "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800&q=85",
+                        "/images/products/round-blk.webp",
+                        "/images/products/round-crm.webp",
                         expandColorMatrix("ROUND-SG", new BigDecimal("199000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Kem Be", "CRM", "https://images.unsplash.com/photo-1590874103328-eac38a683ce7?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Rêu", "OLV", "https://images.unsplash.com/photo-1544816155-12df9643f363?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Đỏ", "RED", "https://images.unsplash.com/photo-1597484661643-2f5fef640dd1?w=800&q=85", freeSize, List.of(), new BigDecimal("10000"))))),
+                                new ColorSpec("Đen", "BLK", "/images/products/round-blk.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Kem Be", "CRM", "/images/products/round-crm.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Rêu", "OLV", "/images/products/round-olv.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Đỏ", "RED", "/images/products/round-red.webp", freeSize, List.of(), new BigDecimal("10000"))))),
 
                 new ProductSeed("mu-luoi-trai-cotton-twill-ute", "Mũ Lưỡi Trai Cotton Twill UTE Minimal",
                         "Vải cotton chéo thoáng khí, khóa kim loại điều chỉnh vừa vặn mọi vòng đầu.",
                         "Nón lưỡi trai form mềm ôm đầu tự nhiên, vành cong chống nắng hiệu quả — phụ kiện hoàn thiện outfit đi học hằng ngày.",
                         new BigDecimal("139000"), new BigDecimal("189000"), catAcc, brandUte, officialStore, false, 94, 4.8,
-                        "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&q=85",
-                        "https://images.unsplash.com/photo-1521369909029-2afed882baee?w=800&q=85",
+                        "/images/products/cap-blk.webp",
+                        "/images/products/cap-bge.webp",
                         expandColorMatrix("CAP-UTE", new BigDecimal("139000"), List.of(
-                                new ColorSpec("Đen", "BLK", "https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Be Sáng", "BGE", "https://images.unsplash.com/photo-1521369909029-2afed882baee?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO),
-                                new ColorSpec("Xanh Navy", "NVY", "https://images.unsplash.com/photo-1544022613-e87ca75a784a?w=800&q=85", freeSize, List.of(), BigDecimal.ZERO))))
+                                new ColorSpec("Đen", "BLK", "/images/products/cap-blk.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Be Sáng", "BGE", "/images/products/cap-bge.webp", freeSize, List.of(), BigDecimal.ZERO),
+                                new ColorSpec("Xanh Navy", "NVY", "/images/products/cap-nvy.webp", freeSize, List.of(), BigDecimal.ZERO))))
         );
 
         for (ProductSeed spec : catalog) {
@@ -1001,7 +991,7 @@ public class M4DemoDataInitializer {
             existingPairs.add(pairKey);
             if (ev.getColor() != null) {
                 String mapped = colorImgMap.get(ev.getColor());
-                if (mapped != null && !mapped.equals(ev.getImageUrl())) {
+                if (mapped != null && isSampleImage(ev.getImageUrl()) && !mapped.equals(ev.getImageUrl())) {
                     ev.setImageUrl(mapped);
                     variantRepository.save(ev);
                 }
@@ -1025,21 +1015,28 @@ public class M4DemoDataInitializer {
         }
     }
 
+    /** Cập nhật ảnh của sản phẩm mẫu đã có trong database; ảnh Shop tự tải lên thì giữ nguyên. */
+    private void syncSampleImages(Product product, List<String> urls) {
+        List<ProductImage> images = product.getImages().stream()
+                .sorted(Comparator.comparing(ProductImage::getSortOrder, Comparator.nullsLast(Comparator.naturalOrder())))
+                .toList();
+        for (int i = 0; i < Math.min(images.size(), urls.size()); i++) {
+            ProductImage image = images.get(i);
+            if (image.getCloudinaryPublicId() == null && isSampleImage(image.getSecureUrl())) {
+                image.setSecureUrl(urls.get(i));
+            }
+        }
+    }
+
+    private static boolean isSampleImage(String url) {
+        return url == null || url.isBlank() || url.startsWith("https://images.unsplash.com/")
+                || url.startsWith("/images/products/");
+    }
+
     private void seedProductIfMissing(ProductSeed spec) {
         Product existing = productRepository.findBySlug(spec.slug()).orElse(null);
         if (existing != null) {
-            if (existing.getImages() != null) {
-                boolean imgDirty = false;
-                for (ProductImage img : existing.getImages()) {
-                    if (img.getSecureUrl() != null && img.getSecureUrl().contains("1523205771623")) {
-                        img.setSecureUrl(spec.primaryImage());
-                        imgDirty = true;
-                    }
-                }
-                if (imgDirty) {
-                    productRepository.save(existing);
-                }
-            }
+            syncSampleImages(existing, List.of(spec.primaryImage(), spec.secondaryImage()));
             syncVariantsForProduct(existing, spec.variants());
             return;
         }

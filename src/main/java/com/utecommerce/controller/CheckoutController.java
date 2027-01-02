@@ -31,7 +31,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
-import java.util.Arrays;
 import java.util.List;
 
 @Controller
@@ -96,9 +95,9 @@ public class CheckoutController {
                 return "redirect:" + paymentService.startOnlinePayment(
                         user.getId(), first.getOrderGroupCode(), PaymentController.clientIp(request));
             } catch (BusinessException ex) {
-                redirectAttributes.addFlashAttribute("errorMessage",
-                        "Đơn đã được tạo nhưng chưa thanh toán: " + ex.getMessage());
-                return orderPage;
+                redirectAttributes.addFlashAttribute("errorMessage", "Đơn đã được tạo nhưng chưa thanh toán: "
+                        + ex.getMessage() + " " + OrderController.CHOOSE_OTHER_METHOD);
+                return "redirect:/orders/" + first.getOrderCode();
             }
         }
         redirectAttributes.addFlashAttribute("successMessage", orders.size() == 1
@@ -130,8 +129,8 @@ public class CheckoutController {
         model.addAttribute("cartStores", cartStores);
         model.addAttribute("clickCollectEligible", clickCollectEligible);
         model.addAttribute("promotions", promotionService.getUsablePromotions(storeIds));
-        model.addAttribute("paymentMethods", PaymentMethod.values());
-        model.addAttribute("availableMethods", Arrays.stream(PaymentMethod.values())
+        model.addAttribute("paymentMethods", PaymentMethod.offered());
+        model.addAttribute("availableMethods", PaymentMethod.offered().stream()
                 .filter(paymentService::isAvailable).toList());
         model.addAttribute("pageTitle", "Đặt hàng - UTECommerce");
         return "client/checkout";

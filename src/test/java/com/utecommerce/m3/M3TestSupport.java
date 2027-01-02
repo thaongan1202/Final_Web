@@ -20,16 +20,11 @@ import java.util.UUID;
 /** Dữ liệu dùng chung: 2 shop (A chiết khấu 5%, B không gói), mỗi shop 1 sản phẩm, phí ship 20.000đ. */
 @SpringBootTest(properties = {
         "payment.vnpay.tmn-code=TESTCODE",
-        "payment.vnpay.hash-secret=vnpay-test-secret",
-        "payment.momo.partner-code=TESTPARTNER",
-        "payment.momo.access-key=momo-test-access",
-        "payment.momo.secret-key=momo-test-secret"})
+        "payment.vnpay.hash-secret=vnpay-test-secret"})
 @ActiveProfiles("test")
 abstract class M3TestSupport {
 
     static final String VNPAY_SECRET = "vnpay-test-secret";
-    static final String MOMO_ACCESS = "momo-test-access";
-    static final String MOMO_SECRET = "momo-test-secret";
 
     @Autowired CartService cartService;
     @Autowired OrderService orderService;

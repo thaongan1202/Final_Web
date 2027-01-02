@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 
-/** Hủy đơn VNPAY/MoMo không trả tiền đúng hạn, để hàng không bị giữ mãi. */
+/** Hủy đơn online không trả tiền đúng hạn, để hàng không bị giữ mãi. */
 @Component
 @EnableScheduling
 @RequiredArgsConstructor

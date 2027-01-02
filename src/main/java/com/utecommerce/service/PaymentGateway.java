@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 import java.util.Map;
 
 /**
- * Strategy cho từng cổng thanh toán online: VNPAY Sandbox (HMAC-SHA512) và MoMo Sandbox (HMAC-SHA256).
+ * Strategy cho từng cổng thanh toán online, hiện có VNPAY Sandbox (HMAC-SHA512).
  * COD không qua cổng nên không có implementation; xem PaymentService.
  */
 public interface PaymentGateway {

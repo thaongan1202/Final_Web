@@ -178,7 +178,7 @@ public class CollectionController {
                         "Đi học",
                         "Soft Pastel Layering",
                         "Sweat Half-Zip Hồng Pastel phối Quần Tây Ống Rộng xám thanh lịch.",
-                        "https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800&q=85",
+                        "/images/products/hzp-pnk.webp",
                         "ao-ni-co-keo-half-zip-pullover",
                         "499.000 đ"
                 ),
@@ -187,7 +187,7 @@ public class CollectionController {
                         "Dạo phố",
                         "Urban UV Active Look",
                         "Áo khoác dù chống nắng NANO đỏ san hô kết hợp quần jeans ống đứng.",
-                        "https://images.unsplash.com/photo-1614975059251-992f11792b9f?w=800&q=85",
+                        "/images/products/uvp-cor.webp",
                         "ao-khoac-du-chong-nang-uv-parka",
                         "549.000 đ"
                 ),
@@ -196,7 +196,7 @@ public class CollectionController {
                         "Thuyết trình",
                         "Smart-Casual Oxford",
                         "Áo sơ mi Oxford dài tay kết hợp Quần Kaki Chino co giãn gọn gàng.",
-                        "https://images.unsplash.com/photo-1596755094514-f87e34085b2c?w=800&q=85",
+                        "/images/products/ox-blu.webp",
                         "ao-so-mi-oxford-tay-dai",
                         "289.000 đ"
                 ),
@@ -205,7 +205,7 @@ public class CollectionController {
                         "Dạo phố",
                         "UTE Boxy Streetwear",
                         "Hoodie Zip Nỉ Bông Boxy phối cùng Quần Jogger và Balo chống thấm.",
-                        "https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800&q=85",
+                        "/images/products/hood-gry.webp",
                         "ao-hoodie-zip-boxy-ute",
                         "429.000 đ"
                 ),
@@ -214,7 +214,7 @@ public class CollectionController {
                         "Thuyết trình",
                         "Minimalist Elegance",
                         "Đầm Midi Xòe Cổ Vuông chất tencel rủ nhẹ kết hợp Cardigan len mỏng.",
-                        "https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=800&q=85",
+                        "/images/products/dress-red.webp",
                         "dam-midi-xoe-co-vuong",
                         "359.000 đ"
                 ),
@@ -223,7 +223,7 @@ public class CollectionController {
                         "Đi học",
                         "Retro Denim Campus",
                         "Áo Khoác Denim Trucker khoác ngoài áo thun Waffle cổ tròn trắng kem.",
-                        "https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=800&q=85",
+                        "/images/products/denim-blu.webp",
                         "ao-khoac-denim-trucker-jacket",
                         "529.000 đ"
                 ),
@@ -232,7 +232,7 @@ public class CollectionController {
                         "Phụ kiện",
                         "Daily Round Bag Minimal",
                         "Túi đeo chéo Mini Round siêu nhẹ đi cùng Baby Tee và chân váy xếp ly.",
-                        "https://images.unsplash.com/photo-1548036328-c9fa89d128fa?w=800&q=85",
+                        "/images/products/round-blk.webp",
                         "tui-deo-cheo-mini-round-bag",
                         "199.000 đ"
                 ),
@@ -241,7 +241,7 @@ public class CollectionController {
                         "Phụ kiện",
                         "IT Student Carryall",
                         "Balo Laptop 15.6\" chống thấm phối cùng Mũ lưỡi trai Cotton Twill tối giản.",
-                        "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=800&q=85",
+                        "/images/products/balo-blk.webp",
                         "balo-laptop-ute-waterproof",
                         "349.000 đ"
                 )

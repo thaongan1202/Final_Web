@@ -14,6 +14,17 @@
     </div>
 </div>
 
+<!-- Các nút đổi phương thức khi thanh toán online không được -->
+<div th:fragment="switchPayment(orderCode, methods)" class="d-flex flex-wrap gap-2">
+    <form th:each="m : ${methods}" th:action="@{'/orders/' + ${orderCode} + '/payment-method'}" method="post">
+        <input type="hidden" name="method" th:value="${m.name()}">
+        <button type="submit" class="btn btn-outline-dark btn-sm rounded-pill px-3">
+            <i class="bi me-1" th:classappend="${m.name() == 'COD'} ? 'bi-cash-coin' : 'bi-bank'"></i><span
+                th:text="${'Đổi sang ' + @orderUi.paymentMethod(m)}"></span>
+        </button>
+    </form>
+</div>
+
 <!-- Phân trang; baseUrl đã chứa sẵn tham số lọc và dấu ? -->
 <nav th:fragment="pagination(page, baseUrl)" th:if="${page.totalPages > 1}" class="mt-4" aria-label="Phân trang đơn hàng">
     <ul class="pagination justify-content-center">
