@@ -72,7 +72,7 @@
                         <small class="text-muted text-truncate" th:text="${p.store != null ? p.store.name : 'UTE Mall'}"></small>
                         <span class="small fw-semibold text-dark text-nowrap">
                             <i class="bi bi-star-fill text-warning me-1"></i>
-                            <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}">0.0</span>
+                            <span th:text="${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : 'Chưa có đánh giá'}">0.0</span>
                         </span>
                     </div>
                     <h6 class="uq-product-title mb-2">

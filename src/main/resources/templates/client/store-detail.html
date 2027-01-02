@@ -22,7 +22,7 @@
                 <h2 class="fw-bold mb-1" th:text="${store.name}"></h2>
                 <p class="mb-3 text-white-50 small" th:text="${store.description}"></p>
                 <div class="d-flex flex-wrap gap-3 small mb-3">
-                    <span><i class="bi bi-star-fill text-warning me-1"></i>Đánh giá: <strong th:text="${#numbers.formatDecimal(store.ratingAvg != null ? store.ratingAvg : 0, 1, 1)}"></strong>/5</span>
+                    <span><i class="bi bi-star-fill text-warning me-1"></i>Đánh giá: <strong th:text="${store.ratingAvg != null and store.ratingAvg > 0 ? #numbers.formatDecimal(store.ratingAvg, 1, 1) + '/5' : 'Chưa có đánh giá'}"></strong></span>
                     <span><i class="bi bi-people-fill text-warning me-1"></i>Người theo dõi: <strong th:text="${followerCount}">0</strong></span>
                     <span><i class="bi bi-box-seam text-warning me-1"></i>Sản phẩm: <strong th:text="${#lists.size(products)}">0</strong></span>
                     <span th:if="${store.openingHours != null}"><i class="bi bi-clock text-warning me-1"></i><span th:text="${store.openingHours}"></span></span>
@@ -97,7 +97,7 @@
                          th:text="${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></div>
                     <div class="small text-muted mb-3">
                         <i class="bi bi-star-fill text-warning me-1"></i>
-                        <span th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 0, 1, 1)}"></span>
+                        <span th:text="${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : 'Chưa có đánh giá'}"></span>
                         · Đã bán <span th:text="${p.soldCount != null ? p.soldCount : 0}"></span>
                     </div>
                     <a th:href="@{'/products/' + ${p.slug}}" class="btn btn-ute-navy btn-sm mt-auto w-100">Xem sản phẩm</a>

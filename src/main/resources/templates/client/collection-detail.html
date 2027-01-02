@@ -91,7 +91,7 @@
                         </div>
                         <div class="small text-muted">
                             <i class="bi bi-star-fill text-warning me-1"></i>
-                            <strong class="text-dark" th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)}">4.8</strong>
+                            <strong class="text-dark" th:text="${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : 'Chưa có đánh giá'}">4.8</strong>
                             · Đã bán <span th:text="${p.soldCount != null ? p.soldCount : 0}">0</span>
                         </div>
                     </div>

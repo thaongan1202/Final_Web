@@ -30,7 +30,7 @@
                     <!-- SLIDE TYPE A1: UNIQLO NEW YEAR CELEBRATION BLUSH-PINK COVER POSTER (Image 2 Style) -->
                     <div th:if="${slide.type == 'COVER' and slide.themeName == 'NEW_YEAR_BLUSH'}"
                          class="uq-hero-deals-slide uq-theme-NEW_YEAR_BLUSH"
-                         th:attr="data-countdown-end=${#temporals.format(slide.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')}">
+                         th:attr="data-countdown-end=${#temporals.format(slide.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')} + '+07:00'">
                         <div class="container text-center">
                             <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-4 gap-lg-5 mb-4">
                                 <div class="uq-ny-mark-stack">
@@ -60,19 +60,19 @@
 
                             <div class="d-flex justify-content-center gap-2 gap-sm-3 mb-4">
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-days>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-days>--</div>
                                     <div class="uq-deals-timer-lbl">Ngày</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-hours>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-hours>--</div>
                                     <div class="uq-deals-timer-lbl">Giờ</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-minutes>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-minutes>--</div>
                                     <div class="uq-deals-timer-lbl">Phút</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-seconds>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-seconds>--</div>
                                     <div class="uq-deals-timer-lbl">Giây</div>
                                 </div>
                             </div>
@@ -95,7 +95,7 @@
                     <div th:if="${slide.type == 'COVER' and slide.themeName != 'NEW_YEAR_BLUSH'}"
                          class="uq-hero-deals-slide"
                          th:classappend="'uq-theme-' + ${slide.themeName}"
-                         th:attr="data-countdown-end=${#temporals.format(slide.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')}">
+                         th:attr="data-countdown-end=${#temporals.format(slide.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')} + '+07:00'">
                         <div class="container text-center">
                             <p class="fw-semibold mb-3 opacity-90" style="font-size: 1.05rem;"
                                th:text="${slide.subtitle != null ? slide.subtitle : 'Chương trình ưu đãi đặc biệt toàn sàn từ các cửa hàng chính hãng UTECommerce!'}">
@@ -116,19 +116,19 @@
                             <div class="small fw-semibold mb-2 opacity-90">Ưu đãi kết thúc sau</div>
                             <div class="d-flex justify-content-center gap-2 gap-sm-3 mb-4">
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-days>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-days>--</div>
                                     <div class="uq-deals-timer-lbl">Ngày</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-hours>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-hours>--</div>
                                     <div class="uq-deals-timer-lbl">Giờ</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-minutes>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-minutes>--</div>
                                     <div class="uq-deals-timer-lbl">Phút</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-seconds>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-seconds>--</div>
                                     <div class="uq-deals-timer-lbl">Giây</div>
                                 </div>
                             </div>
@@ -380,7 +380,7 @@
                                              data-qv-price=${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT') + ' đ'},
                                              data-qv-original-price=${p.originalPrice != null and p.originalPrice > p.basePrice ? #numbers.formatDecimal(p.originalPrice, 0, 'POINT', 0, 'POINT') + ' đ' : ''},
                                              data-qv-store=${p.store != null ? p.store.name : 'UTE Official Store'},
-                                             data-qv-rating=${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)},
+                                             data-qv-rating=${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : ''},
                                              data-qv-desc=${p.shortDescription != null ? p.shortDescription : ''},
                                              data-qv-url=@{'/products/' + ${p.slug}},
                                              data-qv-colors=${p.variants != null ? #strings.listJoin(p.variants.?[color != null].![color], '|') : ''},
@@ -421,7 +421,7 @@
                                 <span class="fw-semibold text-danger">Sale</span>
                                 <span>
                                     <i class="bi bi-star-fill text-warning me-1"></i>
-                                    <strong class="text-dark" th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)}">4.8</strong>
+                                    <strong class="text-dark" th:text="${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : 'Chưa có đánh giá'}">4.8</strong>
                                     · Đã bán <span th:text="${p.soldCount != null ? p.soldCount : 0}">0</span>
                                 </span>
                             </div>
@@ -688,7 +688,7 @@
                                 </div>
                                 <small class="text-dark fw-semibold">
                                     <i class="bi bi-star-fill text-warning me-1"></i>
-                                    <span th:text="${#numbers.formatDecimal(st.ratingAvg != null ? st.ratingAvg : 4.8, 1, 1)}">4.8</span>/5
+                                    <span th:text="${st.ratingAvg != null and st.ratingAvg > 0 ? #numbers.formatDecimal(st.ratingAvg, 1, 1) + '/5' : 'Chưa có đánh giá'}">4.8/5</span>
                                 </small>
                             </div>
                         </div>
