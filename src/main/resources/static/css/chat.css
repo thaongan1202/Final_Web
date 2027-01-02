@@ -1,0 +1,146 @@
+/* Chatbox hỗ trợ (trợ lý AI + nhân viên) và trang chat của nhân viên */
+.ute-chat-bubble {
+    position: fixed;
+    right: 20px;
+    bottom: 22px;
+    z-index: 1035;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--ute-red);
+    color: #fff;
+    font-size: 1.45rem;
+    box-shadow: var(--ute-shadow-md);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+.ute-chat-bubble:hover { background: var(--ute-red-deep); color: #fff; transform: translateY(-2px); }
+.ute-chat-bubble:focus-visible { outline: 3px solid var(--ute-ink); outline-offset: 3px; }
+
+.ute-chat-badge {
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    min-width: 21px;
+    padding: 0 5px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    background: var(--ute-ink);
+    font-size: 0.7rem;
+    font-weight: 700;
+    line-height: 17px;
+    text-align: center;
+}
+
+/* Nút lên đầu trang nhường chỗ cho bong bóng chat */
+.ute-back-to-top { right: 25px; bottom: 88px; }
+
+.ute-chat-panel {
+    position: fixed;
+    right: 20px;
+    bottom: 88px;
+    z-index: 1040;
+    display: flex;
+    flex-direction: column;
+    width: 370px;
+    height: min(560px, calc(100vh - 120px));
+    border: 1px solid var(--ute-border);
+    border-radius: 18px;
+    background: #fff;
+    box-shadow: var(--ute-shadow-lg);
+    overflow: hidden;
+}
+.ute-chat-panel[hidden], .ute-chat-pane[hidden] { display: none; }
+
+.ute-chat-head { display: flex; align-items: center; gap: 8px; padding: 10px; background: var(--ute-ink); }
+.ute-chat-tabs { display: flex; flex: 1; gap: 4px; }
+.ute-chat-tabs button, .ute-chat-close { border: 0; background: transparent; color: #D1D5DB; }
+.ute-chat-tabs button { position: relative; flex: 1; padding: 8px 6px; border-radius: 10px; font-size: 0.88rem; font-weight: 600; }
+.ute-chat-tabs button[aria-selected="true"] { background: #fff; color: var(--ute-ink); }
+.ute-chat-close { width: 36px; height: 36px; }
+.ute-chat-close:hover { color: #fff; }
+.ute-chat-dot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--ute-red); }
+
+.ute-chat-pane { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.ute-chat-log { display: flex; flex: 1; flex-direction: column; gap: 10px; min-height: 0; padding: 14px; overflow-y: auto; background: var(--ute-ivory); }
+
+.ute-chat-msg { max-width: 84%; align-self: flex-start; }
+.ute-chat-msg.mine { align-self: flex-end; }
+.ute-chat-text {
+    padding: 9px 13px;
+    border: 1px solid var(--ute-border);
+    border-radius: 14px 14px 14px 4px;
+    background: #fff;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.ute-chat-msg.mine .ute-chat-text { border-color: var(--ute-ink); border-radius: 14px 14px 4px 14px; background: var(--ute-ink); color: #fff; }
+.ute-chat-msg.error .ute-chat-text { border-color: #FCA5A5; background: #FEF2F2; color: #991B1B; }
+.ute-chat-meta { margin: 3px 4px 0; color: var(--ute-muted); font-size: 0.72rem; }
+.ute-chat-msg.mine .ute-chat-meta { text-align: right; }
+
+.ute-chat-product {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 6px;
+    padding: 7px;
+    border: 1px solid var(--ute-border);
+    border-radius: 12px;
+    background: #fff;
+    color: var(--ute-ink);
+    font-size: 0.84rem;
+    line-height: 1.35;
+    text-decoration: none;
+}
+.ute-chat-product:hover { border-color: var(--ute-ink); color: var(--ute-ink); }
+.ute-chat-product img { flex: none; width: 48px; height: 60px; border-radius: 8px; object-fit: cover; }
+.ute-chat-product b { display: block; margin-top: 2px; color: var(--ute-red); }
+
+.ute-chat-suggest { display: flex; gap: 6px; padding: 8px 12px 0; overflow-x: auto; scrollbar-width: none; }
+.ute-chat-suggest button { flex: none; padding: 5px 11px; border: 1px solid var(--ute-border); border-radius: 999px; background: #fff; color: var(--ute-ink); font-size: 0.8rem; }
+.ute-chat-suggest button:hover { border-color: var(--ute-ink); }
+
+.ute-chat-form { display: flex; gap: 8px; padding: 10px 12px; }
+.ute-chat-form input { flex: 1; min-width: 0; padding: 9px 14px; border: 1px solid var(--ute-border); border-radius: 999px; font-size: 0.9rem; }
+.ute-chat-form input:focus { border-color: var(--ute-ink); outline: 0; box-shadow: 0 0 0 1px var(--ute-ink); }
+.ute-chat-form button { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: var(--ute-red); color: #fff; }
+.ute-chat-form button:disabled { background: #9CA3AF; }
+
+.ute-chat-note { padding: 0 14px 10px; color: var(--ute-muted); font-size: 0.73rem; text-align: center; }
+.ute-chat-note button { padding: 0; border: 0; background: transparent; color: inherit; text-decoration: underline; }
+
+.ute-chat-login { margin: auto; padding: 24px; text-align: center; }
+.ute-chat-login i { font-size: 2.2rem; color: var(--ute-muted); }
+
+/* Trang của nhân viên */
+.ute-inbox { display: grid; grid-template-columns: 320px minmax(0, 1fr); height: min(640px, calc(100vh - 310px)); min-height: 440px; border: 1px solid var(--ute-border); border-radius: 16px; background: #fff; overflow: hidden; }
+.ute-inbox-list { border-right: 1px solid var(--ute-border); overflow-y: auto; }
+.ute-inbox-item { display: block; width: 100%; padding: 12px 16px; border: 0; border-bottom: 1px solid var(--ute-border); background: #fff; text-align: left; }
+.ute-inbox-item:hover, .ute-inbox-item.active { background: var(--ute-studio); }
+.ute-inbox-item.active { box-shadow: inset 3px 0 0 var(--ute-red); }
+.ute-inbox-row { display: flex; justify-content: space-between; gap: 8px; }
+.ute-inbox-name { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.ute-inbox-item time { flex: none; color: var(--ute-muted); font-size: 0.75rem; }
+.ute-inbox-preview { overflow: hidden; color: var(--ute-muted); font-size: 0.85rem; text-overflow: ellipsis; white-space: nowrap; }
+.ute-inbox-item.unread .ute-inbox-preview { color: var(--ute-ink); font-weight: 600; }
+.ute-inbox-thread { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ute-inbox-title { padding: 12px 16px; border-bottom: 1px solid var(--ute-border); }
+.ute-inbox-empty { margin: auto; padding: 32px; color: var(--ute-muted); text-align: center; }
+
+@media (max-width: 767.98px) {
+    .ute-chat-form input { font-size: 16px; } /* dưới 16px thì iPhone tự phóng to trang khi gõ */
+    .ute-chat-panel { right: 10px; bottom: 84px; left: 10px; width: auto; height: min(560px, calc(100dvh - 100px)); }
+    body.has-sticky-purchase-bar .ute-chat-bubble { bottom: 84px; }
+    body.has-sticky-purchase-bar .ute-back-to-top { bottom: 148px; }
+    body.has-sticky-purchase-bar .ute-chat-panel { bottom: 146px; height: min(560px, calc(100dvh - 160px)); }
+    .ute-inbox { grid-template-columns: minmax(0, 1fr); grid-template-rows: 190px minmax(0, 1fr); height: calc(100dvh - 120px); }
+    .ute-inbox-list { border-right: 0; border-bottom: 1px solid var(--ute-border); }
+}
+.ute-inbox-thread [hidden] { display: none; }
+body:has(#chatInbox) .ute-chat-bubble { display: none; } /* tránh che nút gửi */

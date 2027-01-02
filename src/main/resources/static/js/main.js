@@ -758,6 +758,12 @@ function connectWebSocket(isAdmin) {
                 handleIncomingNotification(frame.body);
             });
 
+            // Chatbox với nhân viên: chat.js và chat-admin.js lắng nghe sự kiện "ute:chat"
+            const forwardChat = function (frame) {
+                document.dispatchEvent(new CustomEvent('ute:chat', { detail: JSON.parse(frame.body) }));
+            };
+            stompClient.subscribe(isAdmin ? '/topic/admin/chat' : '/user/queue/chat', forwardChat);
+
             // Admin operational topic (protected by StompAuthorizationInterceptor requiring ROLE_ADMIN)
             if (isAdmin) {
                 stompClient.subscribe('/topic/admin/notifications', function (frame) {

@@ -82,6 +82,11 @@ utecommerce:
     brevo-api-key: ${BREVO_API_KEY:}
     from-email: ${MAIL_FROM:${MAIL_USERNAME:}}
     from-name: ${MAIL_FROM_NAME:UTECommerce}
+  # Chatbox AI: không có ANTHROPIC_API_KEY thì bot tự trả lời từ dữ liệu sản phẩm, voucher và chính sách của shop
+  ai-chat:
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${AI_CHAT_MODEL:claude-opus-5-6}
+    daily-limit: ${AI_CHAT_DAILY_LIMIT:200}
   sentiment:
     cloud:
       enabled: ${SENTIMENT_CLOUD_ENABLED:false}
