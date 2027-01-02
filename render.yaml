@@ -33,6 +33,8 @@ services:
         sync: false
       - key: VNPAY_HASH_SECRET
         sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
       - key: SENTIMENT_CLOUD_ENABLED
         value: "false"
       - key: SENTIMENT_CLOUD_API_URL

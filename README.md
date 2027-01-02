@@ -12,7 +12,7 @@
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 17"/>
   <img src="https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 4.1.2"/>
   <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap 5.3"/>
-  <img src="https://img.shields.io/badge/Tests-93%20Passed-16A34A?style=for-the-badge&logo=junit5&logoColor=white" alt="93 Tests Passed"/>
+  <img src="https://img.shields.io/badge/Tests-103%20Passed-16A34A?style=for-the-badge&logo=junit5&logoColor=white" alt="103 Tests Passed"/>
 </p>
 
 **[🌐 Truy cập Live Demo](https://utecommerce-web.onrender.com)** · **[👥 Nhóm 19](#-thông-tin-nhóm-19--phân-công-nhiệm-vụ)** · **[🔑 Tài khoản chấm bài](#-tài-khoản-demo-chấm-bài-nhanh-6-vai-trò)** · **[📸 Giao diện thực tế](#-thư-viện-giao-diện-thực-tế)** · **[🚀 Hướng dẫn chạy local](#-hướng-dẫn-cài-đặt--chạy-dự-án)**
@@ -150,6 +150,7 @@ Giao diện thiết kế theo phong cách tối giản hiện đại (**UNIQLO L
 | **🔐 JWT Authentication (HS256)** | Cấp và xác thực chuẩn RFC 7519 `HMAC-SHA256` JWT qua `JwtTokenProvider` & `JwtAuthenticationFilter` (hỗ trợ cả `Authorization: Bearer <token>` ở `POST /api/v1/auth/login`, `GET /api/v1/auth/me` lẫn HttpOnly cookie `UTE_JWT` đồng bộ khi đăng nhập web). |
 | **🤖 AI Sentiment Analysis** | Tích hợp dịch vụ phân tích cảm xúc đánh giá (Tích cực / Trung lập / Tiêu cực + điểm tin cậy) hiển thị nhãn cảm xúc trên bình luận và thống kê trên Admin Dashboard. |
 | **🔔 WebSocket STOMP Realtime** | Đẩy thông báo chuông & popup Toast tức thì cho Khách hàng, Shop, Admin và Shipper mỗi khi có đơn mới, đổi trạng thái, phân công giao hàng, yêu cầu hủy hoặc duyệt đổi trả. |
+| **💬 Chatbox hỗ trợ (AI + Nhân viên)** | Bong bóng chat ở mọi trang. Tab **Trợ lý AI** tư vấn theo sản phẩm, voucher, phí ship, chính sách và đơn của chính khách; có `ANTHROPIC_API_KEY` thì dùng Claude, không có hoặc gọi lỗi thì trả lời từ dữ liệu của shop. Tab **Nhân viên** nhắn trực tiếp với Admin/Manager, trả lời tại `/admin/chat`, cập nhật tức thì qua WebSocket. |
 | **💳 VNPAY Payment Gateway** | Tích hợp cổng thanh toán trực tuyến có xác thực chữ ký HMAC-SHA, chống cộng tiền trùng (idempotent callback), hoàn tiền tự động vào Ví nếu đơn bị hủy trong lúc thanh toán. |
 | **⏱️ Scheduled Automation** | 3 tác vụ nền tự động: hủy đơn online chưa thanh toán sau 30p (`UnpaidOrderScheduler`), duyệt yêu cầu hủy quá hạn 48h (`CancelRequestTimeoutScheduler`), dọn tài khoản chưa xác thực OTP (`UnverifiedAccountScheduler`). |
 | **☁️ Cloud-Native Deployment** | Đóng gói multi-stage `Dockerfile`, chạy thực tế trên **Render + TiDB Cloud (MySQL-compatible)**, gửi OTP qua **Brevo Transactional Email API** và endpoint `/health` giữ server thức 24/7. |
@@ -173,7 +174,7 @@ flowchart LR
 ```
 
 <details>
-<summary><b>📂 Xem cấu trúc thư mục mã nguồn (250 lớp Java · 93 bài test tự động)</b></summary>
+<summary><b>📂 Xem cấu trúc thư mục mã nguồn (250 lớp Java · 103 bài test tự động)</b></summary>
 
 ```text
 utecommerce/
@@ -200,7 +201,7 @@ utecommerce/
     │       ├── application.yml            # Cấu hình mặc định + biến môi trường production
     │       ├── static/                    # css/style.css, js/main.js, js/catalog-detail.js
     │       └── templates/                 # layout/, fragments/, client/, account/, vendor/, shipper/, admin/
-    └── test/java/com/utecommerce/         # 93 Unit & Integration Tests (H2 in-memory, MockMvc, Spring Security)
+    └── test/java/com/utecommerce/         # 103 Unit & Integration Tests (H2 in-memory, MockMvc, Spring Security)
 ```
 
 </details>
@@ -235,7 +236,7 @@ cp application-secret.example.yml application-secret.yml
 Copy-Item application-secret.example.yml application-secret.yml
 ```
 
-Mở `application-secret.yml` và điền thông tin kết nối cục bộ (MySQL password, Cloudinary, Brevo/Gmail nếu test gửi mail thật). **Tuyệt đối không commit hoặc chia sẻ công khai file `application-secret.yml`.** Khi deploy lên Render, các giá trị được nạp an toàn qua Environment Variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CLOUDINARY_*`, `BREVO_API_KEY`, `VNPAY_*`).
+Mở `application-secret.yml` và điền thông tin kết nối cục bộ (MySQL password, Cloudinary, Brevo/Gmail nếu test gửi mail thật). **Tuyệt đối không commit hoặc chia sẻ công khai file `application-secret.yml`.** Khi deploy lên Render, các giá trị được nạp an toàn qua Environment Variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CLOUDINARY_*`, `BREVO_API_KEY`, `VNPAY_*`, `ANTHROPIC_API_KEY` cho chatbox AI, có thể bỏ trống).
 
 ### Bước 3: Khởi chạy ứng dụng
 ```bash
@@ -245,12 +246,12 @@ Hoặc mở dự án bằng **IntelliJ IDEA** và chạy class `com.utecommerce.
 
 Truy cập ứng dụng tại: **http://localhost:8080**
 
-### Bước 4: Chạy toàn bộ bộ kiểm thử tự động (93 Tests)
+### Bước 4: Chạy toàn bộ bộ kiểm thử tự động (103 Tests)
 Bộ test dùng profile `test` (H2 in-memory), không cần MySQL chạy sẵn:
 ```bash
 ./mvnw clean test
 ```
-Kết quả chuẩn: **`Tests run: 93, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
+Kết quả chuẩn: **`Tests run: 103, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
 
 ---
 
