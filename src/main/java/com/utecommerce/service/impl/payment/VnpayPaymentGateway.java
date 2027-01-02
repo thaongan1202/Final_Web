@@ -38,8 +38,8 @@ public class VnpayPaymentGateway implements PaymentGateway {
             @Value("${payment.vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}") String payUrl,
             @Value("${payment.vnpay.return-url:http://localhost:8080/payment/vnpay-return}") String returnUrl,
             Clock clock) {
-        this.tmnCode = tmnCode;
-        this.hashSecret = hashSecret;
+        this.tmnCode = tmnCode.strip();
+        this.hashSecret = hashSecret.strip();
         this.payUrl = payUrl;
         this.returnUrl = returnUrl;
         this.clock = clock;
