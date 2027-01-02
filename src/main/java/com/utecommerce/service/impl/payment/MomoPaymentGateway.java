@@ -12,6 +12,7 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.math.BigDecimal;
 import java.time.Duration;
@@ -55,9 +56,10 @@ public class MomoPaymentGateway implements PaymentGateway {
             @Value("${payment.momo.endpoint:https://test-payment.momo.vn/v2/gateway/api/create}") String endpoint,
             @Value("${payment.momo.redirect-url:http://localhost:8080/payment/momo-return}") String redirectUrl,
             @Value("${payment.momo.ipn-url:http://localhost:8080/api/v1/payments/momo-ipn}") String ipnUrl) {
-        this.partnerCode = partnerCode;
-        this.accessKey = accessKey;
-        this.secretKey = secretKey;
+        // Khóa dán vào Render dễ dính khoảng trắng hoặc xuống dòng, làm MoMo báo sai chữ ký
+        this.partnerCode = partnerCode.strip();
+        this.accessKey = accessKey.strip();
+        this.secretKey = secretKey.strip();
         this.endpoint = endpoint;
         this.redirectUrl = redirectUrl;
         this.ipnUrl = ipnUrl;
@@ -106,6 +108,12 @@ public class MomoPaymentGateway implements PaymentGateway {
                     .retrieve()
                     .body(new ParameterizedTypeReference<>() {
                     });
+        } catch (RestClientResponseException ex) {
+            // MoMo trả lời nhưng từ chối (4xx/5xx), ví dụ 11007 là sai khóa; khác với lỗi mất kết nối bên dưới
+            log.error("MoMo rejected ref={}: HTTP {} body={}", transactionRef,
+                    ex.getStatusCode().value(), ex.getResponseBodyAsString());
+            throw BusinessException.badRequest(
+                    "MoMo từ chối tạo giao dịch, vui lòng thử lại hoặc chọn cách thanh toán khác.");
         } catch (RestClientException ex) {
             log.error("MoMo create payment failed for ref={}", transactionRef, ex);
             throw BusinessException.badRequest("Không kết nối được MoMo, vui lòng thử lại sau.");
