@@ -19,6 +19,7 @@ public class ProductVariantDTO {
     private String sku;
     private String size;
     private String color;
+    private String imageUrl;
     private BigDecimal price;
     private Integer stockQuantity;
     private Boolean active;

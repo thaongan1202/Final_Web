@@ -101,6 +101,34 @@
                                 <option th:each="bt : ${bannerThemes}" th:value="${bt.name()}" th:text="${bt.displayName}"></option>
                             </select>
                         </div>
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-semibold mb-0">
+                                    Sản phẩm chạy Slide sự kiện (<span id="selectedPromoProdCount" th:text="${promotionForm.featuredProductIds != null ? promotionForm.featuredProductIds.size() : 0}">0</span>)
+                                </label>
+                                <span class="text-muted" style="font-size: 0.72rem;">Hiển thị full-screen trên Hero</span>
+                            </div>
+                            <input type="search" id="promoProdSearchInput" class="form-control form-control-sm mb-1"
+                                   placeholder="Lọc nhanh tên sản phẩm...">
+                            <div id="promoProdPickerList" class="border rounded-3 bg-light p-2" style="max-height: 210px; overflow-y: auto;">
+                                <label th:each="sp : ${selectableProducts}"
+                                       class="d-flex align-items-center gap-2 py-1 px-1 rounded-2 promo-prod-option"
+                                       th:attr="data-prod-name=${sp.name != null ? #strings.toLowerCase(sp.name) : ''}"
+                                       style="cursor: pointer;">
+                                    <input class="form-check-input mt-0 promo-prod-checkbox" type="checkbox"
+                                           name="featuredProductIds"
+                                           th:value="${sp.id}"
+                                           th:checked="${promotionForm.featuredProductIds != null and promotionForm.featuredProductIds.contains(sp.id)}">
+                                    <img th:src="${sp.images != null and !sp.images.isEmpty() ? sp.images[0].secureUrl : 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=120'}"
+                                         alt="" class="rounded-2 object-fit-cover flex-shrink-0 border" width="32" height="32">
+                                    <span class="small lh-sm text-truncate flex-grow-1">
+                                        <span class="fw-semibold text-dark d-block text-truncate" th:text="${sp.name}"></span>
+                                        <span class="text-muted" style="font-size: 0.72rem;"
+                                              th:text="${#numbers.formatDecimal(sp.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
                         <div class="form-check mb-2">
                             <input class="form-check-input" type="checkbox" th:field="*{featuredOnHome}" id="promoFeatured">
                             <label class="form-check-label small fw-semibold text-danger" for="promoFeatured">
@@ -173,6 +201,10 @@
                                     </span>
                                     <span th:unless="${p.featuredOnHome}" class="badge bg-light text-muted border mb-1">Chưa ghim</span>
                                     <div class="small text-muted" th:if="${p.bannerTheme != null}" th:text="${p.bannerTheme.name()}"></div>
+                                    <div class="mt-1" th:if="${p.featuredProducts != null and !p.featuredProducts.isEmpty()}">
+                                        <span class="badge bg-warning-subtle text-dark border"
+                                              th:text="${p.featuredProducts.size()} + ' SP sự kiện'">4 SP sự kiện</span>
+                                    </div>
                                 </td>
                                 <td>
                                     <span th:if="${p.active}" class="badge bg-success-subtle text-success">Đang bật</span>
@@ -212,6 +244,30 @@
             </div>
         </div>
     </div>
+    <script>
+        (function () {
+            const search = document.getElementById('promoProdSearchInput');
+            const options = document.querySelectorAll('.promo-prod-option');
+            const checkboxes = document.querySelectorAll('.promo-prod-checkbox');
+            const countEl = document.getElementById('selectedPromoProdCount');
+            function refreshCount() {
+                if (!countEl) return;
+                let n = 0;
+                checkboxes.forEach(function (cb) { if (cb.checked) n++; });
+                countEl.textContent = String(n);
+            }
+            checkboxes.forEach(function (cb) { cb.addEventListener('change', refreshCount); });
+            if (search) {
+                search.addEventListener('input', function () {
+                    const q = (search.value || '').trim().toLowerCase();
+                    options.forEach(function (opt) {
+                        const name = opt.getAttribute('data-prod-name') || '';
+                        opt.classList.toggle('d-none', q.length > 0 && !name.includes(q));
+                    });
+                });
+            }
+        })();
+    </script>
 </div>
 </body>
 </html>

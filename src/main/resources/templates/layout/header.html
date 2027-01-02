@@ -40,6 +40,9 @@
                         <a class="nav-link text-nowrap" th:href="@{/products}">Sản phẩm</a>
                     </li>
                     <li class="nav-item">
+                        <a class="nav-link text-nowrap" th:href="@{/collections}">Bộ sưu tập</a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link text-nowrap" th:href="@{/products/top}">Top 20</a>
                     </li>
                     <li class="nav-item">
@@ -272,6 +275,10 @@
                     <div class="col-lg-4 border-start ps-lg-4">
                         <div class="small fw-bold text-uppercase text-muted mb-2">Bộ sưu tập &amp; Sàn Đa Gian Hàng</div>
                         <div class="d-grid gap-2 small">
+                            <a th:href="@{/collections}" class="d-flex justify-content-between text-decoration-none text-dark fw-semibold py-1">
+                                <span><i class="bi bi-collection-play text-danger me-2"></i>Bộ sưu tập &amp; Styling Lookbook</span>
+                                <i class="bi bi-arrow-right"></i>
+                            </a>
                             <a th:href="@{/products/top(tab='bestselling')}" class="d-flex justify-content-between text-decoration-none text-dark fw-semibold py-1">
                                 <span><i class="bi bi-fire text-danger me-2"></i>Top 20 Bán chạy nhất</span>
                                 <i class="bi bi-arrow-right"></i>
@@ -281,7 +288,7 @@
                                 <i class="bi bi-arrow-right"></i>
                             </a>
                             <a th:href="@{/stores}" class="d-flex justify-content-between text-decoration-none text-dark fw-semibold py-1">
-                                <span><i class="bi bi-shop-window text-primary me-2"></i>Hệ thống Cửa hàng UTE Mall</span>
+                                <span><i class="bi bi-geo-alt-fill text-primary me-2"></i>Bản đồ &amp; Hệ thống Cửa hàng</span>
                                 <i class="bi bi-arrow-right"></i>
                             </a>
                             <a th:href="@{/vendor/register-store}" class="d-flex justify-content-between text-decoration-none text-danger fw-bold py-1">

@@ -2,7 +2,9 @@ package com.utecommerce.controller.admin;
 
 import com.utecommerce.common.exception.BusinessException;
 import com.utecommerce.dto.admin.PlatformPromotionRequest;
+import com.utecommerce.entity.Product;
 import com.utecommerce.entity.Promotion;
+import com.utecommerce.repository.ProductRepository;
 import com.utecommerce.service.AdminMarketplaceService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -20,6 +22,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.List;
+
 @Controller
 @RequestMapping("/admin/promotions")
 @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
@@ -27,6 +31,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 public class AdminPromotionController {
 
     private final AdminMarketplaceService marketplaceService;
+    private final ProductRepository productRepository;
 
     @GetMapping
     public String listPromotions(
@@ -36,14 +41,21 @@ public class AdminPromotionController {
             Model model) {
         Page<Promotion> promotionPage = marketplaceService.getPlatformPromotions(
                 PageRequest.of(Math.max(0, page), Math.max(1, Math.min(size, 50))));
+        List<Product> selectableProducts = productRepository.findByDeletedAtIsNullOrderByNameAsc().stream()
+                .filter(Product::isPubliclyVisible)
+                .toList();
 
         model.addAttribute("promotionPage", promotionPage);
+        model.addAttribute("selectableProducts", selectableProducts);
         model.addAttribute("discountTypes", Promotion.DiscountType.values());
         model.addAttribute("bannerThemes", Promotion.BannerTheme.values());
         model.addAttribute("now", java.time.LocalDateTime.now());
         if (editId != null) {
             try {
                 Promotion existing = marketplaceService.getPlatformPromotionById(editId);
+                List<Long> selectedProductIds = existing.getFeaturedProducts() == null
+                        ? List.of()
+                        : existing.getFeaturedProducts().stream().map(Product::getId).toList();
                 model.addAttribute("editingPromotionId", existing.getId());
                 model.addAttribute("promotionForm", PlatformPromotionRequest.builder()
                         .code(existing.getCode())
@@ -59,7 +71,8 @@ public class AdminPromotionController {
                         .active(existing.getActive())
                         .featuredOnHome(existing.getFeaturedOnHome())
                         .bannerSubtitle(existing.getBannerSubtitle())
-                        .bannerTheme(existing.getBannerTheme() != null ? existing.getBannerTheme() : Promotion.BannerTheme.RED)
+                        .bannerTheme(existing.getBannerTheme() != null ? existing.getBannerTheme() : Promotion.BannerTheme.NEW_YEAR_BLUSH)
+                        .featuredProductIds(selectedProductIds)
                         .build());
             } catch (BusinessException ex) {
                 model.addAttribute("errorMessage", ex.getMessage());
@@ -68,7 +81,7 @@ public class AdminPromotionController {
         if (!model.containsAttribute("promotionForm")) {
             model.addAttribute("promotionForm", new PlatformPromotionRequest());
         }
-        model.addAttribute("pageTitle", "Quản lý Khuyến mãi Toàn sàn & Freeship - Admin");
+        model.addAttribute("pageTitle", "Quản lý Khuyến mãi Toàn sàn & Banner Sự kiện - Admin");
         return "admin/promotions/index";
     }
 

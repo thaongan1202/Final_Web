@@ -222,8 +222,9 @@ public class ProfileController {
             redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu hiện tại không chính xác.");
             return "redirect:/profile";
         }
-        if (newPassword == null || newPassword.length() < 6) {
-            redirectAttributes.addFlashAttribute("errorMessage", "Mật khẩu mới phải có ít nhất 6 ký tự.");
+        if (newPassword == null || !newPassword.matches("^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9!\"#$%&'()*+,\\-./:;<=>?@\\[\\]^_`{|}~]{8,20}$")) {
+            redirectAttributes.addFlashAttribute("errorMessage",
+                    "Mật khẩu mới phải từ 8 đến 20 ký tự, gồm cả chữ cái và chữ số (không chứa khoảng trắng).");
             return "redirect:/profile";
         }
         if (!newPassword.equals(confirmPassword)) {

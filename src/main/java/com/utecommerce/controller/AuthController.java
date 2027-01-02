@@ -63,6 +63,10 @@ public class AuthController {
             RedirectAttributes redirectAttributes
     ) {
         if (bindingResult.hasErrors()) {
+            String firstError = bindingResult.getAllErrors().isEmpty()
+                    ? "Thông tin đăng ký chưa hợp lệ, vui lòng kiểm tra lại."
+                    : bindingResult.getAllErrors().get(0).getDefaultMessage();
+            model.addAttribute("errorMessage", firstError);
             model.addAttribute("pageTitle", "Đăng ký tài khoản - UTECommerce");
             return "client/register";
         }
@@ -151,8 +155,8 @@ public class AuthController {
         model.addAttribute("pageTitle", "Quên mật khẩu - UTECommerce");
         model.addAttribute("email", email.trim());
         model.addAttribute("otpSent", true);
-        if (newPassword.length() < 6) {
-            model.addAttribute("errorMessage", "Mật khẩu mới phải có ít nhất 6 ký tự.");
+        if (!isStrongPassword(newPassword)) {
+            model.addAttribute("errorMessage", "Mật khẩu mới phải từ 8 đến 20 ký tự, gồm cả chữ cái và chữ số (không chứa khoảng trắng).");
         } else if (!newPassword.equals(confirmPassword)) {
             model.addAttribute("errorMessage", "Mật khẩu xác nhận không khớp.");
         } else if (accountIdentityService.resetPassword(email, otp, newPassword)) {
@@ -162,5 +166,10 @@ public class AuthController {
             model.addAttribute("errorMessage", "OTP không đúng, đã hết hạn hoặc đã vượt quá số lần thử.");
         }
         return "client/forgot-password";
+    }
+
+    private boolean isStrongPassword(String password) {
+        return password != null
+                && password.matches("^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9!\"#$%&'()*+,\\-./:;<=>?@\\[\\]^_`{|}~]{8,20}$");
     }
 }

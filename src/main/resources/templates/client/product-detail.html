@@ -31,22 +31,26 @@
                          class="img-fluid w-100"
                          style="height: 460px; object-fit: cover;"
                          th:alt="${product.name}">
-                    <span class="ute-discount-badge position-absolute top-0 start-0 m-3 fs-6"
-                          th:if="${product.discountPercent != null and product.discountPercent > 0}"
+                    <span id="imageDiscountBadge" class="ute-discount-badge position-absolute top-0 start-0 m-3 fs-6"
+                          th:classappend="${product.discountPercent == null or product.discountPercent <= 0} ? 'd-none'"
                           th:text="'-' + ${product.discountPercent} + '%'"></span>
                     <span class="ute-zoom-pill"><i class="bi bi-zoom-in me-1"></i>Phóng to</span>
                 </div>
 
-                <!-- Gallery Thumbnails -->
-                <div class="d-flex gap-2 flex-wrap" th:if="${product.images != null and product.images.size() > 1}">
+                <!-- Deduplicated Gallery Thumbnails (Each Color Once + Extra Angles) -->
+                <div class="d-flex gap-2 flex-wrap"
+                     th:if="${product.galleryThumbnails != null and product.galleryThumbnails.size() > 1}">
                     <button type="button"
-                            class="btn p-0 border rounded-3 overflow-hidden gallery-thumb-btn"
-                            th:each="img, stat : ${product.images}"
+                            class="btn p-0 border rounded-3 overflow-hidden position-relative gallery-thumb-btn"
+                            th:each="thumb, stat : ${product.galleryThumbnails}"
                             th:classappend="${stat.index == 0} ? 'border-primary border-2' : ''"
-                            th:attr="data-image-url=${img.secureUrl}, data-alt=${img.altText != null ? img.altText : product.name}">
-                        <img th:src="${img.secureUrl}"
-                             th:alt="${img.altText != null ? img.altText : product.name}"
-                             style="width: 76px; height: 76px; object-fit: cover;">
+                            th:attr="data-image-url=${thumb.imageUrl}, data-alt=${thumb.altText}, data-color=${thumb.colorLabel != null ? thumb.colorLabel : ''}, title=${thumb.colorLabel != null ? 'Màu ' + thumb.colorLabel : thumb.altText}">
+                        <img th:src="${thumb.imageUrl}"
+                             th:alt="${thumb.altText}"
+                             style="width: 74px; height: 74px; object-fit: cover;">
+                        <span th:if="${thumb.colorLabel != null}"
+                              class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-75 text-white text-truncate px-1"
+                              style="font-size: 0.62rem;" th:text="${thumb.colorLabel}"></span>
                     </button>
                 </div>
             </div>
@@ -59,7 +63,7 @@
                        class="badge rounded-pill bg-dark text-white px-3 py-2 text-decoration-none d-inline-flex align-items-center gap-1">
                         <i class="bi bi-shop text-warning"></i>
                         <span>Cửa hàng: <strong th:text="${productStore.name}">UTE Official Store</strong></span>
-                        <span th:if="${productStore.ratingAvg != null}" class="text-warning ms-1"
+                        <span th:if="${productStore.ratingAvg != null and productStore.ratingAvg > 0}" class="text-warning ms-1"
                               th:text="'· ' + ${#numbers.formatDecimal(productStore.ratingAvg, 1, 1)} + '★'"></span>
                     </a>
                     <span class="badge rounded-pill bg-light text-dark border px-3 py-2" th:text="${product.categoryName} ?: 'Thời trang'"></span>
@@ -88,7 +92,7 @@
                            class="bi"
                            th:classappend="${reviewData.averageRating >= i} ? 'bi-star-fill' : (${reviewData.averageRating >= i - 0.5} ? 'bi-star-half' : 'bi-star')"></i>
                         <a href="#reviews" class="text-dark fw-semibold text-decoration-none ms-1"
-                           th:text="${#numbers.formatDecimal(reviewData.averageRating, 1, 1)} + ' (' + ${reviewData.totalReviews} + ' đánh giá)'"></a>
+                           th:text="${reviewData.totalReviews > 0 ? #numbers.formatDecimal(reviewData.averageRating, 1, 1) + ' (' + reviewData.totalReviews + ' đánh giá)' : 'Chưa có đánh giá'}"></a>
                     </span>
                     <span class="text-muted" th:if="${reviewData != null}">•</span>
                     <span id="variantStockBadge"
@@ -104,11 +108,13 @@
                     <div class="d-flex flex-wrap align-items-baseline gap-3">
                         <span id="variantPriceDisplay" class="ute-price-text fs-2"
                               th:text="${#numbers.formatDecimal(product.basePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
-                        <span class="text-muted text-decoration-line-through fs-5"
-                              th:if="${product.originalPrice != null and product.originalPrice > product.basePrice}"
+                        <span id="variantOriginalPrice" class="text-muted text-decoration-line-through fs-5"
+                              th:if="${product.originalPrice != null}"
+                              th:attr="data-original-price=${product.originalPrice}"
+                              th:classappend="${product.originalPrice <= product.basePrice} ? 'd-none'"
                               th:text="${#numbers.formatDecimal(product.originalPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
-                        <span class="ute-discount-badge"
-                              th:if="${product.discountPercent != null and product.discountPercent > 0}"
+                        <span id="variantDiscountBadge" class="ute-discount-badge"
+                              th:classappend="${product.discountPercent == null or product.discountPercent <= 0} ? 'd-none'"
                               th:text="'Tiết kiệm ' + ${product.discountPercent} + '%'"></span>
                     </div>
                 </div>
@@ -120,7 +126,7 @@
                 <div id="variantDataContainer" class="d-none">
                     <div class="variant-data-item"
                          th:each="v : ${product.variants}"
-                         th:attr="data-id=${v.id}, data-sku=${v.sku}, data-size=${v.size}, data-color=${v.color}, data-price=${v.price}, data-stock=${v.stockQuantity}">
+                         th:attr="data-id=${v.id}, data-sku=${v.sku}, data-size=${v.size}, data-color=${v.color}, data-image=${v.imageUrl != null ? v.imageUrl : ''}, data-price=${v.price}, data-stock=${v.stockQuantity}">
                     </div>
                 </div>
 
@@ -144,7 +150,9 @@
 
                 <!-- Chọn Màu Sắc -->
                 <div class="mb-4" th:if="${product.availableColors != null and !product.availableColors.isEmpty()}">
-                    <label class="form-label fw-bold small text-dark mb-2">Màu sắc:</label>
+                    <label class="form-label fw-bold small text-dark mb-2">
+                        Màu sắc: <span id="selectedColorLabel" class="text-primary fw-semibold" th:text="${product.availableColors[0]}"></span>
+                    </label>
                     <div class="d-flex flex-wrap gap-2" id="colorButtons">
                         <button type="button"
                                 class="btn btn-outline-secondary btn-sm color-option-btn d-inline-flex align-items-center gap-2"
@@ -257,7 +265,7 @@
                     <div class="col-4">
                         <div class="small text-muted">Đánh giá Shop</div>
                         <div class="fw-bold fs-5 text-dark">
-                            <span th:text="${#numbers.formatDecimal(productStore.ratingAvg != null ? productStore.ratingAvg : 4.8, 1, 1)}">4.8</span>
+                            <span th:text="${productStore.ratingAvg != null and productStore.ratingAvg > 0 ? #numbers.formatDecimal(productStore.ratingAvg, 1, 1) : 'Chưa có đánh giá'}">4.8</span>
                             <i class="bi bi-star-fill text-warning small"></i>
                         </div>
                     </div>
@@ -394,7 +402,7 @@
     </div>
 
     <!-- Vanilla JS cho Gallery & Variant Picker -->
-    <script th:src="@{/js/catalog-detail.js}"></script>
+    <script th:src="@{/js/catalog-detail.js(v='20270102a')}"></script>
 </div>
 </body>
 </html>

@@ -31,9 +31,11 @@ import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -377,6 +379,10 @@ public class ProductServiceImpl implements ProductService {
 
         List<ProductVariantDTO> variantDTOs = sourceVariants.stream()
                 .filter(v -> !publicOnlyVariants || Boolean.TRUE.equals(v.getActive()))
+                .sorted(Comparator
+                        .comparingInt((ProductVariant v) -> sizeSortOrder(v.getSize()))
+                        .thenComparing(v -> v.getColor() != null ? v.getColor() : "")
+                        .thenComparing(v -> v.getId() != null ? v.getId() : Long.MAX_VALUE))
                 .map(v -> ProductVariantDTO.builder()
                         .id(v.getId())
                         .productId(product.getId())
@@ -385,6 +391,7 @@ public class ProductServiceImpl implements ProductService {
                         .sku(v.getSku())
                         .size(v.getSize())
                         .color(v.getColor())
+                        .imageUrl(v.getImageUrl())
                         .price(v.getPrice())
                         .stockQuantity(v.getStockQuantity())
                         .active(v.getActive())
@@ -394,6 +401,10 @@ public class ProductServiceImpl implements ProductService {
 
         List<ProductVariant> activeVariants = sourceVariants.stream()
                 .filter(v -> Boolean.TRUE.equals(v.getActive()))
+                .sorted(Comparator
+                        .comparingInt((ProductVariant v) -> sizeSortOrder(v.getSize()))
+                        .thenComparing(v -> v.getColor() != null ? v.getColor() : "")
+                        .thenComparing(v -> v.getId() != null ? v.getId() : Long.MAX_VALUE))
                 .collect(Collectors.toList());
 
         int totalStock = activeVariants.stream()
@@ -402,6 +413,7 @@ public class ProductServiceImpl implements ProductService {
 
         Set<String> sizes = new LinkedHashSet<>();
         Set<String> colors = new LinkedHashSet<>();
+        Map<String, String> colorImages = new LinkedHashMap<>();
         BigDecimal minPrice = null;
         BigDecimal maxPrice = null;
 
@@ -411,10 +423,42 @@ public class ProductServiceImpl implements ProductService {
             }
             if (v.getColor() != null && !v.getColor().isBlank()) {
                 colors.add(v.getColor());
+                if (v.getImageUrl() != null && !v.getImageUrl().isBlank()) {
+                    colorImages.putIfAbsent(v.getColor(), v.getImageUrl());
+                }
             }
             if (v.getPrice() != null) {
                 minPrice = (minPrice == null || v.getPrice().compareTo(minPrice) < 0) ? v.getPrice() : minPrice;
                 maxPrice = (maxPrice == null || v.getPrice().compareTo(maxPrice) > 0) ? v.getPrice() : maxPrice;
+            }
+        }
+        if (primaryImg != null) {
+            for (String c : colors) {
+                colorImages.putIfAbsent(c, primaryImg);
+            }
+        }
+
+        // Deduplicated gallery thumbnails (strip ?query so w=700 vs w=800&q=85 never duplicate!)
+        List<ProductDTO.GalleryThumb> galleryThumbnails = new java.util.ArrayList<>();
+        Set<String> seenBaseUrls = new LinkedHashSet<>();
+        for (Map.Entry<String, String> entry : colorImages.entrySet()) {
+            String url = entry.getValue();
+            if (url != null && !url.isBlank() && seenBaseUrls.add(normalizeImageKey(url))) {
+                galleryThumbnails.add(new ProductDTO.GalleryThumb(
+                        url,
+                        product.getName() + " - " + entry.getKey(),
+                        entry.getKey()
+                ));
+            }
+        }
+        for (ProductImageDTO img : imageDTOs) {
+            String url = img.getSecureUrl();
+            if (url != null && !url.isBlank() && seenBaseUrls.add(normalizeImageKey(url))) {
+                galleryThumbnails.add(new ProductDTO.GalleryThumb(
+                        url,
+                        img.getAltText() != null ? img.getAltText() : product.getName(),
+                        null
+                ));
             }
         }
 
@@ -455,6 +499,8 @@ public class ProductServiceImpl implements ProductService {
                 .images(imageDTOs)
                 .availableSizes(List.copyOf(sizes))
                 .availableColors(List.copyOf(colors))
+                .colorImages(colorImages)
+                .galleryThumbnails(galleryThumbnails)
                 .totalStock(totalStock)
                 .variantCount(sourceVariants.size())
                 .inStock(totalStock > 0)
@@ -462,6 +508,34 @@ public class ProductServiceImpl implements ProductService {
                 .maxPrice(maxPrice)
                 .discountPercent(discountPercent)
                 .build();
+    }
+
+    private int sizeSortOrder(String size) {
+        if (size == null || size.isBlank()) return 999;
+        String s = size.trim().toUpperCase(Locale.ROOT);
+        return switch (s) {
+            case "XXS" -> 1;
+            case "XS" -> 2;
+            case "S" -> 3;
+            case "M" -> 4;
+            case "L" -> 5;
+            case "XL" -> 6;
+            case "XXL", "2XL" -> 7;
+            case "3XL" -> 8;
+            case "FREESIZE", "ONE SIZE" -> 500;
+            default -> {
+                try {
+                    yield 100 + Integer.parseInt(s);
+                } catch (NumberFormatException ignored) {
+                    yield 600;
+                }
+            }
+        };
+    }
+
+    private String normalizeImageKey(String url) {
+        int q = url.indexOf('?');
+        return (q > 0 ? url.substring(0, q) : url).trim().toLowerCase(Locale.ROOT);
     }
 
     private String trimToNull(String value) {

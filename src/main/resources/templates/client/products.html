@@ -131,7 +131,10 @@
                                 <button type="button"
                                         class="uq-swatch-dot"
                                         th:each="col : ${prod.availableColors}"
-                                        th:attr="data-swatch-color=${col}, title=${col}, aria-label=${col}">
+                                        th:data-swatch-color="${col}"
+                                        th:data-swatch-image="${prod.colorImages != null ? prod.colorImages.get(col) : ''}"
+                                        th:title="${col}"
+                                        th:attr="aria-label=${col}">
                                 </button>
                                 <span class="uq-swatch-label" th:text="${prod.availableColors[0]}"></span>
                             </div>

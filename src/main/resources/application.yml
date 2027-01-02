@@ -20,6 +20,7 @@ spring:
 
   # JPA & Hibernate
   jpa:
+    database-platform: ${HIBERNATE_DIALECT:com.utecommerce.config.TiDBCompatibleMySQLDialect}
     hibernate:
       ddl-auto: update
     show-sql: ${JPA_SHOW_SQL:false}

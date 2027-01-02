@@ -32,18 +32,51 @@
         <div class="col-lg-7">
             <!-- Địa chỉ nhận hàng -->
             <div class="ute-detail-shell p-4 mb-4">
-                <h5 class="fw-bold mb-3"><i class="bi bi-geo-alt me-2 text-danger"></i>Thông tin nhận hàng</h5>
-                <div class="mb-3" th:if="${!#lists.isEmpty(addresses)}">
-                    <label class="form-label small fw-semibold" for="savedAddress">Chọn nhanh từ sổ địa chỉ đã lưu</label>
-                    <select id="savedAddress" class="form-select">
-                        <option value="">Nhập địa chỉ khác</option>
-                        <option th:each="a : ${addresses}" th:value="${a.id}"
-                                th:attr="data-name=${a.recipientName}, data-phone=${a.phone}, data-address=${a.fullAddress}"
-                                th:selected="${a.fullAddress == checkoutForm.shippingAddress and a.recipientName == checkoutForm.recipientName}"
-                                th:text="${a.recipientName + ' - ' + a.phone + ' - ' + a.fullAddress}"></option>
-                    </select>
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <h5 class="fw-bold mb-0"><i class="bi bi-geo-alt me-2 text-danger"></i>Thông tin nhận hàng</h5>
+                    <a th:href="@{/profile}" class="small text-decoration-none fw-semibold">
+                        <i class="bi bi-journal-bookmark me-1"></i>Quản lý sổ địa chỉ
+                    </a>
                 </div>
-                <div class="row g-3">
+
+                <!-- Danh sách địa chỉ đã lưu dạng thẻ chọn hiện đại -->
+                <div th:if="${!#lists.isEmpty(addresses)}" class="mb-3" id="savedAddressCards">
+                    <label class="ute-choice-card" th:each="a, st : ${addresses}" th:for="${'addrCard-' + a.id}">
+                        <input class="form-check-input mt-0 flex-shrink-0 js-address-radio" type="radio"
+                               name="selectedAddressOption"
+                               th:id="${'addrCard-' + a.id}"
+                               th:value="${a.id}"
+                               th:attr="data-name=${a.recipientName}, data-phone=${a.phone}, data-address=${a.fullAddress}"
+                               th:checked="${a.fullAddress == checkoutForm.shippingAddress and a.recipientName == checkoutForm.recipientName}">
+                        <span class="ute-choice-icon"><i class="bi bi-geo-alt-fill"></i></span>
+                        <span class="flex-grow-1">
+                            <span class="fw-bold text-dark d-flex flex-wrap align-items-center gap-2">
+                                <span th:text="${a.recipientName}"></span>
+                                <span class="text-muted fw-normal small" th:text="${a.phone}"></span>
+                                <span th:if="${a.isDefault}" class="badge bg-dark text-white rounded-pill" style="font-size: 0.68rem;">Mặc định</span>
+                            </span>
+                            <small class="text-secondary d-block mt-1" th:text="${a.fullAddress}"></small>
+                        </span>
+                    </label>
+
+                    <label class="ute-choice-card border-dashed" for="addrOtherRadio">
+                        <input class="form-check-input mt-0 flex-shrink-0 js-address-radio" type="radio"
+                               name="selectedAddressOption" id="addrOtherRadio" value="OTHER">
+                        <span class="ute-choice-icon"><i class="bi bi-plus-lg"></i></span>
+                        <span class="flex-grow-1">
+                            <span class="fw-bold d-block text-dark">Thêm / Nhập địa chỉ nhận hàng mới</span>
+                            <small class="text-muted">Giao đến địa chỉ khác với sổ địa chỉ đã lưu</small>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Thông báo nếu tài khoản chưa có địa chỉ lưu sẵn -->
+                <div th:if="${#lists.isEmpty(addresses)}" class="alert alert-light border rounded-3 small mb-3 d-flex align-items-center gap-2">
+                    <i class="bi bi-info-circle text-primary"></i>
+                    <span>Bạn chưa có địa chỉ nhận hàng lưu sẵn. Vui lòng nhập thông tin giao hàng bên dưới.</span>
+                </div>
+
+                <div class="row g-3" id="customAddressFields">
                     <div class="col-md-6">
                         <label class="form-label small fw-semibold" for="recipientName">Người nhận *</label>
                         <input type="text" th:field="*{recipientName}" class="form-control" th:errorclass="is-invalid" maxlength="100" required>
@@ -60,30 +93,64 @@
                                placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành phố">
                         <div class="invalid-feedback" th:errors="*{shippingAddress}"></div>
                     </div>
-                    <div class="col-12">
-                        <label class="form-label small fw-semibold" for="note">Ghi chú cho Shop / Shipper (không bắt buộc)</label>
-                        <input type="text" th:field="*{note}" class="form-control" th:errorclass="is-invalid" maxlength="500" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao...">
-                        <div class="invalid-feedback" th:errors="*{note}"></div>
-                    </div>
+                </div>
+
+                <div class="mt-3">
+                    <label class="form-label small fw-semibold" for="note">Ghi chú cho Shop / Shipper (không bắt buộc)</label>
+                    <input type="text" th:field="*{note}" class="form-control" th:errorclass="is-invalid" maxlength="500" placeholder="Ví dụ: Giao giờ hành chính, gọi trước khi giao...">
+                    <div class="invalid-feedback" th:errors="*{note}"></div>
                 </div>
             </div>
 
-            <!-- Nhà vận chuyển (Selectable Cards) -->
+            <!-- Hình thức giao hàng & Nhà vận chuyển (Click & Collect 0đ + Shipping Carriers) -->
             <div class="ute-detail-shell p-4 mb-4">
-                <h5 class="fw-bold mb-3"><i class="bi bi-truck me-2 text-danger"></i>Đơn vị vận chuyển</h5>
-                <label class="ute-choice-card" th:each="c : ${carriers}" th:for="${'carrier' + c.id}">
-                    <input class="form-check-input mt-0 js-recalculate flex-shrink-0" type="radio" name="carrierId" required
-                           th:id="${'carrier' + c.id}" th:value="${c.id}" th:checked="${c.id == quote.carrierId}">
-                    <span class="ute-choice-icon"><i class="bi bi-truck"></i></span>
-                    <span class="flex-grow-1">
-                        <span class="fw-bold d-block text-dark" th:text="${c.name}"></span>
-                        <small class="text-muted" th:if="${c.estimatedDays != null}" th:text="${'Dự kiến giao khoảng ' + c.estimatedDays + ' ngày'}"></small>
-                    </span>
-                    <span class="fw-bold text-dark text-nowrap" th:text="${@orderUi.money(c.baseFee)}"></span>
-                </label>
+                <h5 class="fw-bold mb-3"><i class="bi bi-truck me-2 text-danger"></i>Phương thức giao / nhận hàng</h5>
+
+                <!-- Click & Collect — Nhận trực tiếp tại cửa hàng (0đ ship) -->
+                <div class="mb-3" th:if="${clickCollectEligible}">
+                    <label class="ute-choice-card border-success-subtle" for="pickupAtStoreCheckbox">
+                        <input class="form-check-input mt-0 js-recalculate flex-shrink-0" type="checkbox"
+                               id="pickupAtStoreCheckbox" name="pickupAtStore" value="true"
+                               th:checked="${quote.pickupAtStore}">
+                        <span class="ute-choice-icon bg-success-subtle text-success"><i class="bi bi-shop-window"></i></span>
+                        <span class="flex-grow-1">
+                            <span class="fw-bold d-flex flex-wrap align-items-center gap-2 text-dark">
+                                <span>Nhận hàng tại cửa hàng (Click &amp; Collect)</span>
+                                <span class="badge bg-success text-white rounded-pill" style="font-size: 0.7rem;">Miễn phí ship 0đ</span>
+                            </span>
+                            <small class="text-muted d-block mt-1">
+                                Đến trực tiếp cửa hàng nhận đơn, thử size và được hỗ trợ đổi/sửa đồ tại quầy.
+                            </small>
+                            <small class="text-dark fw-semibold d-block mt-1" th:each="cs : ${cartStores}">
+                                <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                                <span th:text="${cs.name}"></span>
+                                <span th:if="${cs.address != null}" th:text="' — ' + ${cs.address}"></span>
+                                <span class="text-muted fw-normal" th:if="${cs.openingHours != null}" th:text="' (' + ${cs.openingHours} + ')'"></span>
+                            </small>
+                        </span>
+                        <span class="fw-bold text-success text-nowrap">0 đ</span>
+                    </label>
+                </div>
+
+                <div th:classappend="${quote.pickupAtStore} ? 'opacity-50' : ''">
+                    <div class="small fw-semibold text-muted mb-2" th:if="${clickCollectEligible}">
+                        Hoặc chọn giao hàng tận nơi qua đơn vị vận chuyển:
+                    </div>
+                    <label class="ute-choice-card" th:each="c : ${carriers}" th:for="${'carrier' + c.id}">
+                        <input class="form-check-input mt-0 js-recalculate flex-shrink-0 js-carrier-radio" type="radio" name="carrierId"
+                               th:required="${!quote.pickupAtStore}"
+                               th:id="${'carrier' + c.id}" th:value="${c.id}" th:checked="${c.id == quote.carrierId}">
+                        <span class="ute-choice-icon"><i class="bi bi-truck"></i></span>
+                        <span class="flex-grow-1">
+                            <span class="fw-bold d-block text-dark" th:text="${c.name}"></span>
+                            <small class="text-muted" th:if="${c.estimatedDays != null}" th:text="${'Dự kiến giao khoảng ' + c.estimatedDays + ' ngày'}"></small>
+                        </span>
+                        <span class="fw-bold text-dark text-nowrap" th:text="${@orderUi.money(c.baseFee)}"></span>
+                    </label>
+                </div>
                 <div class="text-danger small" th:if="${#lists.isEmpty(carriers)}">Hiện chưa có nhà vận chuyển nào hoạt động.</div>
                 <div class="text-danger small" th:if="${#fields.hasErrors('carrierId')}" th:errors="*{carrierId}"></div>
-                <small class="text-muted d-block mt-2" th:if="${quote.stores.size() > 1}">
+                <small class="text-muted d-block mt-2" th:if="${!quote.pickupAtStore and quote.stores.size() > 1}">
                     <i class="bi bi-info-circle me-1"></i>Phí tính riêng cho từng Shop vì mỗi Shop đóng gói một kiện hàng riêng.
                 </small>
             </div>
@@ -96,12 +163,12 @@
                            th:id="${'pay' + m}" th:value="${m}" th:checked="${available and m == checkoutForm.paymentMethod}"
                            th:disabled="${!available}">
                     <span class="ute-choice-icon">
-                        <i class="bi" th:classappend="${m == 'COD'} ? 'bi-cash-coin' : (${m == 'VNPAY'} ? 'bi-bank' : 'bi-wallet2')"></i>
+                        <i class="bi" th:classappend="${m.name() == 'COD'} ? 'bi-cash-coin' : (${m.name() == 'VNPAY'} ? 'bi-bank' : 'bi-wallet2')"></i>
                     </span>
                     <span class="flex-grow-1">
                         <span class="fw-bold d-block text-dark" th:text="${@orderUi.paymentMethod(m)}"></span>
-                        <small class="text-muted" th:if="${available and m == 'COD'}">Kiểm tra hàng rồi thanh toán tiền mặt cho Shipper</small>
-                        <small class="text-muted" th:if="${available and m != 'COD'}">Chuyển hướng an toàn qua cổng thanh toán trực tuyến</small>
+                        <small class="text-muted" th:if="${available and m.name() == 'COD'}">Kiểm tra hàng rồi thanh toán tiền mặt cho Shipper</small>
+                        <small class="text-muted" th:if="${available and m.name() != 'COD'}">Chuyển hướng an toàn qua cổng thanh toán trực tuyến</small>
                         <small class="text-muted" th:unless="${available}">(Chưa cấu hình cổng thanh toán)</small>
                     </span>
                 </label>
@@ -193,9 +260,20 @@
             const recalculate = document.getElementById('recalculateBtn');
             const voucherInput = document.getElementById('voucherCode');
             // Đổi nhà vận chuyển thì nhờ server tính lại, không tính tiền bằng JS
-            form.querySelectorAll('.js-recalculate').forEach(function (input) {
-                input.addEventListener('change', function () { form.requestSubmit(recalculate); });
+            const pickupCheckbox = document.getElementById('pickupAtStoreCheckbox');
+            form.querySelectorAll('.js-carrier-radio').forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    if (pickupCheckbox && pickupCheckbox.checked) {
+                        pickupCheckbox.checked = false;
+                    }
+                    form.requestSubmit(recalculate);
+                });
             });
+            if (pickupCheckbox) {
+                pickupCheckbox.addEventListener('change', function () {
+                    form.requestSubmit(recalculate);
+                });
+            }
             // Bấm 1 chạm trên chip mã giảm giá -> tự điền và tính lại
             form.querySelectorAll('.js-quick-voucher').forEach(function (btn) {
                 btn.addEventListener('click', function () {
@@ -209,14 +287,45 @@
             form.addEventListener('keydown', function (e) {
                 if (e.key === 'Enter' && e.target.tagName === 'INPUT') { e.preventDefault(); }
             });
-            const saved = document.getElementById('savedAddress');
-            if (saved) {
-                saved.addEventListener('change', function () {
-                    const data = saved.selectedOptions[0].dataset;
-                    document.getElementById('recipientName').value = data.name || '';
-                    document.getElementById('recipientPhone').value = data.phone || '';
-                    document.getElementById('shippingAddress').value = data.address || '';
+            const addrRadios = form.querySelectorAll('.js-address-radio');
+            const customFields = document.getElementById('customAddressFields');
+            const nameEl = document.getElementById('recipientName');
+            const phoneEl = document.getElementById('recipientPhone');
+            const addrEl = document.getElementById('shippingAddress');
+
+            function syncAddressMode(clearOnOther) {
+                if (!addrRadios.length || !customFields) return;
+                const checked = Array.from(addrRadios).find(function (r) { return r.checked; });
+                const hasInvalid = customFields.querySelector('.is-invalid') !== null;
+                if (!checked && !hasInvalid) {
+                    const otherRadio = document.getElementById('addrOtherRadio');
+                    if (otherRadio) otherRadio.checked = true;
+                }
+                const active = Array.from(addrRadios).find(function (r) { return r.checked; });
+                const isOther = !active || active.value === 'OTHER' || hasInvalid;
+                if (isOther) {
+                    customFields.classList.remove('d-none');
+                    if (clearOnOther && active && active.value === 'OTHER') {
+                        if (nameEl) nameEl.value = '';
+                        if (phoneEl) phoneEl.value = '';
+                        if (addrEl) addrEl.value = '';
+                        if (nameEl) nameEl.focus();
+                    }
+                } else {
+                    if (nameEl) nameEl.value = active.dataset.name || '';
+                    if (phoneEl) phoneEl.value = active.dataset.phone || '';
+                    if (addrEl) addrEl.value = active.dataset.address || '';
+                    customFields.classList.add('d-none');
+                }
+            }
+
+            if (addrRadios.length) {
+                addrRadios.forEach(function (radio) {
+                    radio.addEventListener('change', function () {
+                        syncAddressMode(radio.value === 'OTHER');
+                    });
                 });
+                syncAddressMode(false);
             }
         })();
     </script>

@@ -1,6 +1,7 @@
 package com.utecommerce.m4;
 
 import com.utecommerce.common.exception.BusinessException;
+import com.utecommerce.config.TiDBCompatibleMySQLDialect;
 import com.utecommerce.dto.admin.PlatformPromotionRequest;
 import com.utecommerce.dto.auth.RegisterRequest;
 import com.utecommerce.dto.order.CheckoutRequest;
@@ -14,6 +15,7 @@ import com.utecommerce.entity.OtpToken;
 import com.utecommerce.entity.OtpType;
 import com.utecommerce.entity.PaymentMethod;
 import com.utecommerce.entity.Product;
+import com.utecommerce.entity.ProductImage;
 import com.utecommerce.entity.ProductVariant;
 import com.utecommerce.entity.Promotion;
 import com.utecommerce.entity.Role;
@@ -23,6 +25,7 @@ import com.utecommerce.entity.StoreStatus;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.AddressRepository;
 import com.utecommerce.repository.OtpTokenRepository;
+import com.utecommerce.repository.ProductRepository;
 import com.utecommerce.repository.ProductVariantRepository;
 import com.utecommerce.repository.ShippingCarrierRepository;
 import com.utecommerce.repository.UserRepository;
@@ -82,6 +85,8 @@ class VendorAndCustomerFeaturesIntegrationTest {
     private AccountIdentityService accountIdentityService;
     @Autowired
     private OtpTokenRepository otpTokenRepository;
+    @Autowired
+    private ProductRepository productRepository;
     @Autowired
     private ProductVariantRepository productVariantRepository;
     @Autowired
@@ -852,5 +857,213 @@ class VendorAndCustomerFeaturesIntegrationTest {
         Product editedProduct = vendorService.getMyStoreProductById(testUser.getId(), created.getId());
         assertThat(editedProduct.getName()).isEqualTo("Áo Sơ Mi Đã Chỉnh Sửa " + uid);
         assertThat(editedProduct.getBasePrice()).isEqualByComparingTo("280000");
+    }
+
+    @Test
+    @DisplayName("FEAT-T12: TiDBCompatibleMySQLDialect avoids FOR UPDATE OF <alias> and GET /cart/add redirects safely")
+    void tidbDialectAndCartAddGetRedirect() throws Exception {
+        TiDBCompatibleMySQLDialect dialect = new TiDBCompatibleMySQLDialect();
+        assertThat(dialect.getForUpdateString("c1_0")).isEqualTo(" for update");
+        assertThat(dialect.getLockingSupport().getMetadata().getWriteRowLockStrategy())
+                .isEqualTo(org.hibernate.dialect.RowLockStrategy.NONE);
+
+        mockMvc.perform(get("/cart/add").with(user("user@utecommerce.com").roles("USER")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/cart"));
+    }
+
+    @Test
+    @DisplayName("FEAT-T13: Live password checklist renders on register/profile and backend enforces 8-20 chars + letters & digits")
+    void livePasswordChecklistAndStrongPasswordPolicy() throws Exception {
+        mockMvc.perform(get("/register"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-pwd-checklist")))
+                .andExpect(content().string(containsString("Từ 8 đến 20 ký tự")));
+
+        mockMvc.perform(get("/js/main.js"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("initPasswordChecklists")));
+
+        String uid = UUID.randomUUID().toString().substring(0, 8);
+        mockMvc.perform(post("/register")
+                        .with(csrf())
+                        .param("username", "weak_" + uid)
+                        .param("fullName", "Weak Password User")
+                        .param("email", "weak-" + uid + "@test.com")
+                        .param("phone", "0909111222")
+                        .param("password", "onlyletters")
+                        .param("confirmPassword", "onlyletters"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mật khẩu phải từ 8")));
+
+        assertThat(userRepository.findByEmail("weak-" + uid + "@test.com")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("FEAT-T14: Admin event-selected hero sale products render on homepage & color variants switch images")
+    void adminEventProductsHeroAndColorVariantImages() throws Exception {
+        String uid = UUID.randomUUID().toString().substring(0, 8);
+        Product heroProd = Product.builder()
+                .name("Sweat Half-Zip Event " + uid)
+                .slug("sweat-half-zip-event-" + uid)
+                .shortDescription("Form relaxed tối giản cho sự kiện năm mới")
+                .basePrice(new BigDecimal("500000"))
+                .originalPrice(new BigDecimal("650000"))
+                .status(Product.ProductStatus.ACTIVE)
+                .approved(true)
+                .isFeatured(true)
+                .soldCount(25)
+                .build();
+        heroProd.getVariants().add(ProductVariant.builder()
+                .product(heroProd)
+                .sku("EVT-PNK-" + uid)
+                .size("M")
+                .color("Hồng Pastel")
+                .imageUrl("https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800")
+                .price(new BigDecimal("500000"))
+                .stockQuantity(10)
+                .active(true)
+                .build());
+        heroProd.getVariants().add(ProductVariant.builder()
+                .product(heroProd)
+                .sku("EVT-BLK-" + uid)
+                .size("L")
+                .color("Đen")
+                .imageUrl("https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800")
+                .price(new BigDecimal("500000"))
+                .stockQuantity(10)
+                .active(true)
+                .build());
+        heroProd.getImages().add(ProductImage.builder()
+                .product(heroProd)
+                .secureUrl("https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=800")
+                .isPrimary(true)
+                .sortOrder(1)
+                .build());
+        heroProd = productRepository.saveAndFlush(heroProd);
+
+        com.utecommerce.dto.admin.PlatformPromotionRequest promoReq = com.utecommerce.dto.admin.PlatformPromotionRequest.builder()
+                .code("NYEVT" + uid.toUpperCase())
+                .title("NEW YEAR CELEBRATION")
+                .discountType(com.utecommerce.entity.Promotion.DiscountType.PERCENTAGE)
+                .percentValue(20)
+                .minOrderAmount(BigDecimal.ZERO)
+                .startsAt(LocalDateTime.now().minusHours(2))
+                .endsAt(LocalDateTime.now().plusDays(7))
+                .active(true)
+                .featuredOnHome(true)
+                .bannerSubtitle("NEW YEAR, NEW STYLES")
+                .bannerTheme(com.utecommerce.entity.Promotion.BannerTheme.NEW_YEAR_BLUSH)
+                .featuredProductIds(List.of(heroProd.getId()))
+                .build();
+        adminMarketplaceService.savePlatformPromotion(null, promoReq);
+
+        // Homepage renders blush-pink cover + full-bleed product spotlight with 20% discounted event price (400.000 VND)
+        mockMvc.perform(get("/"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("uq-theme-NEW_YEAR_BLUSH")))
+                .andExpect(content().string(containsString("uq-hero-product-slide")))
+                .andExpect(content().string(containsString(heroProd.getName())))
+                .andExpect(content().string(containsString("400.000 VND")));
+
+        // Product detail & catalog expose per-color image URLs for live color-to-image switching
+        mockMvc.perform(get("/products/" + heroProd.getSlug()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-image=\"https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800\"")));
+
+        mockMvc.perform(get("/products").param("keyword", heroProd.getName()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-swatch-image=\"https://images.unsplash.com/photo-1556821840-3a63f95609a7?w=800\"")));
+    }
+
+    @Test
+    @DisplayName("FEAT-T15: Animated Collections, Interactive Store Locator filters & Click & Collect 0d checkout")
+    void animatedCollectionsStoreLocatorAndClickCollectCheckout() throws Exception {
+        // 1. Animated Collections & Styling pages render publicly
+        mockMvc.perform(get("/collections"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("data-motion-banner")))
+                .andExpect(content().string(containsString("STYLING")));
+
+        mockMvc.perform(get("/collections/campus-lifewear-2027"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Campus LifeWear 2027")));
+
+        // 2. Store Locator Map & Services filter + Click & Collect 0đ checkout
+        String uid = UUID.randomUUID().toString().substring(0, 8);
+        User owner = userRepository.save(User.builder()
+                .username("cc_owner_" + uid)
+                .fullName("Click Collect Owner")
+                .email("cc-owner-" + uid + "@test.com")
+                .password(passwordEncoder.encode("secret123"))
+                .role(Role.ROLE_USER)
+                .active(true)
+                .emailVerified(true)
+                .build());
+        Store store = vendorService.registerStore(owner.getId(), StoreRegisterRequest.builder()
+                .name("ClickCollect Flagship " + uid)
+                .description("Shop test dịch vụ nhận hàng tại cửa hàng")
+                .build());
+        adminMarketplaceService.approveStore(store.getId(), null, "Duyệt shop Click & Collect");
+
+        vendorService.updateMyStore(owner.getId(), StoreRegisterRequest.builder()
+                .name(store.getName())
+                .description(store.getDescription())
+                .city("Đà Nẵng")
+                .address("74 Bạch Đằng, Hải Châu, Đà Nẵng")
+                .phone("0236 388 9922")
+                .openingHours("08:30 – 21:30")
+                .storeType(Store.StoreType.FLAGSHIP)
+                .latitude(16.0678)
+                .longitude(108.2244)
+                .supportClickCollect(true)
+                .hasParking(true)
+                .supportAlteration(true)
+                .supportInStoreExchange(true)
+                .build(), true);
+
+        mockMvc.perform(get("/stores")
+                        .param("city", "Đà Nẵng")
+                        .param("clickCollect", "true")
+                        .param("hasParking", "true")
+                        .param("alteration", "true"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("uteStoreMap")))
+                .andExpect(content().string(containsString(store.getName())));
+
+        // Add product to cart and checkout with Click & Collect (0đ shipping)
+        Product prod = vendorService.saveMyProduct(owner.getId(), null, VendorProductRequest.builder()
+                .name("Áo ClickCollect " + uid)
+                .basePrice(new BigDecimal("250000"))
+                .defaultSize("M")
+                .defaultColor("Đen")
+                .initialStock(10)
+                .build(), null);
+        ProductVariant variant = productVariantRepository.findByProductIdAndActiveTrue(prod.getId()).get(0);
+
+        User buyer = userRepository.save(User.builder()
+                .username("cc_buyer_" + uid)
+                .fullName("Buyer ClickCollect")
+                .email("cc-buyer-" + uid + "@test.com")
+                .password(passwordEncoder.encode("secret123"))
+                .role(Role.ROLE_USER)
+                .active(true)
+                .emailVerified(true)
+                .build());
+        cartService.addToCart(buyer.getId(), variant.getId(), 1);
+
+        List<Order> placed = orderService.placeOrder(buyer.getId(), CheckoutRequest.builder()
+                .recipientName("Buyer ClickCollect")
+                .recipientPhone("0912345678")
+                .shippingAddress("Địa chỉ mặc định")
+                .pickupAtStore(true)
+                .paymentMethod(PaymentMethod.COD)
+                .build());
+
+        assertThat(placed).hasSize(1);
+        Order order = placed.get(0);
+        assertThat(order.getShippingFee()).isEqualByComparingTo(BigDecimal.ZERO);
+        assertThat(order.getShippingCarrier()).isNull();
+        assertThat(order.getShippingAddress()).contains("[Nhận tại cửa hàng]").contains("74 Bạch Đằng");
     }
 }

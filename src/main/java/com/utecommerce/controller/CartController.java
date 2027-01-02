@@ -30,6 +30,11 @@ public class CartController {
         return "client/cart";
     }
 
+    @GetMapping("/add")
+    public String redirectGetAdd() {
+        return "redirect:/cart";
+    }
+
     @PostMapping("/add")
     public String addToCart(
             @RequestParam(required = false) Long variantId,

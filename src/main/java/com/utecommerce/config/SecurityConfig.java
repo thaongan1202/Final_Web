@@ -58,6 +58,7 @@ public class SecurityConfig {
                     "/home",
                     "/health",
                     "/products/**",
+                    "/collections/**",
                     "/stores/**",
                     "/login",
                     "/register",

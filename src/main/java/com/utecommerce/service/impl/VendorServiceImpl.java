@@ -127,6 +127,37 @@ public class VendorServiceImpl implements VendorService {
         store.setDescription(request.getDescription());
         store.setAvatarUrl(blankToNull(request.getAvatarUrl()));
         store.setCoverUrl(blankToNull(request.getCoverUrl()));
+        if (request.getCity() != null && !request.getCity().isBlank()) {
+            store.setCity(request.getCity().trim());
+        }
+        if (request.getAddress() != null) {
+            store.setAddress(blankToNull(request.getAddress()));
+        }
+        if (request.getPhone() != null) {
+            store.setPhone(blankToNull(request.getPhone()));
+        }
+        if (request.getOpeningHours() != null && !request.getOpeningHours().isBlank()) {
+            store.setOpeningHours(request.getOpeningHours().trim());
+        }
+        if (request.getStoreType() != null) {
+            store.setStoreType(request.getStoreType());
+        }
+        if (request.getLatitude() != null && request.getLongitude() != null) {
+            store.setLatitude(request.getLatitude());
+            store.setLongitude(request.getLongitude());
+        }
+        if (request.getSupportClickCollect() != null) {
+            store.setSupportClickCollect(request.getSupportClickCollect());
+        }
+        if (request.getHasParking() != null) {
+            store.setHasParking(request.getHasParking());
+        }
+        if (request.getSupportAlteration() != null) {
+            store.setSupportAlteration(request.getSupportAlteration());
+        }
+        if (request.getSupportInStoreExchange() != null) {
+            store.setSupportInStoreExchange(request.getSupportInStoreExchange());
+        }
         if (isOpen != null) {
             store.setIsOpen(isOpen);
         }

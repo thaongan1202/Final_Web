@@ -61,27 +61,48 @@
                             </div>
                         </div>
 
-                        <div class="row g-2 mb-3">
+                        <div class="row g-2 mb-2">
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold small">Mật khẩu</label>
+                                <label class="form-label fw-semibold small" for="registerPassword">Mật khẩu</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-                                    <input type="password" name="password" id="registerPassword" class="form-control" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+                                    <input type="password" name="password" id="registerPassword" class="form-control" placeholder="••••••••" minlength="8" maxlength="20" required autocomplete="new-password">
                                     <button class="btn btn-outline-secondary" type="button" data-toggle-password="registerPassword" aria-label="Hiện mật khẩu">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <label class="form-label fw-semibold small">Xác nhận mật khẩu</label>
+                                <label class="form-label fw-semibold small" for="registerConfirmPassword">Xác nhận mật khẩu</label>
                                 <div class="input-group">
                                     <span class="input-group-text bg-light"><i class="bi bi-shield-lock"></i></span>
-                                    <input type="password" name="confirmPassword" id="registerConfirmPassword" class="form-control" placeholder="••••••••" minlength="6" required autocomplete="new-password">
+                                    <input type="password" name="confirmPassword" id="registerConfirmPassword" class="form-control" placeholder="••••••••" minlength="8" maxlength="20" required autocomplete="new-password">
                                     <button class="btn btn-outline-secondary" type="button" data-toggle-password="registerConfirmPassword" aria-label="Hiện xác nhận mật khẩu">
                                         <i class="bi bi-eye"></i>
                                     </button>
                                 </div>
                             </div>
+                        </div>
+
+                        <div class="ute-pwd-rules-box mb-3">
+                            <ul class="ute-pwd-rules" data-pwd-checklist data-pwd-input="registerPassword" data-pwd-confirm="registerConfirmPassword">
+                                <li class="ute-pwd-rule" data-rule="length">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Từ 8 đến 20 ký tự</span>
+                                </li>
+                                <li class="ute-pwd-rule" data-rule="alnum">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Bao gồm cả chữ cái và chữ số</span>
+                                </li>
+                                <li class="ute-pwd-rule" data-rule="charset">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Có thể dùng ký tự đặc biệt: <code class="ute-pwd-special-chars">!"#$%&amp;'()*+,-./:;&lt;=&gt;?@[]^_`{|}~</code></span>
+                                </li>
+                                <li class="ute-pwd-rule" data-rule="match">
+                                    <i class="bi bi-check-circle ute-pwd-rule-icon"></i>
+                                    <span>Mật khẩu xác nhận trùng khớp</span>
+                                </li>
+                            </ul>
                         </div>
 
                         <div class="mb-3 form-check">

@@ -8,12 +8,13 @@
 <body>
 <div id="main-content">
 
-    <!-- 1. FULL-VIEWPORT (88vh) HERO CAROUSEL — Dynamic Admin-Pinned Campaigns + Evergreen Lookbooks -->
+    <!-- 1. FULL-VIEWPORT (88vh) UNIQLO-STYLE HERO CAROUSEL — Dynamic Admin Event Cover + Event Sale Product Spotlights -->
     <section class="ute-hero-section uq-fullscreen-hero"
-             th:with="campCount=${heroCampaigns != null ? heroCampaigns.size() : 0}">
-        <div id="heroLookbook" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="6000">
+             th:with="slideCount=${heroSlides != null ? heroSlides.size() : 0},
+                      totalSlides=${slideCount > 0 ? slideCount + 1 : 2}">
+        <div id="heroLookbook" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="5500">
             <div class="carousel-indicators uq-hero-indicators">
-                <button th:each="i : ${#numbers.sequence(0, campCount + 1)}"
+                <button th:each="i : ${#numbers.sequence(0, totalSlides - 1)}"
                         type="button"
                         data-bs-target="#heroLookbook"
                         th:attr="data-bs-slide-to=${i}, aria-label='Slide ' + (${i} + 1)"
@@ -21,16 +22,83 @@
             </div>
 
             <div class="carousel-inner">
-                <!-- Dynamic Admin/Manager-Managed Campaign Slides (Auto-hide when expired or unpinned!) -->
-                <div th:each="promo, stat : ${heroCampaigns}"
+                <!-- Dynamic Admin/Manager-Managed Event Slides (Cover Poster + Admin-Selected Product Spotlights) -->
+                <div th:each="slide, stat : ${heroSlides}"
                      class="carousel-item"
                      th:classappend="${stat.index == 0} ? 'active' : ''">
-                    <div class="uq-hero-deals-slide"
-                         th:classappend="'uq-theme-' + ${promo.bannerTheme != null ? promo.bannerTheme.name() : 'RED'}"
-                         th:attr="data-countdown-end=${#temporals.format(promo.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')}">
+
+                    <!-- SLIDE TYPE A1: UNIQLO NEW YEAR CELEBRATION BLUSH-PINK COVER POSTER (Image 2 Style) -->
+                    <div th:if="${slide.type == 'COVER' and slide.themeName == 'NEW_YEAR_BLUSH'}"
+                         class="uq-hero-deals-slide uq-theme-NEW_YEAR_BLUSH"
+                         th:attr="data-countdown-end=${#temporals.format(slide.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')} + '+07:00'">
+                        <div class="container text-center">
+                            <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-4 gap-lg-5 mb-4">
+                                <div class="uq-ny-mark-stack">
+                                    <div class="uq-ny-mark-box">
+                                        <span>UTE</span>
+                                        <span style="font-size: 0.92rem; letter-spacing: 0.14em;">SHOP</span>
+                                    </div>
+                                    <div class="uq-ny-mark-box">
+                                        <span>UTE</span>
+                                        <span style="font-size: 0.92rem; letter-spacing: 0.14em;">MALL</span>
+                                    </div>
+                                </div>
+
+                                <div class="text-center text-md-start">
+                                    <div class="uq-ny-headline" th:text="${slide.campaignTitle}">NEW YEAR CELEBRATION</div>
+                                    <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-md-start gap-2 my-3">
+                                        <span class="fs-4" aria-hidden="true">🎊</span>
+                                        <span class="uq-ny-date-pill" th:text="${slide.dateRangeShort}">01.01 ▸ 07.01</span>
+                                        <span class="fs-4" aria-hidden="true">✨</span>
+                                    </div>
+                                    <div class="uq-ny-tagline"
+                                         th:text="${slide.subtitle != null ? slide.subtitle : 'NEW YEAR, NEW STYLES · GIẢM SỐC TOÀN SÀN'}">
+                                        NEW YEAR, NEW STYLES
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex justify-content-center gap-2 gap-sm-3 mb-4">
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-days>--</div>
+                                    <div class="uq-deals-timer-lbl">Ngày</div>
+                                </div>
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-hours>--</div>
+                                    <div class="uq-deals-timer-lbl">Giờ</div>
+                                </div>
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-minutes>--</div>
+                                    <div class="uq-deals-timer-lbl">Phút</div>
+                                </div>
+                                <div class="uq-deals-timer-box">
+                                    <div class="uq-deals-timer-num" data-countdown-seconds>--</div>
+                                    <div class="uq-deals-timer-lbl">Giây</div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap justify-content-center gap-3">
+                                <a href="#event-deals" class="btn btn-danger btn-lg rounded-pill px-5 py-3 fw-bold shadow">
+                                    Xem sản phẩm sự kiện <i class="bi bi-arrow-down ms-2"></i>
+                                </a>
+                                <button type="button"
+                                        class="btn btn-outline-danger bg-white bg-opacity-75 btn-lg rounded-pill px-4 py-3 fw-bold"
+                                        th:attr="data-copy-promo=${slide.promoCode}">
+                                    <i class="bi bi-copy me-2"></i>
+                                    <span th:text="'Lấy mã ' + ${slide.promoCode} + ' (' + ${slide.discountLabel} + ')'">Lấy mã ưu đãi</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SLIDE TYPE A2: STANDARD THEMED CAMPAIGN COVER (RED / NAVY / EMERALD / DARK_GOLD) -->
+                    <div th:if="${slide.type == 'COVER' and slide.themeName != 'NEW_YEAR_BLUSH'}"
+                         class="uq-hero-deals-slide"
+                         th:classappend="'uq-theme-' + ${slide.themeName}"
+                         th:attr="data-countdown-end=${#temporals.format(slide.endsAt, 'yyyy-MM-dd''T''HH:mm:ss')} + '+07:00'">
                         <div class="container text-center">
                             <p class="fw-semibold mb-3 opacity-90" style="font-size: 1.05rem;"
-                               th:text="${promo.bannerSubtitle != null ? promo.bannerSubtitle : 'Chương trình ưu đãi đặc biệt toàn sàn từ các cửa hàng chính hãng UTECommerce!'}">
+                               th:text="${slide.subtitle != null ? slide.subtitle : 'Chương trình ưu đãi đặc biệt toàn sàn từ các cửa hàng chính hãng UTECommerce!'}">
                             </p>
                             <div class="d-flex flex-column flex-md-row align-items-center justify-content-center gap-4 mb-4">
                                 <div class="uq-deals-mark">
@@ -38,10 +106,9 @@
                                     <span style="font-size: 1rem; letter-spacing: 0.14em;">MALL</span>
                                 </div>
                                 <div class="text-center text-md-start">
-                                    <div class="uq-deals-headline" th:text="${promo.title}">YEAR-END DEALS</div>
-                                    <div class="fs-3 fw-bold mt-2" style="letter-spacing: 0.08em;"
-                                         th:text="${#temporals.format(promo.startsAt, 'dd.MM')} + ' ▶ ' + ${#temporals.format(promo.endsAt, 'dd.MM')}">
-                                        25.12 ▶ 31.12
+                                    <div class="uq-deals-headline" th:text="${slide.campaignTitle}">YEAR-END DEALS</div>
+                                    <div class="fs-3 fw-bold mt-2" style="letter-spacing: 0.08em;" th:text="${slide.dateRangeShort}">
+                                        25.12 ▸ 31.12
                                     </div>
                                 </div>
                             </div>
@@ -49,19 +116,19 @@
                             <div class="small fw-semibold mb-2 opacity-90">Ưu đãi kết thúc sau</div>
                             <div class="d-flex justify-content-center gap-2 gap-sm-3 mb-4">
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-days>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-days>--</div>
                                     <div class="uq-deals-timer-lbl">Ngày</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-hours>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-hours>--</div>
                                     <div class="uq-deals-timer-lbl">Giờ</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-minutes>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-minutes>--</div>
                                     <div class="uq-deals-timer-lbl">Phút</div>
                                 </div>
                                 <div class="uq-deals-timer-box">
-                                    <div class="uq-deals-timer-num" data-countdown-seconds>00</div>
+                                    <div class="uq-deals-timer-num" data-countdown-seconds>--</div>
                                     <div class="uq-deals-timer-lbl">Giây</div>
                                 </div>
                             </div>
@@ -72,19 +139,66 @@
                                 </a>
                                 <button type="button"
                                         class="btn btn-outline-light btn-lg rounded-pill px-4 py-3 fw-semibold"
-                                        th:attr="data-copy-promo=${promo.code}">
+                                        th:attr="data-copy-promo=${slide.promoCode}">
                                     <i class="bi bi-copy me-2"></i>
-                                    <span th:text="'Lấy mã ' + ${promo.code} + (${promo.percentValue != null} ? ' (-' + ${promo.percentValue} + '%)' : (${promo.fixedAmount != null} ? ' (-' + ${#numbers.formatDecimal(promo.fixedAmount, 0, 'POINT', 0, 'POINT')} + 'đ)' : ''))">
-                                        Lấy mã ưu đãi
-                                    </span>
+                                    <span th:text="'Lấy mã ' + ${slide.promoCode} + ' (' + ${slide.discountLabel} + ')'">Lấy mã ưu đãi</span>
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SLIDE TYPE B: FULL-BLEED ADMIN-SELECTED EVENT SALE PRODUCT SPOTLIGHT (Images 3 & 4 Style) -->
+                    <div th:if="${slide.type == 'PRODUCT'}" class="uq-hero-product-slide">
+                        <img th:src="${slide.heroImageUrl}" class="uq-hero-product-bg" th:alt="${slide.productName}">
+                        <div class="uq-hero-product-scrim"></div>
+                        <div class="container">
+                            <div class="uq-hero-product-content">
+                                <div class="uq-hero-event-badge">
+                                    <span class="uq-hero-event-cube">UTE</span>
+                                    <span class="uq-hero-event-label" th:text="${slide.campaignTitle}">NEW YEAR CELEBRATION</span>
+                                </div>
+
+                                <h1 class="uq-hero-product-title mb-2" th:text="${slide.productName}">Sweat Half-Zip Pullover</h1>
+                                <p class="uq-hero-product-desc mb-3"
+                                   th:text="${slide.subtitle != null ? slide.subtitle : 'Thiết kế tối giản hiện đại, ưu đãi giới hạn trong sự kiện từ ' + slide.storeName}"></p>
+
+                                <div class="mb-2">
+                                    <div class="uq-hero-sale-price"
+                                         th:text="${#numbers.formatDecimal(slide.eventPrice, 0, 'POINT', 0, 'POINT')} + ' VND'">
+                                        319.000 VND
+                                    </div>
+                                    <div class="uq-hero-strike-price mt-1"
+                                         th:if="${slide.strikePrice != null}"
+                                         th:text="${#numbers.formatDecimal(slide.strikePrice, 0, 'POINT', 0, 'POINT')} + ' VND'">
+                                        399.000 VND
+                                    </div>
+                                </div>
+
+                                <div class="uq-hero-validity mb-4">
+                                    <span th:text="${slide.dateRangeFull}">Ưu đãi có hạn từ 01.01 – 07.01.2027</span>
+                                    <span class="ms-2 badge bg-white bg-opacity-25 text-white fw-semibold"
+                                          th:text="${slide.storeName}">UTE Official Store</span>
+                                </div>
+
+                                <div class="d-flex flex-wrap gap-3">
+                                    <a th:href="@{'/products/' + ${slide.productSlug}}"
+                                       class="btn btn-light btn-lg rounded-pill px-4 py-2 fw-bold text-dark shadow">
+                                        Mua ngay <i class="bi bi-arrow-right ms-2"></i>
+                                    </a>
+                                    <button type="button"
+                                            class="btn btn-outline-light btn-lg rounded-pill px-4 py-2 fw-semibold"
+                                            th:attr="data-copy-promo=${slide.promoCode}">
+                                        <i class="bi bi-ticket-perforated me-2"></i>
+                                        <span th:text="'Áp mã ' + ${slide.promoCode} + ' (' + ${slide.discountLabel} + ')'">Áp mã sự kiện</span>
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- Evergreen Slide A: FULL-BLEED EDITORIAL LOOKBOOK (Auto-active if no pinned campaigns) -->
-                <div class="carousel-item" th:classappend="${campCount == 0} ? 'active' : ''">
+                <div class="carousel-item" th:classappend="${slideCount == 0} ? 'active' : ''">
                     <div class="uq-story-panel" style="min-height: 88vh;">
                         <img src="https://images.unsplash.com/photo-1441986300917-64674bd600d8?w=1800&q=85"
                              class="uq-story-bg" alt="UTE Official Store Collection">
@@ -92,7 +206,7 @@
                         <div class="container">
                             <div class="uq-story-content">
                                 <span class="uq-story-tag uq-story-tag-red">UTE OFFICIAL STORE · GIAN HÀNG CHÍNH HÃNG</span>
-                                <h1 class="uq-story-title mb-3">LifeWear Collection 2026</h1>
+                                <h1 class="uq-story-title mb-3">LifeWear Collection 2027</h1>
                                 <p class="uq-story-sub mb-4">
                                     Đơn giản, thoải mái, dễ phối mỗi ngày. Khám phá BST áo thun Cotton, Polo &amp; Hoodie Boxy chuẩn gu sinh viên.
                                 </p>
@@ -109,8 +223,8 @@
                     </div>
                 </div>
 
-                <!-- Evergreen Slide B: FULL-BLEED STREETWEAR & MINIMALISM (Urban Minimal Studio) -->
-                <div class="carousel-item">
+                <!-- Evergreen Slide B: Shown only when no pinned campaigns exist -->
+                <div class="carousel-item" th:if="${slideCount == 0}">
                     <div class="uq-story-panel" style="min-height: 88vh;">
                         <img src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1800&q=85"
                              class="uq-story-bg" alt="Urban Minimal Studio">
@@ -136,12 +250,70 @@
                 </div>
             </div>
 
+            <!-- Right-Edge Play / Pause Toggle (UNIQLO Style) -->
+            <button type="button" id="heroPlayPauseBtn" class="uq-hero-playpause" aria-label="Tạm dừng trình chiếu" title="Tạm dừng trình chiếu">
+                <i class="bi bi-pause-fill"></i>
+            </button>
+
             <button class="carousel-control-prev" type="button" data-bs-target="#heroLookbook" data-bs-slide="prev" style="width: 5%;">
                 <span class="carousel-control-prev-icon"></span>
             </button>
             <button class="carousel-control-next" type="button" data-bs-target="#heroLookbook" data-bs-slide="next" style="width: 5%;">
                 <span class="carousel-control-next-icon"></span>
             </button>
+        </div>
+    </section>
+
+    <!-- 1B. ADMIN-CURATED EVENT SPOTLIGHT STRIP (Matches the Editorial Row Directly Beneath Hero in Images 3 & 4) -->
+    <section class="container-fluid px-3 px-lg-5 pt-5 pb-2" id="event-deals"
+             th:if="${eventShowcaseItems != null and !eventShowcaseItems.isEmpty()}">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2 reveal-up">
+            <div>
+                <div class="uq-section-kicker mb-1">
+                    <i class="bi bi-stars me-1"></i>SẢN PHẨM ƯU ĐÃI SỰ KIỆN DO ADMIN TUYỂN CHỌN
+                </div>
+                <h2 class="uq-section-title mb-0" th:text="${eventShowcaseItems[0].campaignTitle}">NEW YEAR CELEBRATION</h2>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3 fw-semibold"
+                        th:attr="data-copy-promo=${eventShowcaseItems[0].promoCode}">
+                    <i class="bi bi-copy me-1"></i>Sao chép mã <strong th:text="${eventShowcaseItems[0].promoCode}">NEWYEAR27</strong>
+                </button>
+                <a th:href="@{/products}" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-semibold">
+                    Xem tất cả <i class="bi bi-arrow-right ms-1"></i>
+                </a>
+            </div>
+        </div>
+
+        <div class="row g-3 g-lg-4">
+            <div class="col-6 col-md-4 col-lg-3 reveal-stagger" th:each="item : ${eventShowcaseItems}">
+                <a th:href="@{'/products/' + ${item.productSlug}}" class="text-decoration-none d-block h-100">
+                    <div class="uq-event-strip-card h-100 d-flex flex-column">
+                        <div class="uq-event-strip-media">
+                            <img th:src="${item.imageUrl}" loading="lazy" th:alt="${item.productName}">
+                            <span class="position-absolute top-0 start-0 m-2 badge bg-danger text-white rounded-1 px-2 py-1"
+                                  style="font-size: 0.7rem; letter-spacing: 0.04em;">
+                                UTE · LIMITED OFFER
+                            </span>
+                            <span class="uq-corner-pill" th:text="${item.storeName}">UTE Mall</span>
+                        </div>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <div class="fw-bold text-dark mb-1" style="font-size: 0.96rem; line-height: 1.35;" th:text="${item.productName}"></div>
+                            <div class="text-muted small mb-2 text-truncate" th:if="${item.shortDescription != null}" th:text="${item.shortDescription}"></div>
+                            <div class="mt-auto">
+                                <div class="d-flex align-items-baseline gap-2">
+                                    <span class="fw-bold fs-5 text-danger"
+                                          th:text="${#numbers.formatDecimal(item.eventPrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                                    <span class="text-muted text-decoration-line-through small"
+                                          th:if="${item.strikePrice != null}"
+                                          th:text="${#numbers.formatDecimal(item.strikePrice, 0, 'POINT', 0, 'POINT')} + ' đ'"></span>
+                                </div>
+                                <div class="text-danger fw-semibold mt-1" style="font-size: 0.74rem;" th:text="${item.dateRangeFull}"></div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
         </div>
     </section>
 
@@ -208,7 +380,7 @@
                                              data-qv-price=${#numbers.formatDecimal(p.basePrice, 0, 'POINT', 0, 'POINT') + ' đ'},
                                              data-qv-original-price=${p.originalPrice != null and p.originalPrice > p.basePrice ? #numbers.formatDecimal(p.originalPrice, 0, 'POINT', 0, 'POINT') + ' đ' : ''},
                                              data-qv-store=${p.store != null ? p.store.name : 'UTE Official Store'},
-                                             data-qv-rating=${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)},
+                                             data-qv-rating=${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : ''},
                                              data-qv-desc=${p.shortDescription != null ? p.shortDescription : ''},
                                              data-qv-url=@{'/products/' + ${p.slug}},
                                              data-qv-colors=${p.variants != null ? #strings.listJoin(p.variants.?[color != null].![color], '|') : ''},
@@ -222,13 +394,13 @@
                     </div>
 
                     <div class="card-body d-flex flex-column px-1 pt-3 pb-2">
-                        <!-- Color Swatches -->
+                        <!-- Color Swatches (Click or hover swaps card photo to that color!) -->
                         <div class="uq-swatch-row mb-2" th:if="${p.variants != null and !p.variants.isEmpty()}">
                             <button type="button"
                                     class="uq-swatch-dot"
                                     th:each="v : ${p.variants}"
                                     th:if="${v.color != null}"
-                                    th:attr="data-swatch-color=${v.color}, title=${v.color}, aria-label=${v.color}">
+                                    th:attr="data-swatch-color=${v.color}, data-swatch-image=${v.imageUrl != null ? v.imageUrl : ''}, title=${v.color}, aria-label=${v.color}">
                             </button>
                             <span class="uq-swatch-label" th:text="${p.variants[0].color}"></span>
                         </div>
@@ -249,7 +421,7 @@
                                 <span class="fw-semibold text-danger">Sale</span>
                                 <span>
                                     <i class="bi bi-star-fill text-warning me-1"></i>
-                                    <strong class="text-dark" th:text="${#numbers.formatDecimal(p.ratingAvg != null ? p.ratingAvg : 4.8, 1, 1)}">4.8</strong>
+                                    <strong class="text-dark" th:text="${p.ratingAvg != null and p.ratingAvg > 0 ? #numbers.formatDecimal(p.ratingAvg, 1, 1) : 'Chưa có đánh giá'}">4.8</strong>
                                     · Đã bán <span th:text="${p.soldCount != null ? p.soldCount : 0}">0</span>
                                 </span>
                             </div>
@@ -260,7 +432,52 @@
         </div>
     </section>
 
-    <!-- 3. FULL-SCREEN EDITORIAL STORY PANELS (Matches 00:26, 00:28, 00:30 in UNIQLO Video!) -->
+    <!-- 3. ANIMATED COLLECTION MOTION SHOWCASE (UNIQLO UT Motion Lookbook — Video 1) -->
+    <section class="uq-collection-motion-banner reveal-up" data-motion-banner data-interval="3600">
+        <div class="uq-motion-stage">
+            <img src="https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=1800&q=85"
+                 loading="lazy" class="uq-motion-frame is-active" alt="Campus LifeWear 2027">
+            <img src="https://images.unsplash.com/photo-1614975059251-992f11792b9f?w=1800&q=85"
+                 loading="lazy" class="uq-motion-frame" alt="Saigon Streetwear Drop">
+            <img src="https://images.unsplash.com/photo-1576995853123-5a10305d93c0?w=1800&q=85"
+                 loading="lazy" class="uq-motion-frame" alt="Denim Trucker Lookbook">
+            <img src="https://images.unsplash.com/photo-1485968579580-b6d095142e6e?w=1800&q=85"
+                 loading="lazy" class="uq-motion-frame" alt="Minimalist Atelier">
+            <div class="uq-motion-scrim"></div>
+        </div>
+        <div class="container position-relative z-2">
+            <div class="uq-motion-overlay">
+                <div class="d-inline-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-danger text-white rounded-1 px-2 py-1 fw-bold" style="letter-spacing: 0.08em;">UTE COLLECTION</span>
+                    <span class="badge bg-white bg-opacity-25 text-white rounded-1 px-2 py-1">ANIMATED LOOKBOOK · NEW!</span>
+                </div>
+                <h2 class="uq-story-title mb-2">Campus LifeWear &amp; Streetwear 2027</h2>
+                <p class="uq-story-sub mb-3">
+                    Khám phá 4 bộ sưu tập theo chủ đề &amp; chuyên mục <strong>STYLING Gợi ý phối đồ</strong> — chuyển cảnh tự động mượt mà từ nhiều gian hàng UTE Mall.
+                </p>
+                <div class="uq-story-price mb-3">Chỉ từ 139.000 VND</div>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    <a th:href="@{/collections/campus-lifewear-2027}" class="btn btn-light btn-sm rounded-pill px-3 py-2 fw-bold text-dark">Campus LifeWear</a>
+                    <a th:href="@{/collections/saigon-streetwear-drop}" class="btn btn-outline-light btn-sm rounded-pill px-3 py-2 fw-semibold">Saigon Streetwear</a>
+                    <a th:href="@{/collections/minimalist-atelier}" class="btn btn-outline-light btn-sm rounded-pill px-3 py-2 fw-semibold">Minimalist Atelier</a>
+                    <a th:href="@{/collections/ute-tech-accessories}" class="btn btn-outline-light btn-sm rounded-pill px-3 py-2 fw-semibold">Tech Utility</a>
+                </div>
+                <div class="d-flex flex-wrap gap-3">
+                    <a th:href="@{/collections}" class="btn btn-danger btn-lg rounded-pill px-4 py-2 fw-bold shadow">
+                        Xem Bộ sưu tập &amp; Styling <i class="bi bi-arrow-right ms-1"></i>
+                    </a>
+                    <a th:href="@{/stores}" class="btn btn-outline-light btn-lg rounded-pill px-4 py-2 fw-semibold">
+                        <i class="bi bi-geo-alt me-1"></i>Tìm cửa hàng &amp; Click &amp; Collect 0đ
+                    </a>
+                </div>
+            </div>
+        </div>
+        <button type="button" class="uq-hero-playpause js-motion-toggle" aria-label="Tạm dừng hiệu ứng" title="Tạm dừng / Phát hiệu ứng">
+            <i class="bi bi-pause-fill"></i>
+        </button>
+    </section>
+
+    <!-- 3B. FULL-SCREEN EDITORIAL STORY PANELS (Matches 00:26, 00:28, 00:30 in UNIQLO Video!) -->
 
     <!-- Story Panel 1: UTE Official Store — Hoodie & Denim -->
     <section class="uq-story-panel reveal-up">
@@ -414,7 +631,10 @@
                                 <button type="button"
                                         class="uq-swatch-dot"
                                         th:each="col : ${prod.availableColors}"
-                                        th:attr="data-swatch-color=${col}, title=${col}, aria-label=${col}">
+                                        th:data-swatch-color="${col}"
+                                        th:data-swatch-image="${prod.colorImages != null ? prod.colorImages.get(col) : ''}"
+                                        th:title="${col}"
+                                        th:attr="aria-label=${col}">
                                 </button>
                                 <span class="uq-swatch-label" th:text="${prod.availableColors[0]}"></span>
                             </div>
@@ -468,7 +688,7 @@
                                 </div>
                                 <small class="text-dark fw-semibold">
                                     <i class="bi bi-star-fill text-warning me-1"></i>
-                                    <span th:text="${#numbers.formatDecimal(st.ratingAvg != null ? st.ratingAvg : 4.8, 1, 1)}">4.8</span>/5
+                                    <span th:text="${st.ratingAvg != null and st.ratingAvg > 0 ? #numbers.formatDecimal(st.ratingAvg, 1, 1) + '/5' : 'Chưa có đánh giá'}">4.8/5</span>
                                 </small>
                             </div>
                         </div>

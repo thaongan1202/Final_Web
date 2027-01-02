@@ -9,9 +9,11 @@ import com.utecommerce.entity.Address;
 import com.utecommerce.entity.Order;
 import com.utecommerce.entity.PaymentMethod;
 import com.utecommerce.entity.ShippingCarrier;
+import com.utecommerce.entity.Store;
 import com.utecommerce.entity.User;
 import com.utecommerce.repository.AddressRepository;
 import com.utecommerce.repository.ShippingCarrierRepository;
+import com.utecommerce.repository.StoreRepository;
 import com.utecommerce.service.CartService;
 import com.utecommerce.service.CheckoutPricingService;
 import com.utecommerce.service.OrderService;
@@ -44,6 +46,7 @@ public class CheckoutController {
     private final PromotionService promotionService;
     private final AddressRepository addressRepository;
     private final ShippingCarrierRepository carrierRepository;
+    private final StoreRepository storeRepository;
     private final CurrentUserHelper currentUserHelper;
 
     @GetMapping
@@ -112,11 +115,21 @@ public class CheckoutController {
                     : "Có sản phẩm không thể đặt mua, vui lòng kiểm tra lại giỏ hàng.");
             return "redirect:/cart";
         }
+        List<Long> storeIds = cart.getGroups().stream()
+                .map(CartStoreGroupDTO::getStoreId)
+                .filter(id -> id != null)
+                .toList();
+        List<Store> cartStores = storeIds.isEmpty() ? List.of() : storeRepository.findAllById(storeIds);
+        boolean clickCollectEligible = !cartStores.isEmpty()
+                && cartStores.size() == cart.getGroups().size()
+                && cartStores.stream().allMatch(s -> Boolean.TRUE.equals(s.getSupportClickCollect()));
+
         model.addAttribute("quote", pricingService.preview(user.getId(), form));
         model.addAttribute("addresses", addressRepository.findByUserId(user.getId()));
         model.addAttribute("carriers", carrierRepository.findByActiveTrueOrderByBaseFeeAsc());
-        model.addAttribute("promotions", promotionService.getUsablePromotions(
-                cart.getGroups().stream().map(CartStoreGroupDTO::getStoreId).toList()));
+        model.addAttribute("cartStores", cartStores);
+        model.addAttribute("clickCollectEligible", clickCollectEligible);
+        model.addAttribute("promotions", promotionService.getUsablePromotions(storeIds));
         model.addAttribute("paymentMethods", PaymentMethod.values());
         model.addAttribute("availableMethods", Arrays.stream(PaymentMethod.values())
                 .filter(paymentService::isAvailable).toList());

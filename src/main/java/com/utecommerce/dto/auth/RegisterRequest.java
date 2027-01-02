@@ -31,7 +31,11 @@ public class RegisterRequest {
     private String phone;
 
     @NotBlank(message = "Mật khẩu không được để trống")
-    @Size(min = 6, message = "Mật khẩu phải có ít nhất 6 ký tự")
+    @Size(min = 8, max = 20, message = "Mật khẩu phải từ 8 đến 20 ký tự")
+    @Pattern(
+            regexp = "^(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9!\"#$%&'()*+,\\-./:;<=>?@\\[\\]^_`{|}~]{8,20}$",
+            message = "Mật khẩu phải từ 8–20 ký tự, gồm cả chữ cái và chữ số (không chứa khoảng trắng)"
+    )
     private String password;
 
     @NotBlank(message = "Vui lòng xác nhận mật khẩu")

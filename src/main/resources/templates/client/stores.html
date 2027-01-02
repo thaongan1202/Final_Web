@@ -2,52 +2,414 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/main :: layout(~{::#main-content})}">
 <head>
-    <title>Cửa hàng trên UTECommerce</title>
+    <title>Hệ thống Cửa hàng &amp; Dịch vụ - UTECommerce</title>
 </head>
 <body>
 <div id="main-content" class="container py-4">
-    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-3">
-        <div>
-            <h3 class="fw-bold mb-1"><i class="bi bi-shop-window text-warning me-2"></i>Cửa Hàng Chính Hãng Trên UTECommerce</h3>
-            <p class="text-muted small mb-0">Khám phá các gian hàng thời trang uy tín được kiểm duyệt.</p>
-        </div>
-        <form th:action="@{/stores}" method="get" class="d-flex gap-2">
-            <div class="input-group ute-search-group">
-                <input type="text" name="keyword" th:value="${keyword}" class="form-control form-control-sm" placeholder="Tìm tên cửa hàng...">
-                <button type="submit" class="btn btn-primary btn-sm">Tìm</button>
+    <!-- Leaflet Interactive Map Assets (OpenStreetMap — 100% Free, Zero API Key) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+    <!-- Header & Search Bar (UNIQLO Store Locator Style — Video 2) -->
+    <div class="border-bottom pb-3 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-end gap-2">
+            <div>
+                <div class="uq-section-kicker mb-1">MULTI-VENDOR STORE LOCATOR &amp; SERVICES</div>
+                <h2 class="fw-bold mb-1">Hệ thống Cửa hàng UTECommerce</h2>
+                <p class="text-muted small mb-0">Tìm gian hàng gần bạn, xem vị trí trên bản đồ và kiểm tra các dịch vụ nhận hàng 0đ, sửa đồ &amp; đổi size tại quầy.</p>
             </div>
-        </form>
+            <a th:href="@{/vendor/register-store}" class="btn btn-outline-danger btn-sm rounded-pill px-3 fw-semibold">
+                <i class="bi bi-plus-circle me-1"></i>Đăng ký mở Cửa hàng
+            </a>
+        </div>
     </div>
 
-    <div th:if="${storePage.isEmpty()}" class="card border-0 shadow-sm rounded-4 p-5 text-center text-muted">
-        Chưa có cửa hàng nào đang hoạt động.
-    </div>
+    <form id="storeLocatorForm" th:action="@{/stores}" method="get">
+        <!-- Search Input + Geolocation Trigger -->
+        <div class="mb-3">
+            <div class="input-group input-group-lg shadow-sm rounded-3 overflow-hidden border">
+                <input type="text" name="keyword" th:value="${keyword}" class="form-control border-0 fs-6"
+                       placeholder="Nhập tên cửa hàng, địa chỉ, quận/huyện hoặc tỉnh thành...">
+                <button type="submit" class="btn btn-dark px-4" aria-label="Tìm cửa hàng">
+                    <i class="bi bi-search"></i>
+                </button>
+            </div>
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+                <button type="button" id="useCurrentLocationBtn" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold">
+                    <i class="bi bi-geo-alt me-1"></i>Sử dụng vị trí hiện tại (sắp xếp theo khoảng cách gần nhất)
+                </button>
+                <span id="geoStatusText" class="small text-muted"></span>
+            </div>
+        </div>
 
-    <div th:unless="${storePage.isEmpty()}" class="row g-4">
-        <div class="col-md-6 col-lg-4" th:each="s : ${storePage.content}">
-            <div class="card category-card border-0 shadow-sm h-100 p-4">
-                <div class="d-flex align-items-center justify-content-between mb-3">
-                    <span class="badge rounded-pill bg-success-subtle text-success px-3 py-1" th:if="${s.isOpen}">Đang mở cửa</span>
-                    <span class="badge rounded-pill bg-secondary-subtle text-secondary px-3 py-1" th:unless="${s.isOpen}">Tạm nghỉ</span>
-                    <span class="small text-warning fw-bold">
-                        <i class="bi bi-star-fill me-1"></i>
-                        <span th:text="${#numbers.formatDecimal(s.ratingAvg != null ? s.ratingAvg : 0, 1, 1)}"></span>/5
-                    </span>
+        <div class="row g-4 align-items-start">
+            <!-- Left Column: City Dropdown + Interactive Map + Accordion Service Filters (Matches Video 2) -->
+            <div class="col-lg-5">
+                <div class="mb-3">
+                    <label class="form-label small fw-bold text-dark" for="cityFilterSelect">Tìm kiếm theo Tỉnh / Thành phố</label>
+                    <select id="cityFilterSelect" name="city" class="form-select" onchange="this.form.submit()">
+                        <option value="">Tất cả Tỉnh / Thành phố</option>
+                        <option th:each="c : ${availableCities}" th:value="${c}" th:text="${c}"
+                                th:selected="${selectedCity != null and selectedCity.equalsIgnoreCase(c)}"></option>
+                    </select>
                 </div>
-                <div class="d-flex align-items-center gap-3 mb-3">
-                    <div class="rounded-circle bg-primary text-white fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
-                         style="width: 48px; height: 48px;">
-                        <i class="bi bi-shop"></i>
+
+                <!-- Interactive OpenStreetMap / Leaflet Map -->
+                <div class="position-relative rounded-4 overflow-hidden border shadow-sm mb-3">
+                    <div id="uteStoreMap" style="height: 360px; width: 100%; z-index: 1;"></div>
+                    <button type="button" id="fitAllStoresBtn"
+                            class="btn btn-light btn-sm shadow-sm border position-absolute top-0 start-50 translate-middle-x mt-2 fw-semibold"
+                            style="z-index: 400; font-size: 0.78rem;">
+                        <i class="bi bi-fullscreen me-1"></i>Xem toàn bộ cửa hàng trên bản đồ
+                    </button>
+                </div>
+
+                <!-- Collapsible Filter Accordions (Loại hình, Dịch vụ cửa hàng, Bãi đậu xe) -->
+                <div class="accordion accordion-flush border rounded-3 overflow-hidden bg-white shadow-sm" id="storeFilterAccordion">
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button py-3 fw-semibold small" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#collapseStoreType" aria-expanded="true">
+                                <i class="bi bi-building me-2 text-danger"></i>Loại hình cửa hàng
+                            </button>
+                        </h2>
+                        <div id="collapseStoreType" class="accordion-collapse collapse show">
+                            <div class="accordion-body pt-0 pb-3 small">
+                                <div class="form-check mb-1">
+                                    <input class="form-check-input" type="radio" name="storeType" id="typeAll" value=""
+                                           th:checked="${selectedStoreType == null}" onchange="this.form.submit()">
+                                    <label class="form-check-label" for="typeAll">Tất cả loại hình</label>
+                                </div>
+                                <div class="form-check mb-1" th:each="st : ${storeTypes}">
+                                    <input class="form-check-input" type="radio" name="storeType" th:id="${'type-' + st.name()}"
+                                           th:value="${st.name()}"
+                                           th:checked="${selectedStoreType != null and selectedStoreType.name() == st.name()}"
+                                           onchange="this.form.submit()">
+                                    <label class="form-check-label" th:for="${'type-' + st.name()}" th:text="${st.displayName}"></label>
+                                </div>
+                            </div>
+                        </div>
                     </div>
-                    <h5 class="fw-bold mb-0">
-                        <a th:href="@{'/stores/' + ${s.slug}}" class="text-dark text-decoration-none" th:text="${s.name}"></a>
-                    </h5>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button py-3 fw-semibold small" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#collapseServices" aria-expanded="true">
+                                <i class="bi bi-stars me-2 text-warning"></i>Dịch vụ cửa hàng
+                            </button>
+                        </h2>
+                        <div id="collapseServices" class="accordion-collapse collapse show">
+                            <div class="accordion-body pt-0 pb-3 small">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="clickCollect" value="true" id="fltClickCollect"
+                                           th:checked="${clickCollect}" onchange="this.form.submit()">
+                                    <label class="form-check-label" for="fltClickCollect">
+                                        Nhận hàng tại cửa hàng (Click &amp; Collect · 0đ ship)
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="alteration" value="true" id="fltAlteration"
+                                           th:checked="${alteration}" onchange="this.form.submit()">
+                                    <label class="form-check-label" for="fltAlteration">
+                                        Sửa gấu / chỉnh sửa quần áo miễn phí
+                                    </label>
+                                </div>
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" name="inStoreExchange" value="true" id="fltExchange"
+                                           th:checked="${inStoreExchange}" onchange="this.form.submit()">
+                                    <label class="form-check-label" for="fltExchange">
+                                        Đổi size / trả hàng trực tiếp tại quầy
+                                    </label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="openOnly" value="true" id="fltOpenOnly"
+                                           th:checked="${openOnly}" onchange="this.form.submit()">
+                                    <label class="form-check-label" for="fltOpenOnly">Chỉ hiện cửa hàng đang mở cửa</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="accordion-item">
+                        <h2 class="accordion-header">
+                            <button class="accordion-button py-3 fw-semibold small" type="button"
+                                    data-bs-toggle="collapse" data-bs-target="#collapseParking" aria-expanded="true">
+                                <i class="bi bi-p-circle me-2 text-primary"></i>Bãi đậu xe
+                            </button>
+                        </h2>
+                        <div id="collapseParking" class="accordion-collapse collapse show">
+                            <div class="accordion-body pt-0 pb-3 small">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="hasParking" value="true" id="fltParking"
+                                           th:checked="${hasParking}" onchange="this.form.submit()">
+                                    <label class="form-check-label" for="fltParking">Có bãi đậu xe máy / ô tô</label>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
-                <p class="small text-muted mb-4" th:text="${s.description != null ? s.description : 'Cửa hàng thời trang trên sàn UTECommerce.'}"></p>
-                <a th:href="@{'/stores/' + ${s.slug}}" class="btn btn-ute-navy btn-sm mt-auto w-100">Vào xem Shop →</a>
+            </div>
+
+            <!-- Right Column: Store Results List + Service Tags + Distance + Focus-on-Map -->
+            <div class="col-lg-7">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <div>
+                        <span class="fw-bold fs-6 text-dark" th:text="${stores.size()} + ' Cửa hàng'">0 Cửa hàng</span>
+                        <span class="text-muted small ms-2" th:if="${selectedCity != null and !selectedCity.isBlank()}"
+                              th:text="'tại ' + ${selectedCity}"></span>
+                    </div>
+                    <a th:href="@{/stores}" class="small text-decoration-none fw-semibold">Xem tất cả cửa hàng</a>
+                </div>
+
+                <div th:if="${stores.isEmpty()}" class="ute-detail-shell p-5 text-center text-muted">
+                    <i class="bi bi-geo-alt fs-1 d-block mb-2 opacity-50"></i>
+                    <p class="fw-semibold text-dark mb-1">Không có cửa hàng nào phù hợp với tiêu chí lọc hiện tại.</p>
+                    <p class="small mb-3">Hãy bỏ bớt bộ lọc hoặc chọn "Xem tất cả cửa hàng".</p>
+                    <a th:href="@{/stores}" class="btn btn-ute-navy btn-sm px-4">Xem tất cả cửa hàng</a>
+                </div>
+
+                <div id="storeCardList" th:unless="${stores.isEmpty()}" class="vstack gap-3">
+                    <div class="ute-detail-shell p-4 js-store-card"
+                         th:each="s : ${stores}"
+                         th:attr="data-store-id=${s.id},
+                                  data-name=${s.name},
+                                  data-slug=${s.slug},
+                                  data-city=${s.city},
+                                  data-address=${s.address != null ? s.address : s.city},
+                                  data-hours=${s.openingHours != null ? s.openingHours : '08:30 – 21:30'},
+                                  data-lat=${s.latitude != null ? s.latitude : ''},
+                                  data-lng=${s.longitude != null ? s.longitude : ''}">
+                        <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-2">
+                            <div>
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                                    <span class="badge bg-danger text-white rounded-1"
+                                          style="font-size: 0.7rem;"
+                                          th:text="${s.storeType != null ? s.storeType.displayName : 'UTE Mall'}">UTE Mall</span>
+                                    <span class="badge rounded-pill bg-success-subtle text-success" th:if="${s.isOpen}">
+                                        <i class="bi bi-circle-fill me-1" style="font-size: 0.45rem;"></i>Đang mở cửa
+                                    </span>
+                                    <span class="badge rounded-pill bg-secondary-subtle text-secondary" th:unless="${s.isOpen}">Tạm nghỉ</span>
+                                    <span class="badge bg-primary-subtle text-primary rounded-pill d-none js-distance-badge"></span>
+                                </div>
+                                <h5 class="fw-bold mb-0">
+                                    <a th:href="@{'/stores/' + ${s.slug}}" class="text-dark text-decoration-none" th:text="${s.name}"></a>
+                                </h5>
+                            </div>
+                            <span class="small text-warning fw-bold text-nowrap">
+                                <i class="bi bi-star-fill me-1"></i>
+                                <span th:text="${s.ratingAvg != null and s.ratingAvg > 0 ? #numbers.formatDecimal(s.ratingAvg, 1, 1) + '/5' : 'Chưa có đánh giá'}">4.8/5</span>
+                            </span>
+                        </div>
+
+                        <p class="small text-secondary mb-2" th:text="${s.description}"></p>
+
+                        <div class="small text-dark vstack gap-1 mb-3">
+                            <div th:if="${s.address != null}">
+                                <i class="bi bi-geo-alt-fill text-danger me-2"></i><span th:text="${s.address}"></span>
+                            </div>
+                            <div class="d-flex flex-wrap gap-3">
+                                <span th:if="${s.openingHours != null}">
+                                    <i class="bi bi-clock text-muted me-1"></i><span th:text="${s.openingHours}"></span>
+                                </span>
+                                <span th:if="${s.phone != null}">
+                                    <i class="bi bi-telephone text-muted me-1"></i><span th:text="${s.phone}"></span>
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Store Services Badges -->
+                        <div class="d-flex flex-wrap gap-1 mb-3">
+                            <span th:if="${s.supportClickCollect}" class="badge bg-success-subtle text-success border border-success-subtle fw-semibold">
+                                <i class="bi bi-bag-check me-1"></i>Click &amp; Collect (0đ ship)
+                            </span>
+                            <span th:if="${s.hasParking}" class="badge bg-light text-dark border fw-normal">
+                                <i class="bi bi-p-circle me-1 text-primary"></i>Có bãi đậu xe
+                            </span>
+                            <span th:if="${s.supportAlteration}" class="badge bg-light text-dark border fw-normal">
+                                <i class="bi bi-scissors me-1 text-danger"></i>Sửa gấu miễn phí
+                            </span>
+                            <span th:if="${s.supportInStoreExchange}" class="badge bg-light text-dark border fw-normal">
+                                <i class="bi bi-arrow-repeat me-1 text-info"></i>Đổi size tại quầy
+                            </span>
+                        </div>
+
+                        <div class="d-flex flex-wrap gap-2">
+                            <a th:href="@{'/stores/' + ${s.slug}}" class="btn btn-ute-navy btn-sm px-4">
+                                Vào gian hàng Shop <i class="bi bi-arrow-right ms-1"></i>
+                            </a>
+                            <button type="button"
+                                    th:if="${s.latitude != null and s.longitude != null}"
+                                    class="btn btn-outline-secondary btn-sm rounded-pill px-3 js-focus-map-btn">
+                                <i class="bi bi-map me-1"></i>Xem trên bản đồ
+                            </button>
+                            <a th:if="${s.latitude != null and s.longitude != null}"
+                               th:href="'https://www.google.com/maps/dir/?api=1&destination=' + ${s.latitude} + ',' + ${s.longitude}"
+                               target="_blank" rel="noopener noreferrer"
+                               class="btn btn-outline-danger btn-sm rounded-pill px-3">
+                                <i class="bi bi-sign-turn-right me-1"></i>Chỉ đường
+                            </a>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
-    </div>
+    </form>
+
+    <script th:inline="none">
+        (function () {
+            if (typeof L === 'undefined') return;
+            const mapEl = document.getElementById('uteStoreMap');
+            if (!mapEl) return;
+
+            const map = L.map('uteStoreMap', { zoomControl: true }).setView([15.9, 106.8], 5);
+
+            // Bản đồ Việt Nam tiếng Việt (hl=vi&gl=VN) + lớp chuyển đổi Vệ tinh / Carto + tự động fallback
+            const vnStreets = L.tileLayer('https://mt{s}.google.com/vt/lyrs=m&hl=vi&gl=VN&x={x}&y={y}&z={z}', {
+                subdomains: ['0', '1', '2', '3'],
+                attribution: '&copy; Google Maps Việt Nam',
+                maxZoom: 20
+            });
+            const vnHybrid = L.tileLayer('https://mt{s}.google.com/vt/lyrs=y&hl=vi&gl=VN&x={x}&y={y}&z={z}', {
+                subdomains: ['0', '1', '2', '3'],
+                attribution: '&copy; Google Maps Vệ tinh',
+                maxZoom: 20
+            });
+            const cartoVoyager = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                subdomains: 'abcd',
+                attribution: '&copy; CARTO',
+                maxZoom: 19
+            });
+
+            vnStreets.addTo(map);
+            let fallbackActivated = false;
+            vnStreets.on('tileerror', function () {
+                if (!fallbackActivated) {
+                    fallbackActivated = true;
+                    map.removeLayer(vnStreets);
+                    cartoVoyager.addTo(map);
+                }
+            });
+
+            L.control.layers({
+                'Đường phố (VN)': vnStreets,
+                'Vệ tinh (VN)': vnHybrid,
+                'Tối giản': cartoVoyager
+            }, null, { position: 'bottomright' }).addTo(map);
+
+            const redIcon = L.divIcon({
+                className: 'ute-map-pin',
+                html: '<div style="width:30px;height:30px;background:#E60012;color:#fff;border:2px solid #fff;border-radius:6px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:10px;box-shadow:0 4px 12px rgba(230,0,18,0.4);">UTE</div>',
+                iconSize: [30, 30],
+                iconAnchor: [15, 15]
+            });
+
+            const cards = Array.from(document.querySelectorAll('.js-store-card'));
+            const markersById = new Map();
+            const bounds = [];
+
+            cards.forEach(function (card) {
+                const id = card.dataset.storeId;
+                const lat = parseFloat(card.dataset.lat);
+                const lng = parseFloat(card.dataset.lng);
+                if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+                const dirUrl = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(lat + ',' + lng);
+                const popupHtml =
+                    '<div style="min-width:205px;">' +
+                    '<strong style="font-size:13px;">' + (card.dataset.name || '') + '</strong>' +
+                    '<div style="font-size:12px;color:#4B5563;margin:4px 0;">' + (card.dataset.address || '') + '</div>' +
+                    '<div style="font-size:11px;color:#15803D;margin-bottom:8px;">' + (card.dataset.hours || '') + '</div>' +
+                    '<div style="display:flex;gap:6px;">' +
+                    '<a href="/stores/' + encodeURIComponent(card.dataset.slug || '') + '" class="btn btn-danger btn-sm flex-grow-1 py-1" style="font-size:11.5px;color:#fff;">Vào Shop →</a>' +
+                    '<a href="' + dirUrl + '" target="_blank" rel="noopener" class="btn btn-outline-dark btn-sm py-1" style="font-size:11.5px;">Chỉ đường</a>' +
+                    '</div></div>';
+
+                const marker = L.marker([lat, lng], { icon: redIcon }).addTo(map).bindPopup(popupHtml);
+                markersById.set(id, { marker: marker, lat: lat, lng: lng });
+                bounds.push([lat, lng]);
+
+                const focusBtn = card.querySelector('.js-focus-map-btn');
+                if (focusBtn) {
+                    focusBtn.addEventListener('click', function () {
+                        map.setView([lat, lng], 14, { animate: true });
+                        marker.openPopup();
+                        mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    });
+                }
+            });
+
+            function fitAll() {
+                if (bounds.length === 1) {
+                    map.setView(bounds[0], 14);
+                } else if (bounds.length > 1) {
+                    map.fitBounds(bounds, { padding: [36, 36] });
+                }
+            }
+            fitAll();
+
+            const fitBtn = document.getElementById('fitAllStoresBtn');
+            if (fitBtn) fitBtn.addEventListener('click', fitAll);
+
+            // Haversine distance in km
+            function distanceKm(lat1, lon1, lat2, lon2) {
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180)
+                    * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            }
+
+            let userMarker = null;
+            const geoBtn = document.getElementById('useCurrentLocationBtn');
+            const geoText = document.getElementById('geoStatusText');
+            const listEl = document.getElementById('storeCardList');
+
+            if (geoBtn) {
+                geoBtn.addEventListener('click', function () {
+                    if (!navigator.geolocation) {
+                        if (geoText) geoText.textContent = 'Trình duyệt không hỗ trợ định vị.';
+                        return;
+                    }
+                    if (geoText) geoText.textContent = 'Đang xác định vị trí của bạn...';
+                    navigator.geolocation.getCurrentPosition(function (pos) {
+                        const uLat = pos.coords.latitude;
+                        const uLng = pos.coords.longitude;
+                        if (userMarker) map.removeLayer(userMarker);
+                        userMarker = L.circleMarker([uLat, uLng], {
+                            radius: 8, color: '#1D4ED8', fillColor: '#3B82F6', fillOpacity: 0.9, weight: 2
+                        }).addTo(map).bindPopup('<strong>Vị trí hiện tại của bạn</strong>').openPopup();
+
+                        const scored = cards.map(function (card) {
+                            const lat = parseFloat(card.dataset.lat);
+                            const lng = parseFloat(card.dataset.lng);
+                            const km = (Number.isNaN(lat) || Number.isNaN(lng)) ? 99999 : distanceKm(uLat, uLng, lat, lng);
+                            const badge = card.querySelector('.js-distance-badge');
+                            if (badge && km < 9999) {
+                                badge.textContent = 'Cách bạn ' + km.toFixed(1) + ' km';
+                                badge.classList.remove('d-none');
+                            }
+                            return { card: card, km: km };
+                        }).sort(function (a, b) { return a.km - b.km; });
+
+                        if (listEl) {
+                            scored.forEach(function (item) { listEl.appendChild(item.card); });
+                        }
+                        if (scored.length > 0 && scored[0].km < 9999) {
+                            const nearest = markersById.get(scored[0].card.dataset.storeId);
+                            if (nearest) {
+                                map.fitBounds([[uLat, uLng], [nearest.lat, nearest.lng]], { padding: [40, 40] });
+                            }
+                        }
+                        if (geoText) geoText.textContent = 'Đã sắp xếp các cửa hàng gần bạn nhất!';
+                    }, function () {
+                        if (geoText) geoText.textContent = 'Không thể lấy vị trí (vui lòng cấp quyền vị trí trên trình duyệt).';
+                    });
+                });
+            }
+        })();
+    </script>
 </div>
 </body>
 </html>

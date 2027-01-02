@@ -174,12 +174,19 @@ public class OrderServiceImpl implements OrderService {
                 : storeRevenue.multiply(store.getCommission().getRatePercent())
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
+        boolean pickupAtStore = quote.isPickupAtStore();
+        String effectiveAddress = pickupAtStore && store != null
+                ? "[Nhận tại cửa hàng] " + store.getName()
+                    + (store.getAddress() != null && !store.getAddress().isBlank() ? " — " + store.getAddress() : "")
+                : request.getShippingAddress().trim();
+
         Order order = Order.builder()
                 .orderCode(newOrderCode())
                 .orderGroupCode(groupCode)
                 .user(userRepository.getReferenceById(userId))
                 .store(store)
-                .shippingCarrier(carrierRepository.getReferenceById(quote.getCarrierId()))
+                .shippingCarrier(!pickupAtStore && quote.getCarrierId() != null
+                        ? carrierRepository.getReferenceById(quote.getCarrierId()) : null)
                 .paymentMethod(request.getPaymentMethod().name())
                 .paymentStatus(PaymentServiceImpl.UNPAID)
                 .subtotal(storeQuote.getSubtotal())
@@ -193,7 +200,7 @@ public class OrderServiceImpl implements OrderService {
                 .platformVoucherCode(quote.getPlatformVoucherCode())
                 .recipientName(request.getRecipientName().trim())
                 .recipientPhone(request.getRecipientPhone().trim())
-                .shippingAddress(request.getShippingAddress().trim())
+                .shippingAddress(effectiveAddress)
                 .orderNote(trimToNull(request.getNote()))
                 .build();
         for (CartItemDTO item : storeQuote.getItems()) {
@@ -209,7 +216,10 @@ public class OrderServiceImpl implements OrderService {
                     .lineTotal(item.getSubtotal())
                     .build());
         }
-        addHistory(order, null, OrderStatus.PENDING_CONFIRMATION, order.getUser(), "Khách đặt hàng");
+        addHistory(order, null, OrderStatus.PENDING_CONFIRMATION, order.getUser(),
+                pickupAtStore
+                        ? "Khách đặt hàng — Nhận trực tiếp tại cửa hàng (Click & Collect · Miễn phí ship 0đ)"
+                        : "Khách đặt hàng");
         return order;
     }
 

@@ -386,6 +386,264 @@ body.has-fullscreen-hero .ute-navbar:not(.navbar-scrolled):not(.mega-open) .btn-
     position: relative;
 }
 
+.uq-theme-NEW_YEAR_BLUSH {
+    background: radial-gradient(circle at 50% 45%, #F9E6E7 0%, #F1D3D5 58%, #E6C1C4 100%);
+    color: #E60012;
+}
+
+.uq-theme-NEW_YEAR_BLUSH::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 112px;
+    background: linear-gradient(180deg, rgba(42, 32, 30, 0.42) 0%, rgba(42, 32, 30, 0) 100%);
+    pointer-events: none;
+    z-index: 1;
+}
+
+.uq-theme-NEW_YEAR_BLUSH > .container {
+    position: relative;
+    z-index: 2;
+}
+
+.uq-ny-mark-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    flex-shrink: 0;
+}
+
+.uq-ny-mark-box {
+    width: 112px;
+    height: 112px;
+    background: #E60012;
+    color: #FFFFFF;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 2.05rem;
+    line-height: 1.02;
+    letter-spacing: 0.08em;
+    box-shadow: 0 10px 26px rgba(230, 0, 18, 0.22);
+}
+
+.uq-ny-headline {
+    font-size: clamp(2.55rem, 6.2vw, 4.9rem);
+    font-weight: 800;
+    line-height: 0.96;
+    letter-spacing: -0.02em;
+    text-transform: uppercase;
+    color: #E60012;
+}
+
+.uq-ny-date-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    background: #E60012;
+    color: #FFFFFF;
+    font-size: clamp(1.2rem, 2.5vw, 1.9rem);
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    padding: 0.38rem 1.35rem;
+    border-radius: 4px;
+    box-shadow: 0 8px 20px rgba(230, 0, 18, 0.22);
+}
+
+.uq-ny-tagline {
+    font-size: clamp(1.05rem, 2vw, 1.65rem);
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #E60012;
+}
+
+.uq-theme-NEW_YEAR_BLUSH .uq-deals-timer-box {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(230, 0, 18, 0.24);
+    color: #991B1B;
+    backdrop-filter: blur(8px);
+}
+
+.uq-theme-NEW_YEAR_BLUSH .uq-deals-timer-num {
+    color: #E60012;
+}
+
+.uq-theme-NEW_YEAR_BLUSH .uq-deals-timer-lbl {
+    color: #7F1D1D;
+}
+
+/* UNIQLO Full-Bleed Event Sale Product Spotlight Slide (Matches Images 3 & 4) */
+.uq-hero-product-slide {
+    min-height: 88vh;
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    padding: 7rem 0 4.8rem;
+    overflow: hidden;
+    background: #1F2937;
+}
+
+.uq-hero-product-bg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
+    transition: transform 6.5s ease-out;
+}
+
+.carousel-item.active .uq-hero-product-bg {
+    transform: scale(1.04);
+}
+
+.uq-hero-product-scrim {
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(180deg, rgba(17, 24, 39, 0.42) 0%, rgba(17, 24, 39, 0.04) 24%, rgba(17, 24, 39, 0.16) 65%, rgba(17, 24, 39, 0.52) 100%),
+        linear-gradient(90deg, rgba(17, 24, 39, 0.68) 0%, rgba(17, 24, 39, 0.42) 44%, rgba(17, 24, 39, 0.04) 78%);
+}
+
+.uq-hero-product-content {
+    position: relative;
+    z-index: 2;
+    max-width: 610px;
+    color: #FFFFFF;
+}
+
+.uq-hero-event-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    margin-bottom: 0.85rem;
+}
+
+.uq-hero-event-cube {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    background: #E60012;
+    color: #FFFFFF;
+    font-size: 0.62rem;
+    font-weight: 800;
+    letter-spacing: 0.03em;
+    border-radius: 2px;
+    flex-shrink: 0;
+}
+
+.uq-hero-event-label {
+    font-size: 0.84rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #FF4D57;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
+}
+
+.uq-hero-product-title {
+    font-size: clamp(2rem, 4.2vw, 3.35rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.38);
+}
+
+.uq-hero-product-desc {
+    font-size: clamp(0.95rem, 1.3vw, 1.12rem);
+    color: rgba(255, 255, 255, 0.94);
+    line-height: 1.5;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
+}
+
+.uq-hero-sale-price {
+    font-size: clamp(2rem, 3.8vw, 3.05rem);
+    font-weight: 800;
+    line-height: 1.05;
+    color: #FF1E2D;
+    letter-spacing: -0.02em;
+    text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45), 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+.uq-hero-strike-price {
+    font-size: 1.12rem;
+    font-weight: 600;
+    color: rgba(255, 255, 255, 0.82);
+    text-decoration: line-through;
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+
+.uq-hero-validity {
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: #FF6B73;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.6);
+}
+
+/* Right-Edge Circular Play/Pause Button (Matches UNIQLO Hero Image 2) */
+.uq-hero-playpause {
+    position: absolute;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 6;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(255, 255, 255, 0.78);
+    background: rgba(17, 24, 39, 0.28);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+    transition: background-color 0.2s ease, transform 0.2s ease;
+}
+
+.uq-hero-playpause:hover {
+    background: rgba(17, 24, 39, 0.58);
+    transform: translateY(-50%) scale(1.06);
+}
+
+/* Event Spotlight Strip Directly Below Hero (Matches bottom peek of Images 3 & 4) */
+.uq-event-strip-card {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--ute-border);
+    background: #FFFFFF;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.uq-event-strip-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--ute-shadow-md);
+}
+
+.uq-event-strip-media {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    background: #F4F4F5;
+}
+
+.uq-event-strip-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.uq-event-strip-card:hover .uq-event-strip-media img {
+    transform: scale(1.05);
+}
+
 .uq-theme-RED {
     background: radial-gradient(circle at 75% 30%, #FF2A1F 0%, #E60012 52%, #C4000F 100%);
 }
@@ -1254,4 +1512,148 @@ body.has-fullscreen-hero .ute-navbar:not(.navbar-scrolled):not(.mega-open) .btn-
     .ute-track-label {
         font-size: 0.7rem;
     }
+}
+
+/* ==========================================================================
+   UNIQLO-Style Live Password Rules Checklist (Exact Red X / Green Check States)
+   ========================================================================== */
+.ute-pwd-rules-box {
+    background: #FFFFFF;
+    padding: 0.45rem 0.15rem 0.1rem;
+}
+
+.ute-pwd-rules {
+    display: flex;
+    flex-direction: column;
+    gap: 0.48rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ute-pwd-rule {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.55rem;
+    font-size: 0.87rem;
+    line-height: 1.4;
+    color: #4B5563;
+    transition: color 0.16s ease;
+}
+
+.ute-pwd-rule-icon {
+    font-size: 1.12rem;
+    line-height: 1.15;
+    color: #9CA3AF;
+    flex-shrink: 0;
+    margin-top: 1px;
+    transition: color 0.16s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ute-pwd-rule.is-valid {
+    color: #111827;
+}
+
+.ute-pwd-rule.is-valid .ute-pwd-rule-icon {
+    color: #15803D;
+    transform: scale(1.08);
+}
+
+.ute-pwd-rule.is-invalid {
+    color: #DC2626;
+}
+
+.ute-pwd-rule.is-invalid .ute-pwd-rule-icon {
+    color: #DC2626;
+    transform: scale(1.04);
+}
+
+.ute-pwd-special-chars {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-size: 0.8rem;
+    color: inherit;
+    background: #F3F4F6;
+    padding: 0.06rem 0.32rem;
+    border-radius: 4px;
+    word-break: break-all;
+}
+
+/* Smooth Image Cross-Fade on Color Swatch Selection */
+#mainProductImage,
+.ute-card-media .uq-img-primary {
+    transition: opacity 0.22s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ute-card-media.swatch-pinned .uq-img-secondary {
+    opacity: 0 !important;
+    pointer-events: none;
+}
+
+.ute-img-swapping {
+    opacity: 0.35;
+}
+
+/* ==========================================================================
+   Animated Collection Motion Lookbook Banner (UNIQLO UT Motion Style)
+   ========================================================================== */
+.uq-collection-motion-banner {
+    position: relative;
+    min-height: 74vh;
+    display: flex;
+    align-items: flex-end;
+    padding: 5.5rem 0 4.2rem;
+    overflow: hidden;
+    background: #111827;
+}
+
+.uq-motion-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.uq-motion-frame {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    opacity: 0;
+    transform: scale(1.0);
+    transition: opacity 1.15s ease-in-out, transform 5.2s ease-out;
+    will-change: opacity, transform;
+}
+
+.uq-motion-frame.is-active {
+    opacity: 1;
+    transform: scale(1.07);
+    z-index: 1;
+}
+
+.uq-motion-scrim {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background:
+        linear-gradient(180deg, rgba(17, 24, 39, 0.25) 0%, rgba(17, 24, 39, 0.14) 40%, rgba(17, 24, 39, 0.72) 100%),
+        linear-gradient(90deg, rgba(17, 24, 39, 0.72) 0%, rgba(17, 24, 39, 0.35) 55%, rgba(17, 24, 39, 0.08) 100%);
+}
+
+.uq-motion-overlay {
+    max-width: 660px;
+    color: #FFFFFF;
+}
+
+.uq-collection-motion-banner h1,
+.uq-collection-motion-banner h2,
+.uq-collection-motion-banner .uq-story-title,
+.uq-collection-motion-banner .uq-story-price {
+    color: #FFFFFF !important;
+    text-shadow: 0 2px 16px rgba(0, 0, 0, 0.48);
+}
+
+.uq-collection-motion-banner .uq-story-sub {
+    color: rgba(255, 255, 255, 0.94) !important;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
 }

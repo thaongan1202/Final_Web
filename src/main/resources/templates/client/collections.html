@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: layout(~{::#main-content})}">
+<head>
+    <title>Bộ Sưu Tập &amp; Gợi Ý Phối Đồ - UTECommerce</title>
+</head>
+<body>
+<div id="main-content">
+
+    <!-- 1. FULL-WIDTH ANIMATED COLLECTION LOOKBOOK BANNER (UNIQLO UT Motion Style — Video 1) -->
+    <section class="uq-collection-motion-banner" data-motion-banner data-interval="3600"
+             th:if="${collections != null and !collections.isEmpty()}"
+             th:with="lead=${collections[0]}">
+        <div class="uq-motion-stage">
+            <img th:each="frame, st : ${lead.motionFrames}"
+                 th:src="${frame}"
+                 th:alt="${lead.title}"
+                 class="uq-motion-frame"
+                 th:classappend="${st.index == 0} ? 'is-active' : ''">
+            <div class="uq-motion-scrim"></div>
+        </div>
+        <div class="container position-relative z-2">
+            <div class="uq-motion-overlay">
+                <div class="d-inline-flex align-items-center gap-2 mb-2">
+                    <span class="badge bg-danger text-white rounded-1 px-2 py-1 fw-bold" style="letter-spacing: 0.08em;">UTE COLLECTION</span>
+                    <span class="badge bg-dark bg-opacity-75 text-white rounded-1 px-2 py-1" th:text="${lead.badge}">New!</span>
+                </div>
+                <h1 class="display-5 fw-bold text-white mb-2" th:text="${lead.title}">Campus LifeWear 2027</h1>
+                <p class="text-white-50 mb-3" style="max-width: 540px;" th:text="${lead.subtitle}"></p>
+                <div class="fs-3 fw-bold text-white mb-4"
+                     th:text="'Từ ' + ${#numbers.formatDecimal(lead.startingPrice, 0, 'POINT', 0, 'POINT')} + ' VND'"></div>
+                <a th:href="@{'/collections/' + ${lead.slug}}" class="btn btn-light btn-lg rounded-pill px-4 py-2 fw-bold text-dark shadow">
+                    Khám phá Bộ sưu tập <i class="bi bi-arrow-right ms-2"></i>
+                </a>
+            </div>
+        </div>
+        <button type="button" class="uq-hero-playpause js-motion-toggle" aria-label="Tạm dừng hiệu ứng" title="Tạm dừng / Phát hiệu ứng">
+            <i class="bi bi-pause-fill"></i>
+        </button>
+    </section>
+
+    <!-- 2. HORIZONTAL COLLECTION FEATURE CARDS (Matches Video 1 New! / Featured Strip) -->
+    <section class="container py-5">
+        <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+            <div>
+                <div class="uq-section-kicker mb-1">BỘ SƯU TẬP CHỌN LỌC</div>
+                <h2 class="uq-section-title mb-0">Bộ Sưu Tập Thời Trang UTECommerce</h2>
+            </div>
+            <span class="text-muted small">Mỗi bộ sưu tập tổng hợp sản phẩm nổi bật từ nhiều gian hàng trên sàn</span>
+        </div>
+
+        <div class="row g-3 g-lg-4">
+            <div class="col-md-6" th:each="col : ${collections}">
+                <a th:href="@{'/collections/' + ${col.slug}}" class="text-decoration-none d-block h-100">
+                    <div class="card border shadow-sm rounded-3 overflow-hidden h-100 hover-lift">
+                        <div class="row g-0 h-100 align-items-stretch">
+                            <div class="col-5 position-relative bg-light">
+                                <img th:src="${col.thumbUrl}" th:alt="${col.title}"
+                                     class="w-100 h-100" style="min-height: 175px; object-fit: cover;">
+                                <span class="position-absolute top-0 start-0 m-2 badge bg-dark text-white rounded-1"
+                                      style="font-size: 0.7rem;" th:text="${col.badge}">New!</span>
+                            </div>
+                            <div class="col-7 p-3 p-md-4 d-flex flex-column">
+                                <div class="small fw-bold text-danger mb-1" style="letter-spacing: 0.06em;" th:text="${col.kicker}">UTE LIFEWEAR</div>
+                                <h5 class="fw-bold text-dark mb-2" th:text="${col.title}">Tên BST</h5>
+                                <p class="small text-secondary mb-3 flex-grow-1" th:text="${col.subtitle}"></p>
+                                <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+                                    <span class="fw-bold text-dark"
+                                          th:text="${col.products.size()} + ' sản phẩm · từ ' + ${#numbers.formatDecimal(col.startingPrice, 0, 'POINT', 0, 'POINT')} + 'đ'"></span>
+                                    <span class="text-danger fw-bold">Xem BST <i class="bi bi-arrow-right"></i></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- 3. INTERACTIVE STYLING LOOKBOOK WITH TABS (Matches Video 1 STYLING Section!) -->
+    <section class="container pb-5">
+        <div class="border-top pt-5 mb-4">
+            <h3 class="fw-bold text-uppercase mb-3" style="letter-spacing: 0.04em;">STYLING · Gợi Ý Phối Đồ</h3>
+            <ul class="nav nav-underline gap-3 border-bottom pb-1" id="stylingTabs">
+                <li class="nav-item">
+                    <button type="button" class="nav-link active fw-bold text-dark js-styling-tab" data-style-group="ALL">TẤT CẢ</button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" class="nav-link fw-semibold text-secondary js-styling-tab" data-style-group="CAMPUS">ĐI HỌC</button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" class="nav-link fw-semibold text-secondary js-styling-tab" data-style-group="STREET">DẠO PHỐ</button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" class="nav-link fw-semibold text-secondary js-styling-tab" data-style-group="OFFICE">THUYẾT TRÌNH &amp; TIỆC NHẸ</button>
+                </li>
+                <li class="nav-item">
+                    <button type="button" class="nav-link fw-semibold text-secondary js-styling-tab" data-style-group="ACCESSORY">PHỤ KIỆN</button>
+                </li>
+            </ul>
+        </div>
+
+        <div class="row g-3 g-lg-4" id="stylingGrid">
+            <div class="col-6 col-md-4 col-lg-3 js-styling-card" th:each="sc : ${stylingCards}" th:attr="data-style-group=${sc.group}">
+                <a th:href="@{'/products/' + ${sc.productSlug}}" class="text-decoration-none d-block h-100">
+                    <div class="uq-event-strip-card h-100 d-flex flex-column">
+                        <div class="uq-event-strip-media">
+                            <img th:src="${sc.imageUrl}" loading="lazy" th:alt="${sc.title}">
+                            <span class="position-absolute top-0 start-0 m-2 badge bg-dark bg-opacity-75 text-white rounded-1"
+                                  style="font-size: 0.7rem;" th:text="${sc.groupLabel}">Đi học</span>
+                        </div>
+                        <div class="p-3 d-flex flex-column flex-grow-1">
+                            <div class="fw-bold text-dark mb-1" th:text="${sc.title}"></div>
+                            <p class="small text-secondary mb-2 flex-grow-1" th:text="${sc.description}"></p>
+                            <div class="d-flex justify-content-between align-items-center small pt-2 border-top">
+                                <span class="fw-bold text-danger" th:text="${sc.priceText}"></span>
+                                <span class="text-dark fw-semibold">Mua set này →</span>
+                            </div>
+                        </div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        (function () {
+            const tabs = document.querySelectorAll('.js-styling-tab');
+            const cards = document.querySelectorAll('.js-styling-card');
+            tabs.forEach(function (tab) {
+                tab.addEventListener('click', function () {
+                    const group = tab.getAttribute('data-style-group');
+                    tabs.forEach(function (t) {
+                        t.classList.remove('active', 'fw-bold', 'text-dark');
+                        t.classList.add('text-secondary');
+                    });
+                    tab.classList.add('active', 'fw-bold', 'text-dark');
+                    tab.classList.remove('text-secondary');
+                    cards.forEach(function (card) {
+                        const match = group === 'ALL' || card.getAttribute('data-style-group') === group;
+                        card.classList.toggle('d-none', !match);
+                    });
+                });
+            });
+        })();
+    </script>
+</div>
+</body>
+</html>
