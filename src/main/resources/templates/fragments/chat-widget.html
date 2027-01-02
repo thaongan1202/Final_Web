@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+<div th:fragment="widget" th:remove="tag">
+    <!-- Nhân viên trả lời ở trang riêng nên chỉ cần lối tắt kèm số tin chưa đọc -->
+    <a sec:authorize="hasAnyRole('ADMIN', 'MANAGER')" th:href="@{/admin/chat}" id="chatStaffLink"
+       class="ute-chat-bubble" title="Chat khách hàng" aria-label="Mở trang chat khách hàng">
+        <i class="bi bi-headset"></i>
+        <span class="ute-chat-badge d-none" data-chat-badge></span>
+    </a>
+
+    <div sec:authorize="!hasAnyRole('ADMIN', 'MANAGER')" id="chatWidget">
+        <button type="button" class="ute-chat-bubble" id="chatToggle" aria-expanded="false"
+                aria-controls="chatPanel" aria-label="Mở chat hỗ trợ" title="Chat hỗ trợ">
+            <i class="bi bi-chat-dots-fill"></i>
+            <span class="ute-chat-badge d-none" data-chat-badge></span>
+        </button>
+
+        <section id="chatPanel" class="ute-chat-panel" role="dialog" aria-label="Chat hỗ trợ UTECommerce" hidden>
+            <header class="ute-chat-head">
+                <div class="ute-chat-tabs" role="tablist">
+                    <button type="button" role="tab" id="chatTabAi" aria-controls="chatPaneAi" aria-selected="true" data-chat-tab="ai">
+                        <i class="bi bi-stars"></i> Trợ lý AI
+                    </button>
+                    <button type="button" role="tab" id="chatTabStaff" aria-controls="chatPaneStaff" aria-selected="false" data-chat-tab="staff">
+                        <i class="bi bi-headset"></i> Nhân viên
+                        <span class="ute-chat-dot d-none" data-chat-badge-dot></span>
+                    </button>
+                </div>
+                <button type="button" class="ute-chat-close" id="chatClose" aria-label="Đóng chat"><i class="bi bi-x-lg"></i></button>
+            </header>
+
+            <div class="ute-chat-pane" id="chatPaneAi" role="tabpanel" aria-labelledby="chatTabAi">
+                <div class="ute-chat-log" data-chat-log aria-live="polite"></div>
+                <div class="ute-chat-suggest" data-chat-suggest>
+                    <button type="button">Áo khoác dưới 500k</button>
+                    <button type="button">Voucher đang có</button>
+                    <button type="button">Phí ship bao nhiêu?</button>
+                    <button type="button">Chính sách đổi trả</button>
+                </div>
+                <form class="ute-chat-form" data-chat-form>
+                    <input type="text" maxlength="1000" autocomplete="off" required
+                           placeholder="Hỏi trợ lý AI..." aria-label="Nội dung hỏi trợ lý AI">
+                    <button type="submit" aria-label="Gửi"><i class="bi bi-send-fill"></i></button>
+                </form>
+                <div class="ute-chat-note">
+                    Câu trả lời tự động, có thể chưa chính xác.
+                    <button type="button" id="chatAiReset">Xóa hội thoại</button>
+                </div>
+            </div>
+
+            <div class="ute-chat-pane" id="chatPaneStaff" role="tabpanel" aria-labelledby="chatTabStaff" hidden>
+                <th:block sec:authorize="isAuthenticated()">
+                    <div class="ute-chat-log" data-chat-log aria-live="polite"></div>
+                    <form class="ute-chat-form" data-chat-form>
+                        <input type="text" maxlength="1000" autocomplete="off" required
+                               placeholder="Nhắn cho nhân viên..." aria-label="Nội dung nhắn nhân viên">
+                        <button type="submit" aria-label="Gửi"><i class="bi bi-send-fill"></i></button>
+                    </form>
+                </th:block>
+                <div sec:authorize="!isAuthenticated()" class="ute-chat-login">
+                    <i class="bi bi-person-lock"></i>
+                    <p>Bạn đăng nhập để nhắn với nhân viên và xem lại câu trả lời sau này nhé.</p>
+                    <a th:href="@{/login}" class="btn btn-primary rounded-pill px-4">Đăng nhập</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+</html>
