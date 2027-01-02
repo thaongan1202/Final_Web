@@ -5,18 +5,14 @@ import com.utecommerce.entity.PaymentMethod;
 import com.utecommerce.service.PaymentService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** Nhận thông báo kết quả thanh toán server-to-server từ VNPAY và MoMo. */
+/** Nhận thông báo kết quả thanh toán server-to-server từ VNPAY. */
 @RestController
 @RequestMapping("/api/v1/payments")
 @RequiredArgsConstructor
@@ -40,16 +36,6 @@ public class PaymentIpnController {
             log.error("VNPAY IPN processing failed", ex);
             return vnpayResponse("99", "Unknown error");
         }
-    }
-
-    @PostMapping("/momo-ipn")
-    public ResponseEntity<Void> momoIpn(@RequestBody Map<String, Object> body) {
-        Map<String, String> params = new LinkedHashMap<>();
-        body.forEach((key, value) -> params.put(key, value == null ? "" : value.toString()));
-        PaymentResult result = paymentService.handleCallback(PaymentMethod.MOMO, params);
-        return result.code() == PaymentResult.Code.INVALID_SIGNATURE
-                ? ResponseEntity.badRequest().build()
-                : ResponseEntity.noContent().build();
     }
 
     private static Map<String, String> vnpayResponse(String code, String message) {

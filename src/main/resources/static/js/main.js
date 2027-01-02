@@ -297,13 +297,24 @@ function initColorSwatches() {
             }
         });
 
-        let firstDot = null;
-        dotsByColor.forEach(function (dot) {
+        // Màu được đánh dấu sẵn phải là màu của ảnh bìa, nếu không khách thấy "Đen" mà ảnh lại là áo trắng
+        const imageKey = function (url) {
+            return (url || "").split("?")[0];
+        };
+        const cardEl = row.closest(".ute-product-card");
+        const coverEl = cardEl && cardEl.querySelector(".uq-img-primary");
+        const uniqueDots = Array.from(dotsByColor.values());
+        const initialDot = uniqueDots.find(function (dot) {
+            const img = dot.getAttribute("data-swatch-image");
+            return img && coverEl && imageKey(img) === imageKey(coverEl.getAttribute("src"));
+        }) || uniqueDots[0];
+        uniqueDots.forEach(function (dot) {
             const colorName = (dot.getAttribute("data-swatch-color") || "").trim();
             dot.style.backgroundColor = mapVietnameseColorToHex(colorName);
-            if (!firstDot) {
-                firstDot = dot;
+            if (dot === initialDot) {
                 dot.classList.add("active");
+                const initialLabel = row.querySelector(".uq-swatch-label");
+                if (initialLabel) initialLabel.textContent = colorName;
             }
             const activateSwatch = function (pinImage) {
                 row.querySelectorAll(".uq-swatch-dot").forEach(function (d) {

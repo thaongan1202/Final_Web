@@ -37,7 +37,7 @@ public class JwtTokenProvider {
 
     public JwtTokenProvider(
             ObjectMapper objectMapper,
-            @Value("${utecommerce.jwt.secret:utecommerce-hcmute-nhom11-jwt-hs256-signing-secret-key-2026-secure}") String secret,
+            @Value("${utecommerce.jwt.secret:utecommerce-hcmute-nhom19-jwt-hs256-signing-secret-key-2026-secure}") String secret,
             @Value("${utecommerce.jwt.expiration-ms:86400000}") long expirationMs) {
         this.objectMapper = objectMapper;
         this.secretBytes = secret.getBytes(StandardCharsets.UTF_8);

@@ -2,7 +2,7 @@
 
 # 🛍️ UTECommerce — Sàn Thương Mại Điện Tử Thời Trang Đa Gian Hàng
 
-**Nhóm 11 · Đồ án môn Lập trình Web · Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCMUTE)**  
+**Nhóm 19 · Đồ án môn Lập trình Web · Trường Đại học Sư phạm Kỹ thuật TP.HCM (HCMUTE)**  
 *Hệ thống thương mại điện tử thời trang Multi-Vendor theo kiến trúc 3 tầng (Spring Boot · Thymeleaf · Bootstrap 5 · MySQL/TiDB Cloud)*
 
 <p>
@@ -12,18 +12,18 @@
   <img src="https://img.shields.io/badge/Java-17-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white" alt="Java 17"/>
   <img src="https://img.shields.io/badge/Spring_Boot-4.1.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white" alt="Spring Boot 4.1.2"/>
   <img src="https://img.shields.io/badge/Bootstrap-5.3-7952B3?style=for-the-badge&logo=bootstrap&logoColor=white" alt="Bootstrap 5.3"/>
-  <img src="https://img.shields.io/badge/Tests-84%20Passed-16A34A?style=for-the-badge&logo=junit5&logoColor=white" alt="84 Tests Passed"/>
+  <img src="https://img.shields.io/badge/Tests-93%20Passed-16A34A?style=for-the-badge&logo=junit5&logoColor=white" alt="93 Tests Passed"/>
 </p>
 
-**[🌐 Truy cập Live Demo](https://utecommerce-web.onrender.com)** · **[👥 Nhóm 11](#-thông-tin-nhóm-11--phân-công-nhiệm-vụ)** · **[🔑 Tài khoản chấm bài](#-tài-khoản-demo-chấm-bài-nhanh-6-vai-trò)** · **[📸 Giao diện thực tế](#-thư-viện-giao-diện-thực-tế)** · **[🚀 Hướng dẫn chạy local](#-hướng-dẫn-cài-đặt--chạy-dự-án)**
+**[🌐 Truy cập Live Demo](https://utecommerce-web.onrender.com)** · **[👥 Nhóm 19](#-thông-tin-nhóm-19--phân-công-nhiệm-vụ)** · **[🔑 Tài khoản chấm bài](#-tài-khoản-demo-chấm-bài-nhanh-6-vai-trò)** · **[📸 Giao diện thực tế](#-thư-viện-giao-diện-thực-tế)** · **[🚀 Hướng dẫn chạy local](#-hướng-dẫn-cài-đặt--chạy-dự-án)**
 
 </div>
 
 ---
 
-## 👥 Thông Tin Nhóm 11 & Phân Công Nhiệm Vụ
+## 👥 Thông Tin Nhóm 19 & Phân Công Nhiệm Vụ
 
-- **Nhóm thực hiện:** **Nhóm 11** (4 thành viên)
+- **Nhóm thực hiện:** **Nhóm 19** (4 thành viên)
 - **Trường:** Đại học Sư phạm Kỹ thuật TP.HCM (**HCMUTE**)
 - **Đề tài:** Xây dựng sàn thương mại điện tử thời trang đa gian hàng **UTECommerce**
 - **Quy trình làm việc:** GitFlow (`main` / `develop` / `feature/*`)
@@ -32,7 +32,7 @@
 | :---: | :--- | :---: | :--- | :--- |
 | 1 | **Lâm Ngọc Yến Vy** | `24133076` | **M1 — Identity, Security & User** | `SecurityConfig`, xác thực **JWT (HS256 Bearer + HttpOnly Cookie)** & Spring Security, đăng ký/đăng nhập/đăng xuất, kích hoạt & quên mật khẩu qua **Email OTP** (Brevo API / SMTP), đổi mật khẩu, mã hóa **BCrypt**, hồ sơ cá nhân & sổ nhiều địa chỉ nhận hàng (thêm/sửa/xóa), phân quyền 6 vai trò. |
 | 2 | **Nguyễn Thị Ngọc Trâm** | `24133066` | **M2 — Catalog, Variant, Vendor & Cloudinary** | `catalog/`, `discovery/`, `media/` (Cloudinary SDK), quản lý sản phẩm & biến thể (`SKU`, `Size`, `Color`, tồn kho, giá), bộ lọc & tìm kiếm đa chiều, Top 20 sản phẩm phân trang, danh sách cửa hàng & gian hàng Vendor, upload ảnh/video gallery trên Cloudinary. |
-| 3 | **Trần Thị Quế Trân** | `24133067` | **M3 — Cart, Order, Payment & Shipper** | `cart/`, `order/`, `payment/`, `promotion/`, `shipper/`, giỏ hàng lưu DB tách theo từng Shop, đặt hàng & thanh toán (**COD, VNPAY, MoMo** có xác thực chữ ký IPN), áp voucher Shop & Sàn, trừ/hoàn tồn kho an toàn (Pessimistic Lock), luồng hủy đơn đa chặng, quản lý giao vận Shipper & thống kê COD. |
+| 3 | **Trần Thị Quế Trân** | `24133067` | **M3 — Cart, Order, Payment & Shipper** | `cart/`, `order/`, `payment/`, `promotion/`, `shipper/`, giỏ hàng lưu DB tách theo từng Shop, đặt hàng & thanh toán (**COD, VNPAY** có xác thực chữ ký IPN), áp voucher Shop & Sàn, trừ/hoàn tồn kho an toàn (Pessimistic Lock), luồng hủy đơn đa chặng, quản lý giao vận Shipper & thống kê COD. |
 | 4 | **Phạm Thị Thảo Ngân** | `24133041` | **M4 — Reviews, Returns, Realtime & Admin Ops** | `review/`, `returns/`, `notification/`, `dashboard/`, `vendor/`, `admin/`, đánh giá sản phẩm đã mua (`≥ 50 ký tự` + ảnh/video) tích hợp **AI Sentiment Analysis**, đổi trả hoàn tiền 7 ngày & Ví hoàn tiền, thông báo **WebSocket STOMP Realtime**, quản lý Shop/Chiết khấu/Khuyến mãi/Hero Banner động & Dashboard quản trị. |
 
 ---
@@ -47,7 +47,7 @@
 | **Manager (Quản lý sàn)** | `manager@utecommerce.com` | `manager123` | [`/admin/dashboard`](https://utecommerce-web.onrender.com/admin/dashboard) · Quản lý User, Shop, Sản phẩm, Danh mục, Khuyến mãi, ĐVVC |
 | **Vendor (Chủ Shop)** | `vendor@utecommerce.com` | `vendor123` | [`/vendor/dashboard`](https://utecommerce-web.onrender.com/vendor/dashboard) · Kênh Người Bán (`UTE Official Store`), Đơn hàng, Đổi trả, Doanh thu |
 | **Shipper (Giao hàng)** | `shipper@utecommerce.com` | `shipper123` | [`/shipper/orders`](https://utecommerce-web.onrender.com/shipper/orders) · Kho đơn, Nhận & giao hàng, Xử lý yêu cầu hủy khi đang giao, Thống kê |
-| **User (Khách hàng)** | `user@utecommerce.com` | `user123` | [`/orders`](https://utecommerce-web.onrender.com/orders) · Mua hàng, Giỏ hàng, VNPAY/MoMo/COD, Ví hoàn tiền [`/account/wallet`](https://utecommerce-web.onrender.com/account/wallet) |
+| **User (Khách hàng)** | `user@utecommerce.com` | `user123` | [`/orders`](https://utecommerce-web.onrender.com/orders) · Mua hàng, Giỏ hàng, VNPAY/COD, Ví hoàn tiền [`/account/wallet`](https://utecommerce-web.onrender.com/account/wallet) |
 | **User (Đang chờ duyệt Shop)** | `seller2@utecommerce.com` | `seller123` | [`/vendor/register-store`](https://utecommerce-web.onrender.com/vendor/register-store) · Test luồng duyệt mở gian hàng từ phía Admin/Manager |
 
 ---
@@ -100,7 +100,7 @@ Giao diện thiết kế theo phong cách tối giản hiện đại (**UNIQLO L
 
 - **Khám phá & Tìm kiếm:** Trang chủ hiển thị sản phẩm bán `> 10` sắp xếp giảm dần; lọc theo danh mục, khoảng giá, kích cỡ, thương hiệu; thanh tìm kiếm thông minh gợi ý từ khóa; xem **Top 20** (Mới nhất, Bán chạy, Đánh giá cao, Yêu thích nhất) có phân trang.
 - **Tài khoản & Bảo mật:** Đăng ký gửi **mã OTP qua Email** (tự động xóa tài khoản quá hạn chưa xác thực, cho phép đăng ký lại mượt mà), đăng nhập/đăng xuất (cấp kèm **JWT HS256**), quên mật khẩu OTP, **đổi mật khẩu** kiểm tra BCrypt, đổi email xác thực OTP, quản lý **nhiều địa chỉ giao hàng** (thêm/sửa/xóa/đặt mặc định) và hồ sơ kèm xem trước avatar.
-- **Giỏ hàng & Thanh toán 3 bước:** Giỏ hàng lưu database tự nhóm theo từng cửa hàng, thanh tiến trình **Freeship từ 150.000đ**, chọn nhà vận chuyển, áp đồng thời **Voucher Shop + Voucher Sàn**, thanh toán **COD, VNPAY, MoMo** (tự hủy đơn online quá hạn 30 phút chưa thanh toán).
+- **Giỏ hàng & Thanh toán 3 bước:** Giỏ hàng lưu database tự nhóm theo từng cửa hàng, thanh tiến trình **Freeship từ 150.000đ**, chọn nhà vận chuyển, áp đồng thời **Voucher Shop + Voucher Sàn**, thanh toán **COD, VNPAY**, đổi phương thức khi thanh toán online không được (tự hủy đơn online quá hạn 30 phút chưa thanh toán).
 - **Vòng đời đơn hàng chuẩn Shopee:**
   - Theo dõi timeline trực quan 5 chặng, lọc đơn theo đầy đủ trạng thái (`Chờ xác nhận`, `Đã xác nhận`, `Đang giao`, `Đã giao`, `Đã hủy`, `Trả hàng - Hoàn tiền`).
   - **Sửa địa chỉ / SĐT người nhận 1 lần** khi đơn còn chờ xác nhận; **Xác nhận Đã nhận được hàng** khi đang giao; **Mua lại đơn cũ 1 click**.
@@ -150,7 +150,7 @@ Giao diện thiết kế theo phong cách tối giản hiện đại (**UNIQLO L
 | **🔐 JWT Authentication (HS256)** | Cấp và xác thực chuẩn RFC 7519 `HMAC-SHA256` JWT qua `JwtTokenProvider` & `JwtAuthenticationFilter` (hỗ trợ cả `Authorization: Bearer <token>` ở `POST /api/v1/auth/login`, `GET /api/v1/auth/me` lẫn HttpOnly cookie `UTE_JWT` đồng bộ khi đăng nhập web). |
 | **🤖 AI Sentiment Analysis** | Tích hợp dịch vụ phân tích cảm xúc đánh giá (Tích cực / Trung lập / Tiêu cực + điểm tin cậy) hiển thị nhãn cảm xúc trên bình luận và thống kê trên Admin Dashboard. |
 | **🔔 WebSocket STOMP Realtime** | Đẩy thông báo chuông & popup Toast tức thì cho Khách hàng, Shop, Admin và Shipper mỗi khi có đơn mới, đổi trạng thái, phân công giao hàng, yêu cầu hủy hoặc duyệt đổi trả. |
-| **💳 VNPAY & MoMo Payment Gateway** | Tích hợp cổng thanh toán trực tuyến có xác thực chữ ký HMAC-SHA, chống cộng tiền trùng (idempotent callback), hoàn tiền tự động vào Ví nếu đơn bị hủy trong lúc thanh toán. |
+| **💳 VNPAY Payment Gateway** | Tích hợp cổng thanh toán trực tuyến có xác thực chữ ký HMAC-SHA, chống cộng tiền trùng (idempotent callback), hoàn tiền tự động vào Ví nếu đơn bị hủy trong lúc thanh toán. |
 | **⏱️ Scheduled Automation** | 3 tác vụ nền tự động: hủy đơn online chưa thanh toán sau 30p (`UnpaidOrderScheduler`), duyệt yêu cầu hủy quá hạn 48h (`CancelRequestTimeoutScheduler`), dọn tài khoản chưa xác thực OTP (`UnverifiedAccountScheduler`). |
 | **☁️ Cloud-Native Deployment** | Đóng gói multi-stage `Dockerfile`, chạy thực tế trên **Render + TiDB Cloud (MySQL-compatible)**, gửi OTP qua **Brevo Transactional Email API** và endpoint `/health` giữ server thức 24/7. |
 
@@ -166,14 +166,14 @@ flowchart LR
     Service["Tầng Service (Business Logic + Lock + Schedulers + Events)"]
     Repo["Tầng Repository (Spring Data JPA / Hibernate)"]
     DB[("MySQL / TiDB Cloud")]
-    Ext["Dịch vụ ngoài: Cloudinary · VNPAY · MoMo · Brevo Mail · Cloud Sentiment AI"]
+    Ext["Dịch vụ ngoài: Cloudinary · VNPAY · Brevo Mail · Cloud Sentiment AI"]
 
     Client --> UI --> Controller --> Service --> Repo --> DB
     Service --> Ext
 ```
 
 <details>
-<summary><b>📂 Xem cấu trúc thư mục mã nguồn (251 lớp Java · 84 bài test tự động)</b></summary>
+<summary><b>📂 Xem cấu trúc thư mục mã nguồn (250 lớp Java · 93 bài test tự động)</b></summary>
 
 ```text
 utecommerce/
@@ -200,7 +200,7 @@ utecommerce/
     │       ├── application.yml            # Cấu hình mặc định + biến môi trường production
     │       ├── static/                    # css/style.css, js/main.js, js/catalog-detail.js
     │       └── templates/                 # layout/, fragments/, client/, account/, vendor/, shipper/, admin/
-    └── test/java/com/utecommerce/         # 79 Unit & Integration Tests (H2 in-memory, MockMvc, Spring Security)
+    └── test/java/com/utecommerce/         # 93 Unit & Integration Tests (H2 in-memory, MockMvc, Spring Security)
 ```
 
 </details>
@@ -222,7 +222,7 @@ CREATE DATABASE IF NOT EXISTS utecommerce_db
 ```
 
 ### Bước 2: Cấu hình thông tin bí mật (Không commit lên Git)
-> **Ngọc Trâm** phụ trách tài khoản Cloudinary và phần tích hợp upload ảnh; các secret (Cloudinary, Mail/Brevo, VNPAY/MoMo) được giữ riêng bằng file `application-secret.yml` đã nằm trong `.gitignore`.
+> **Ngọc Trâm** phụ trách tài khoản Cloudinary và phần tích hợp upload ảnh; các secret (Cloudinary, Mail/Brevo, VNPAY) được giữ riêng bằng file `application-secret.yml` đã nằm trong `.gitignore`.
 
 Tạo file cấu hình cá nhân từ file mẫu ở thư mục gốc dự án:
 
@@ -235,7 +235,7 @@ cp application-secret.example.yml application-secret.yml
 Copy-Item application-secret.example.yml application-secret.yml
 ```
 
-Mở `application-secret.yml` và điền thông tin kết nối cục bộ (MySQL password, Cloudinary, Brevo/Gmail nếu test gửi mail thật). **Tuyệt đối không commit hoặc chia sẻ công khai file `application-secret.yml`.** Khi deploy lên Render, các giá trị được nạp an toàn qua Environment Variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CLOUDINARY_*`, `BREVO_API_KEY`, `VNPAY_*`, `MOMO_*`).
+Mở `application-secret.yml` và điền thông tin kết nối cục bộ (MySQL password, Cloudinary, Brevo/Gmail nếu test gửi mail thật). **Tuyệt đối không commit hoặc chia sẻ công khai file `application-secret.yml`.** Khi deploy lên Render, các giá trị được nạp an toàn qua Environment Variables (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `CLOUDINARY_*`, `BREVO_API_KEY`, `VNPAY_*`).
 
 ### Bước 3: Khởi chạy ứng dụng
 ```bash
@@ -245,12 +245,12 @@ Hoặc mở dự án bằng **IntelliJ IDEA** và chạy class `com.utecommerce.
 
 Truy cập ứng dụng tại: **http://localhost:8080**
 
-### Bước 4: Chạy toàn bộ bộ kiểm thử tự động (84 Tests)
+### Bước 4: Chạy toàn bộ bộ kiểm thử tự động (93 Tests)
 Bộ test dùng profile `test` (H2 in-memory), không cần MySQL chạy sẵn:
 ```bash
 ./mvnw clean test
 ```
-Kết quả chuẩn: **`Tests run: 84, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
+Kết quả chuẩn: **`Tests run: 93, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS`**.
 
 ---
 

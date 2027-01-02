@@ -9,7 +9,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 /**
- * Chuỗi bảo mật riêng cho IPN của VNPAY/MoMo: cổng thanh toán gọi server-to-server nên không có
+ * Chuỗi bảo mật riêng cho IPN của VNPAY: cổng thanh toán gọi server-to-server nên không có
  * phiên đăng nhập và CSRF token. Dữ liệu được xác thực bằng chữ ký HMAC trong PaymentService.
  */
 @Configuration
