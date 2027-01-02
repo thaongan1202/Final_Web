@@ -64,7 +64,7 @@
                                 class="uq-swatch-dot"
                                 th:each="v : ${p.variants}"
                                 th:if="${v.color != null}"
-                                th:attr="data-swatch-color=${v.color}, title=${v.color}, aria-label=${v.color}">
+                                th:attr="data-swatch-color=${v.color}, data-swatch-image=${v.imageUrl != null ? v.imageUrl : ''}, title=${v.color}, aria-label=${v.color}">
                         </button>
                         <span class="uq-swatch-label" th:text="${p.variants[0].color}"></span>
                     </div>

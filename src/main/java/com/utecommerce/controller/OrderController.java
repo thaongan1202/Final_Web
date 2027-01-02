@@ -4,6 +4,7 @@ import com.utecommerce.common.CurrentUserHelper;
 import com.utecommerce.common.exception.BusinessException;
 import com.utecommerce.dto.order.OrderTab;
 import com.utecommerce.entity.Order;
+import com.utecommerce.entity.PaymentMethod;
 import com.utecommerce.service.OrderService;
 import com.utecommerce.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -24,6 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @RequiredArgsConstructor
 public class OrderController {
 
+    static final String CHOOSE_OTHER_METHOD = "Bạn hãy chọn phương thức thanh toán khác bên dưới.";
     private static final int PAGE_SIZE = 10;
 
     private final OrderService orderService;
@@ -45,7 +47,10 @@ public class OrderController {
 
     @GetMapping("/{orderCode}")
     public String orderDetail(@PathVariable String orderCode, Model model) {
-        model.addAttribute("order", orderService.getMyOrder(currentUserHelper.requireCurrentUserId(), orderCode));
+        Order order = orderService.getMyOrder(currentUserHelper.requireCurrentUserId(), orderCode);
+        model.addAttribute("order", order);
+        model.addAttribute("canPayOnline", paymentService.isAvailable(PaymentMethod.valueOf(order.getPaymentMethod())));
+        model.addAttribute("switchMethods", paymentService.getSwitchableMethods(order));
         model.addAttribute("pageTitle", "Đơn hàng " + orderCode + " - UTECommerce");
         return "client/order-detail";
     }
@@ -146,7 +151,7 @@ public class OrderController {
         }
     }
 
-    /** Thanh toán lại đơn VNPAY/MoMo chưa trả tiền. */
+    /** Thanh toán lại đơn online chưa trả tiền. */
     @PostMapping("/{orderCode}/pay")
     public String pay(@PathVariable String orderCode, HttpServletRequest request, RedirectAttributes redirectAttributes) {
         Long userId = currentUserHelper.requireCurrentUserId();
@@ -158,5 +163,28 @@ public class OrderController {
             redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
             return "redirect:/orders/" + orderCode;
         }
+    }
+
+    /** Đổi phương thức khi thanh toán online không được: COD thì xong luôn, online thì chuyển sang cổng mới. */
+    @PostMapping("/{orderCode}/payment-method")
+    public String switchPaymentMethod(
+            @PathVariable String orderCode,
+            @RequestParam PaymentMethod method,
+            HttpServletRequest request,
+            RedirectAttributes redirectAttributes) {
+        Long userId = currentUserHelper.requireCurrentUserId();
+        Order order = orderService.getMyOrder(userId, orderCode);
+        try {
+            paymentService.switchPaymentMethod(userId, order.getOrderGroupCode(), method);
+            if (method != PaymentMethod.COD) {
+                return "redirect:" + paymentService.startOnlinePayment(
+                        userId, order.getOrderGroupCode(), PaymentController.clientIp(request));
+            }
+            redirectAttributes.addFlashAttribute("successMessage",
+                    "Đã đổi sang thanh toán khi nhận hàng (COD). Shop sẽ sớm xác nhận đơn của bạn.");
+        } catch (BusinessException ex) {
+            redirectAttributes.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/orders/" + orderCode;
     }
 }

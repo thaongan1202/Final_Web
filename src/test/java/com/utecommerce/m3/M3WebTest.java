@@ -49,7 +49,9 @@ class M3WebTest extends M3TestSupport {
                 .andExpect(content().string(containsString(storeA.getName())))
                 .andExpect(content().string(containsString(storeB.getName())));
         mvc.perform(get("/checkout").with(as(customer))).andExpect(status().isOk())
-                .andExpect(view().name("client/checkout"));
+                .andExpect(view().name("client/checkout"))
+                .andExpect(content().string(containsString("VNPAY")))
+                .andExpect(content().string(not(containsString("MoMo"))));
         mvc.perform(post("/checkout/preview").with(as(customer)).with(csrf())
                         .param("carrierId", carrier.getId().toString())
                         .param("shopVoucherCodes[" + storeA.getId() + "]", "shopa10")
@@ -126,8 +128,6 @@ class M3WebTest extends M3TestSupport {
         var ok = get("/api/v1/payments/vnpay-ipn");
         OrderPaymentLifecycleTest.vnpay("KHONGCO", 1000, "00").forEach(ok::param);
         mvc.perform(ok).andExpect(jsonPath("$.RspCode").value("01"));
-        mvc.perform(post("/api/v1/payments/momo-ipn").contentType("application/json").content("{\"orderId\":\"x\"}"))
-                .andExpect(status().isBadRequest());
         mvc.perform(get("/payment/vnpay-return").param("vnp_TxnRef", "x").with(as(customer))).andExpect(status().isOk())
                 .andExpect(content().string(containsString("Không xác minh được giao dịch")));
     }
@@ -141,5 +141,33 @@ class M3WebTest extends M3TestSupport {
         mvc.perform(post("/orders/" + order.getOrderCode() + "/pay").with(as(customer)).with(csrf()))
                 .andExpect(redirectedUrlPattern("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?*"));
         mvc.perform(get("/admin/orders/" + order.getId()).with(as(admin))).andExpect(status().isOk());
+
+        // Khách hủy trên VNPAY: trang kết quả gợi ý đổi phương thức
+        String ref = paymentRepository.findByOrderGroupCodeOrderByCreatedAtDesc(order.getOrderGroupCode()).get(0).getTransactionRef();
+        var failed = get("/payment/vnpay-return").with(as(customer));
+        OrderPaymentLifecycleTest.vnpay(ref, 120000, "24").forEach(failed::param);
+        mvc.perform(failed).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Thanh toán chưa thành công")))
+                .andExpect(content().string(containsString("Đổi sang Thanh toán khi nhận hàng (COD)")));
+        mvc.perform(post("/orders/" + order.getOrderCode() + "/payment-method").param("method", "COD")
+                        .with(as(customer)).with(csrf()))
+                .andExpect(redirectedUrl("/orders/" + order.getOrderCode())).andExpect(flash().attributeExists("successMessage"));
+        mvc.perform(get("/orders/" + order.getOrderCode()).with(as(customer))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Đổi phương thức thanh toán từ VNPAY sang COD")))
+                .andExpect(content().string(not(containsString("Thanh toán ngay"))));
+    }
+
+    @Test
+    @DisplayName("M3-T27: Trang đơn MoMo cũ không còn nút thanh toán ngay mà mời đổi sang COD hoặc VNPAY")
+    void legacyMomoOrderPage() throws Exception {
+        Order order = placeOrderA(1, PaymentMethod.VNPAY);
+        jdbcTemplate.update("update orders set payment_method = 'MOMO' where id = ?", order.getId());
+        mvc.perform(get("/orders/" + order.getOrderCode()).with(as(customer))).andExpect(status().isOk())
+                .andExpect(content().string(containsString("Ví MoMo hiện không dùng được")))
+                .andExpect(content().string(containsString("Đổi sang Thanh toán khi nhận hàng (COD)")))
+                .andExpect(content().string(not(containsString("Thanh toán ngay"))));
+        mvc.perform(post("/orders/" + order.getOrderCode() + "/payment-method").param("method", "VNPAY")
+                        .with(as(customer)).with(csrf()))
+                .andExpect(redirectedUrlPattern("https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?*"));
     }
 }

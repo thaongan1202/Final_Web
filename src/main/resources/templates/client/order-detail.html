@@ -70,12 +70,18 @@
     <div class="row g-4">
         <div class="col-lg-8">
             <!-- Đơn online chưa trả tiền -->
-            <div class="alert alert-warning rounded-3 d-flex flex-wrap justify-content-between align-items-center gap-2"
+            <div class="alert alert-warning rounded-3"
                  th:if="${order.status.name() == 'PENDING_CONFIRMATION' and order.paymentMethod != 'COD' and order.paymentStatus == 'UNPAID'}">
                 <span class="small">Đơn chưa được thanh toán và sẽ tự hủy nếu quá hạn. Các đơn đặt cùng lúc được thanh toán chung một lần.</span>
-                <form th:action="@{'/orders/' + ${order.orderCode} + '/pay'}" method="post">
-                    <button class="btn btn-ute-cta btn-sm px-3">Thanh toán ngay</button>
-                </form>
+                <p class="small mb-2 mt-2" th:if="${canPayOnline and !switchMethods.isEmpty()}">Thanh toán không được? Bạn có thể đổi sang phương thức khác mà không cần đặt lại đơn.</p>
+                <p class="small fw-semibold mb-2 mt-2" th:unless="${canPayOnline}"
+                   th:text="${@orderUi.paymentMethod(order.paymentMethod) + ' hiện không dùng được. Vui lòng đổi sang phương thức khác.'}"></p>
+                <div class="d-flex flex-wrap gap-2">
+                    <form th:if="${canPayOnline}" th:action="@{'/orders/' + ${order.orderCode} + '/pay'}" method="post">
+                        <button class="btn btn-ute-cta btn-sm px-3">Thanh toán ngay</button>
+                    </form>
+                    <div th:replace="~{fragments/order :: switchPayment(${order.orderCode}, ${switchMethods})}"></div>
+                </div>
             </div>
 
             <div th:replace="~{fragments/order :: items(${order})}"></div>

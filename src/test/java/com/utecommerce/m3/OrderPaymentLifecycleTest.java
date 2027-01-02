@@ -232,17 +232,50 @@ class OrderPaymentLifecycleTest extends M3TestSupport {
     }
 
     @Test
-    @DisplayName("M3-T21: MoMo IPN đúng chữ ký được ghi nhận, sai bị từ chối")
-    void momoCallback() {
-        Order order = placeOrderA(1, PaymentMethod.MOMO);
-        paymentRepository.save(Payment.builder().orderGroupCode(order.getOrderGroupCode())
-                .method(PaymentMethod.MOMO).amount(order.getTotalAmount()).transactionRef("MOMO-" + uid).build());
+    @DisplayName("M3-T21: Đổi VNPAY sang COD cho cả nhóm đơn; tiền VNPAY về trễ được hoàn vào ví, không tính là đã trả COD")
+    void switchToCod() {
+        cartService.addToCart(customer.getId(), variantA.getId(), 1);
+        cartService.addToCart(customer.getId(), variantB.getId(), 1);
+        List<Order> orders = orderService.placeOrder(customer.getId(), request(PaymentMethod.VNPAY));
+        Order order = orders.get(0);
+        String group = order.getOrderGroupCode();
+        String url = paymentService.startOnlinePayment(customer.getId(), group, "127.0.0.1");
+        String ref = UriComponentsBuilder.fromUriString(url).build().getQueryParams().getFirst("vnp_TxnRef");
+        assertThat(paymentService.getSwitchableMethods(reload(order))).containsExactly(PaymentMethod.COD);
 
-        Map<String, String> tampered = momo("MOMO-" + uid, "120000", "1006");
-        tampered.put("resultCode", "0");
-        assertThat(paymentService.handleCallback(PaymentMethod.MOMO, tampered).code()).isEqualTo(Code.INVALID_SIGNATURE);
-        assertThat(paymentService.handleCallback(PaymentMethod.MOMO, momo("MOMO-" + uid, "120000", "0")).code()).isEqualTo(Code.PAID);
+        assertThatThrownBy(() -> paymentService.switchPaymentMethod(otherCustomer.getId(), group, PaymentMethod.COD))
+                .isInstanceOf(BusinessException.class);
+        assertThatThrownBy(() -> paymentService.switchPaymentMethod(customer.getId(), group, PaymentMethod.MOMO))
+                .isInstanceOf(BusinessException.class);
+        paymentService.switchPaymentMethod(customer.getId(), group, PaymentMethod.COD);
+        assertThat(orders).allSatisfy(o -> assertThat(reload(o).getPaymentMethod()).isEqualTo("COD"));
+        assertThat(paymentService.getSwitchableMethods(reload(order))).isEmpty();
+        assertThatThrownBy(() -> paymentService.switchPaymentMethod(customer.getId(), group, PaymentMethod.VNPAY))
+                .isInstanceOf(BusinessException.class);
+
+        BigDecimal total = orders.stream().map(Order::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(paymentService.handleCallback(PaymentMethod.VNPAY, vnpay(ref, total.longValue(), "00")).code()).isEqualTo(Code.PAID);
+        assertThat(wallet(customer)).isEqualByComparingTo(total);
+        assertThat(reload(order).getPaymentStatus()).isEqualTo("UNPAID");
+
+        orderService.cancelIfStillUnpaid(order.getId());
+        assertThat(reload(order).getStatus()).isEqualTo(OrderStatus.PENDING_CONFIRMATION);
+        assertThat(reload(deliver(order)).getPaymentStatus()).isEqualTo("PAID");
+    }
+
+    @Test
+    @DisplayName("M3-T26: Đơn MoMo cũ không thanh toán tiếp được nhưng đổi sang COD hoặc VNPAY được; đơn mới không chọn được MoMo")
+    void legacyMomoOrder() {
+        Order order = placeOrderA(1, PaymentMethod.VNPAY);
+        jdbcTemplate.update("update orders set payment_method = 'MOMO' where id = ?", order.getId());
+        assertThat(paymentService.getSwitchableMethods(reload(order))).containsExactly(PaymentMethod.COD, PaymentMethod.VNPAY);
+        assertThatThrownBy(() -> paymentService.startOnlinePayment(customer.getId(), order.getOrderGroupCode(), "127.0.0.1"))
+                .isInstanceOf(BusinessException.class);
+        paymentService.switchPaymentMethod(customer.getId(), order.getOrderGroupCode(), PaymentMethod.VNPAY);
+        assertThat(paymentService.handleCallback(PaymentMethod.VNPAY, vnpay(startVnpay(order), 120000, "00")).code()).isEqualTo(Code.PAID);
         assertThat(reload(order).getPaymentStatus()).isEqualTo("PAID");
+
+        assertThatThrownBy(() -> placeOrderA(1, PaymentMethod.MOMO)).isInstanceOf(BusinessException.class);
     }
 
     private String startVnpay(Order order) {
@@ -269,19 +302,6 @@ class OrderPaymentLifecycleTest extends M3TestSupport {
                 .map(e -> e.getKey() + "=" + URLEncoder.encode(e.getValue(), StandardCharsets.UTF_8))
                 .collect(Collectors.joining("&"));
         return hmac("HmacSHA512", VNPAY_SECRET, raw);
-    }
-
-    private static Map<String, String> momo(String ref, String amount, String resultCode) {
-        Map<String, String> p = new HashMap<>(Map.of("amount", amount, "extraData", "", "message", "ok",
-                "orderId", ref, "orderInfo", "info", "orderType", "momo_wallet", "partnerCode", "TESTPARTNER",
-                "payType", "qr", "requestId", ref));
-        p.put("responseTime", "1700000000000");
-        p.put("resultCode", resultCode);
-        p.put("transId", "999");
-        String raw = "accessKey=" + MOMO_ACCESS + new TreeMap<>(p).entrySet().stream()
-                .map(e -> "&" + e.getKey() + "=" + e.getValue()).collect(Collectors.joining());
-        p.put("signature", hmac("HmacSHA256", MOMO_SECRET, raw));
-        return p;
     }
 
     private static String hmac(String algorithm, String key, String data) {

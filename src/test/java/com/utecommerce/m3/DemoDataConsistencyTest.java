@@ -131,4 +131,29 @@ class DemoDataConsistencyTest extends M3TestSupport {
                 .andExpect(content().string(containsString("data-countdown-end=\"2099-01-07T23:59:59+07:00\"")))
                 .andExpect(content().string(not(containsString("data-countdown-seconds>00<"))));
     }
+
+    @Test
+    @DisplayName("M3-08: các màu của một sản phẩm mẫu dùng chung một ảnh gốc; ảnh Shop tự tải lên không bị ghi đè")
+    void sampleColorImagesShareOnePhoto() {
+        seed();
+        Product polo = productRepository.findBySlug("ao-polo-nam-pique-coolmax").orElseThrow();
+        String uploaded = "https://res.cloudinary.com/demo/image/upload/polo.jpg";
+        polo.getImages().get(0).setSecureUrl("https://images.unsplash.com/photo-anh-cu?w=800");
+        polo.getImages().get(1).setSecureUrl(uploaded);
+        seed();
+
+        polo = productRepository.findBySlug("ao-polo-nam-pique-coolmax").orElseThrow();
+        assertThat(polo.getImages().get(0).getSecureUrl()).isEqualTo("/images/products/polo-blk.webp");
+        assertThat(polo.getImages().get(1).getSecureUrl()).isEqualTo(uploaded);
+
+        var colorImages = productRepository.findAll().stream().flatMap(p -> p.getVariants().stream())
+                .filter(v -> v.getImageUrl() != null && v.getImageUrl().startsWith("/images/products/")).toList();
+        assertThat(colorImages).isNotEmpty().allSatisfy(v ->
+                assertThat(getClass().getResource("/static" + v.getImageUrl())).as(v.getImageUrl()).isNotNull());
+        var photosPerProduct = colorImages.stream().collect(java.util.stream.Collectors.groupingBy(
+                v -> v.getProduct().getSlug(), java.util.stream.Collectors.mapping(
+                        v -> v.getImageUrl().replaceAll("-[a-z]+\\.webp$", ""), java.util.stream.Collectors.toSet())));
+        assertThat(photosPerProduct).hasSizeGreaterThanOrEqualTo(24)
+                .allSatisfy((slug, photos) -> assertThat(photos).as(slug).hasSize(1));
+    }
 }

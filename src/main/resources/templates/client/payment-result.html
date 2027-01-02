@@ -39,7 +39,16 @@
         <th:block th:if="${code == 'FAILED' or code == 'ALREADY_FAILED'}">
             <i class="bi bi-x-circle-fill text-danger display-4"></i>
             <h4 class="fw-bold mt-3">Thanh toán chưa thành công</h4>
-            <p class="text-secondary">Bạn có thể mở chi tiết đơn hàng và bấm "Thanh toán ngay" để thử lại.</p>
+            <p class="text-secondary" th:if="${unpaidOrder == null}">Bạn có thể mở chi tiết đơn hàng để thử lại hoặc đổi phương thức thanh toán.</p>
+            <th:block th:if="${unpaidOrder != null}">
+                <p class="text-secondary">Đơn của bạn vẫn được giữ. Bạn có thể thử lại hoặc đổi sang phương thức thanh toán khác.</p>
+                <div class="d-flex flex-wrap justify-content-center gap-2">
+                    <form th:action="@{'/orders/' + ${unpaidOrder.orderCode} + '/pay'}" method="post">
+                        <button class="btn btn-ute-cta btn-sm px-3">Thử thanh toán lại</button>
+                    </form>
+                    <div th:replace="~{fragments/order :: switchPayment(${unpaidOrder.orderCode}, ${switchMethods})}"></div>
+                </div>
+            </th:block>
         </th:block>
         <th:block th:if="${code == 'NOT_FOUND' or code == 'INVALID_AMOUNT' or code == 'INVALID_SIGNATURE'}">
             <i class="bi bi-shield-exclamation text-danger display-4"></i>

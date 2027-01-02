@@ -72,18 +72,11 @@ payment:
     hash-secret: ${VNPAY_HASH_SECRET:your_vnpay_hash_secret}
     pay-url: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
     return-url: ${APP_BASE_URL:http://localhost:8080}/payment/vnpay-return
-  momo:
-    partner-code: ${MOMO_PARTNER_CODE:MOMO}
-    access-key: ${MOMO_ACCESS_KEY:your_momo_access_key}
-    secret-key: ${MOMO_SECRET_KEY:your_momo_secret_key}
-    endpoint: https://test-payment.momo.vn/v2/gateway/api/create
-    redirect-url: ${APP_BASE_URL:http://localhost:8080}/payment/momo-return
-    ipn-url: ${APP_BASE_URL:http://localhost:8080}/api/v1/payments/momo-ipn
 
 # Cloud Sentiment Analysis Integration (Final_Cloud_Sentiment_Analysis - AWS Serverless API Gateway)
 utecommerce:
   jwt:
-    secret: ${JWT_SECRET:utecommerce-hcmute-nhom11-jwt-hs256-signing-secret-key-2026-secure}
+    secret: ${JWT_SECRET:utecommerce-hcmute-nhom19-jwt-hs256-signing-secret-key-2026-secure}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   mail:
     brevo-api-key: ${BREVO_API_KEY:}

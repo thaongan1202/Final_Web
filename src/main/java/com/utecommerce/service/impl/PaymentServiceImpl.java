@@ -5,6 +5,7 @@ import com.utecommerce.dto.payment.PaymentCallback;
 import com.utecommerce.dto.payment.PaymentResult;
 import com.utecommerce.entity.Order;
 import com.utecommerce.entity.OrderStatus;
+import com.utecommerce.entity.OrderStatusHistory;
 import com.utecommerce.entity.Payment;
 import com.utecommerce.entity.PaymentMethod;
 import com.utecommerce.entity.PaymentTransactionStatus;
@@ -27,6 +28,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -71,8 +73,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     private Payment createAttempt(Long userId, String orderGroupCode) {
         List<Order> payable = orderRepository.findByOrderGroupCodeOrderById(orderGroupCode).stream()
-                .filter(o -> o.getUser().getId().equals(userId))
-                .filter(o -> o.getStatus() == OrderStatus.PENDING_CONFIRMATION && UNPAID.equals(o.getPaymentStatus()))
+                .filter(o -> isWaitingForPayment(o, userId))
                 .toList();
         if (payable.isEmpty()) {
             throw BusinessException.badRequest("Không có đơn hàng nào đang chờ thanh toán.");
@@ -82,7 +83,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw BusinessException.badRequest("Đơn COD sẽ được thanh toán khi nhận hàng.");
         }
         if (!isAvailable(method)) {
-            throw BusinessException.badRequest("Cổng thanh toán " + method + " chưa được cấu hình.");
+            throw BusinessException.badRequest("Phương thức " + method + " hiện không dùng được.");
         }
         BigDecimal amount = payable.stream().map(Order::getTotalAmount).reduce(BigDecimal.ZERO, BigDecimal::add);
         if (amount.compareTo(MIN_ONLINE_AMOUNT) < 0) {
@@ -96,6 +97,56 @@ public class PaymentServiceImpl implements PaymentService {
                 .transactionRef(orderGroupCode.replaceAll("[^A-Za-z0-9]", "")
                         + UUID.randomUUID().toString().substring(0, 8).toUpperCase())
                 .build());
+    }
+
+    @Override
+    public List<PaymentMethod> getSwitchableMethods(Order order) {
+        if (isCod(order) || !isWaitingForPayment(order, order.getUser().getId())) {
+            return List.of();
+        }
+        return PaymentMethod.offered().stream()
+                .filter(m -> !m.name().equals(order.getPaymentMethod()) && isAvailable(m))
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public void switchPaymentMethod(Long userId, String orderGroupCode, PaymentMethod target) {
+        if (!PaymentMethod.offered().contains(target) || !isAvailable(target)) {
+            throw BusinessException.badRequest("Phương thức " + target + " hiện không dùng được.");
+        }
+        // Khóa đơn trước rồi mới kiểm tra, vì callback của cổng cũ có thể đến cùng lúc
+        List<Order> orders = orderRepository.findByGroupCodeForUpdate(orderGroupCode);
+        orders.forEach(entityManager::refresh);
+        List<Order> unpaid = orders.stream()
+                .filter(o -> isWaitingForPayment(o, userId) && !isCod(o))
+                .toList();
+        if (unpaid.isEmpty()) {
+            throw BusinessException.badRequest("Đơn hàng không còn chờ thanh toán online nên không đổi được phương thức.");
+        }
+        // Không đóng giao dịch cũ: nếu tiền vẫn về trễ, applyPaidAmount sẽ hoàn vào ví khách
+        for (Order order : unpaid) {
+            if (target.name().equals(order.getPaymentMethod())) {
+                continue;
+            }
+            order.getStatusHistory().add(OrderStatusHistory.builder()
+                    .order(order)
+                    .fromStatus(order.getStatus())
+                    .toStatus(order.getStatus())
+                    .actor(order.getUser())
+                    .note("Đổi phương thức thanh toán từ " + order.getPaymentMethod() + " sang " + target)
+                    .build());
+            order.setPaymentMethod(target.name());
+            onOrderPlaced(order);
+        }
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<Order> findUnpaidOrder(Long userId, String orderGroupCode) {
+        return orderRepository.findByOrderGroupCodeOrderById(orderGroupCode).stream()
+                .filter(o -> isWaitingForPayment(o, userId) && !isCod(o))
+                .findFirst();
     }
 
     @Override
@@ -141,7 +192,7 @@ public class PaymentServiceImpl implements PaymentService {
 
     /**
      * Đánh dấu các đơn đang chờ là PAID. Phần tiền không còn đơn để trả
-     * (đơn đã bị hủy trong lúc thanh toán, hoặc khách trả hai lần) được hoàn về ví.
+     * (đơn đã bị hủy hoặc đã đổi sang phương thức khác trong lúc thanh toán, hoặc khách trả hai lần) được hoàn về ví.
      */
     private void applyPaidAmount(Payment payment) {
         List<Order> orders = orderRepository.findByGroupCodeForUpdate(payment.getOrderGroupCode());
@@ -149,6 +200,7 @@ public class PaymentServiceImpl implements PaymentService {
         for (Order order : orders) {
             entityManager.refresh(order);
             if (order.getStatus() == OrderStatus.CANCELLED || !UNPAID.equals(order.getPaymentStatus())
+                    || !payment.getMethod().name().equals(order.getPaymentMethod())
                     || order.getTotalAmount().compareTo(remaining) > 0) {
                 continue;
             }
@@ -158,7 +210,7 @@ public class PaymentServiceImpl implements PaymentService {
         if (remaining.signum() > 0 && !orders.isEmpty()) {
             walletService.refundToCustomer(orders.get(0), remaining,
                     "Hoàn tiền " + payment.getMethod() + " cho nhóm đơn " + payment.getOrderGroupCode()
-                            + " (đơn đã hủy hoặc thanh toán trùng)");
+                            + " (đơn đã hủy, đổi phương thức hoặc thanh toán trùng)");
         }
     }
 
@@ -226,6 +278,11 @@ public class PaymentServiceImpl implements PaymentService {
     private PaymentGateway requireGateway(PaymentMethod method) {
         return gateways.stream().filter(g -> g.supports(method)).findFirst()
                 .orElseThrow(() -> BusinessException.badRequest("Phương thức thanh toán không được hỗ trợ."));
+    }
+
+    private static boolean isWaitingForPayment(Order order, Long userId) {
+        return order.getUser().getId().equals(userId)
+                && order.getStatus() == OrderStatus.PENDING_CONFIRMATION && UNPAID.equals(order.getPaymentStatus());
     }
 
     private static boolean isCod(Order order) {
